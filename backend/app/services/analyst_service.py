@@ -487,18 +487,36 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
     """Run plain tool-calling OpenAI loop over live PostgreSQL data and verify every prose number."""
     with get_conn(read_only=True) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT rfx_id FROM analyst_sessions WHERE id = %s", (session_id,))
+            cur.execute(
+                """
+                SELECT s.rfx_id, r.rfx_number
+                FROM analyst_sessions s
+                JOIN rfx r ON r.id = s.rfx_id AND r.deleted_at IS NULL
+                WHERE s.id = %s AND s.deleted_at IS NULL
+                """,
+                (session_id,),
+            )
             sess = cur.fetchone()
             if not sess:
                 raise KeyError("Session not found")
             rfx_id: UUID = sess["rfx_id"]
+            display_ref = f"RFx #{int(sess['rfx_number'])}"
 
-            cur.execute("SELECT role, content FROM analyst_messages WHERE session_id = %s ORDER BY created_at DESC LIMIT 8", (session_id,))
+            cur.execute(
+                "SELECT role, content FROM analyst_messages WHERE session_id = %s AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 8",
+                (session_id,),
+            )
             history = list(reversed(cur.fetchall()))
 
-            cur.execute("SELECT COUNT(*) FILTER (WHERE severity IN ('blocker','material') AND status='open') AS mat_open FROM issues WHERE rfx_id = %s", (rfx_id,))
+            cur.execute(
+                "SELECT COUNT(*) FILTER (WHERE severity IN ('blocker','material') AND status='open') AS mat_open FROM issues WHERE rfx_id = %s AND deleted_at IS NULL",
+                (rfx_id,),
+            )
             open_mat = int(cur.fetchone()["mat_open"])
-            cur.execute("SELECT v.vendor_code, rv.qualification_status FROM rfx_vendors rv JOIN vendors v ON v.id = rv.vendor_id WHERE rv.rfx_id = %s ORDER BY v.vendor_code", (rfx_id,))
+            cur.execute(
+                "SELECT v.vendor_code, rv.qualification_status FROM rfx_vendors rv JOIN vendors v ON v.id = rv.vendor_id AND v.deleted_at IS NULL WHERE rv.rfx_id = %s AND rv.deleted_at IS NULL ORDER BY v.vendor_code",
+                (rfx_id,),
+            )
             v_quals = list(cur.fetchall())
 
     with get_conn() as conn:
@@ -509,7 +527,14 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
     client = get_openai_client()
 
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": ANALYST_SYSTEM_PROMPT + f"\nActive rfx_id: '{rfx_id}'"},
+        {
+            "role": "system",
+            "content": (
+                ANALYST_SYSTEM_PROMPT
+                + f"\nActive rfx_id: '{rfx_id}' (SQL filter only). "
+                + f"User-facing reference: '{display_ref}' — always refer to this RFx as '{display_ref}' in answers and never print the UUID."
+            ),
+        },
     ]
     for h in history:
         messages.append({"role": h["role"], "content": h["content"]})

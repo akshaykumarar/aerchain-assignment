@@ -403,12 +403,13 @@ def resolve_issue(
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT i.*, v.name AS vendor_name, v.email AS vendor_email, v.vendor_code,
+                SELECT i.*, r.rfx_number, v.name AS vendor_name, v.email AS vendor_email, v.vendor_code,
                        l.line_number, l.description AS line_description
                 FROM issues i
-                LEFT JOIN vendors v ON v.id = i.vendor_id
-                LEFT JOIN rfx_line_items l ON l.id = i.rfx_line_item_id
-                WHERE i.id = %s AND i.rfx_id = %s
+                JOIN rfx r ON r.id = i.rfx_id AND r.deleted_at IS NULL
+                LEFT JOIN vendors v ON v.id = i.vendor_id AND v.deleted_at IS NULL
+                LEFT JOIN rfx_line_items l ON l.id = i.rfx_line_item_id AND l.deleted_at IS NULL
+                WHERE i.id = %s AND i.rfx_id = %s AND i.deleted_at IS NULL
                 """,
                 (issue_id, rfx_id),
             )
@@ -430,7 +431,9 @@ def resolve_issue(
     # Real OpenAI clarification email draft (stored in stubbed outbox!)
     if action_type == "draft_clarification":
         models = resolve_models()
+        display_ref = f"RFx #{int(issue['rfx_number'])}"
         prompt = (
+            f"RFx Reference: {display_ref}\n"
             f"Vendor: {issue['vendor_name'] or 'Vendor'} ({issue['vendor_email'] or ''})\n"
             f"Issue: {issue['title']}\n"
             f"Details: {issue['description']}\n"
@@ -447,8 +450,8 @@ def resolve_issue(
             subject = res.parsed.subject  # type: ignore[attr-defined]
             body = res.parsed.body_text  # type: ignore[attr-defined]
         else:
-            subject = f"Clarification Required: {issue['title']}"
-            body = f"Dear {issue['vendor_name'] or 'Team'},\n\nRegarding our RFx, please clarify:\n{issue['description']}\n\n{rationale}\n\nRegards,\nProcurement Team"
+            subject = f"{display_ref} — Clarification Required: {issue['title']}"
+            body = f"Dear {issue['vendor_name'] or 'Team'},\n\nRegarding {display_ref}, please clarify:\n{issue['description']}\n\n{rationale}\n\nRegards,\nProcurement Team"
         draft_email_payload = {"subject": subject, "body_text": body}
         if issue["vendor_id"]:
             with get_conn() as conn:

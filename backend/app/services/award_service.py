@@ -418,11 +418,16 @@ def build_award_memo(rfx_id: UUID) -> dict[str, Any]:
     recommended = scenarios[0]  # Qualified-only cheapest split
     with get_conn(read_only=True) as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT rfx_number FROM rfx WHERE id = %s AND deleted_at IS NULL", (rfx_id,))
+            rfx_row = cur.fetchone()
+            if not rfx_row:
+                raise KeyError("RFx not found")
+            rfx_num = int(rfx_row["rfx_number"])
             cur.execute(
                 """
                 SELECT v.vendor_code, v.name, rv.qualification_status, rv.qualification_reasons_jsonb
-                FROM rfx_vendors rv JOIN vendors v ON v.id = rv.vendor_id
-                WHERE rv.rfx_id = %s ORDER BY v.vendor_code
+                FROM rfx_vendors rv JOIN vendors v ON v.id = rv.vendor_id AND v.deleted_at IS NULL
+                WHERE rv.rfx_id = %s AND rv.deleted_at IS NULL ORDER BY v.vendor_code
                 """,
                 (rfx_id,),
             )
@@ -437,6 +442,8 @@ def build_award_memo(rfx_id: UUID) -> dict[str, Any]:
             ]
 
     return {
+        "rfx_number": rfx_num,
+        "display_ref": f"RFx #{rfx_num}",
         "recommended_scenario": recommended,
         "scenarios": scenarios,
         "qualification_gate": qual_table,

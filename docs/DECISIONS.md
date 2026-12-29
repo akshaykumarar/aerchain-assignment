@@ -82,6 +82,9 @@ Append-only log of material choices, why they were made, and what was rejected.
 - **Choice:** Expose both `DELETE /api/rfx/{rfx_id}` (JSON body) and `POST /api/rfx/{rfx_id}/delete` proxy-safe alias sharing the same handler, and run `tests/test_rfx_lifecycle.py` against an isolated ephemeral PostgreSQL schema.
   - **Why:** Guarantees compatibility with HTTP clients/proxies that drop DELETE bodies, and verifies fresh `1343` numbering, concurrency, and soft-delete/restore without polluting live `aerchain` data or burning `rfx_number_seq`.
   - **Rejected:** Testing deletion/creation directly against the live `aerchain` demo dataset.
+- **Choice:** Add automatic fallback in `start.sh` from broken Homebrew `node@24` dylib to `/opt/homebrew/bin/node` (v26.15.1), and pass `RFx #{rfx_number}` (while forbidding raw UUIDs in prose) in clarification emails, NL Analyst system prompt, and Award Memo payloads.
+  - **Why:** Ensures `./start.sh` and `./start-tmux.sh` launch reliably on this workstation and guarantees consistent `RFx #1343` references across every user-facing output.
+  - **Rejected:** Leaving `start.sh` failing on missing `libsimdjson.40.dylib` or leaking UUIDs into generated emails/analyst answers.
 - **Choice:** Keep `UUID` as internal PostgreSQL primary key and all foreign keys; add sequence-owned `rfx_number BIGINT NOT NULL UNIQUE` backed by `rfx_number_seq` starting at `1343`, plus optional `idempotency_key TEXT UNIQUE` for duplicate-create protection.
   - **Why:** PostgreSQL sequences guarantee atomic uniqueness under concurrent creation without lock contention; full `UNIQUE` prevents ID reuse even after soft deletion; gaps are allowed for integrity/concurrency.
   - **Rejected:** Using incremental integer as PK/FK; `MAX(rfx_number) + 1` in application code (race-prone); reusing deleted IDs.
