@@ -16,7 +16,7 @@ SESSION_NAME="${SESSION_NAME:-aerchain}"
 BACKEND_PORT="${BACKEND_PORT:-8000}"
 FRONTEND_PORT="${FRONTEND_PORT:-5173}"
 BACKEND_HOST="${BACKEND_HOST:-0.0.0.0}"
-FRONTEND_HOST="${FRONTEND_HOST:-127.0.0.1}"
+FRONTEND_HOST="${FRONTEND_HOST:-0.0.0.0}"
 
 if ! command -v tmux >/dev/null 2>&1; then
   echo "Error: 'tmux' is not installed." >&2
