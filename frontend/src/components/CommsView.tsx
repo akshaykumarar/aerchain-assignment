@@ -92,7 +92,9 @@ export function CommsView({
       setUploadResult(
         data.is_duplicate
           ? `Duplicate detected (SHA-256 matched prior version) — saved as v${data.version_num} info link without double-counting.`
-          : `Ingested v${data.version_num} · OpenAI extraction complete · ${data.conflicts_detected} version conflict(s) detected · comparison recalculated.`
+          : data.revision_id
+            ? `Revised quotation saved as v${data.version_num} and queued as Pending Buyer Review (${data.conflicts_detected} change(s)). Existing accepted quotation remains unchanged until buyer approval.`
+            : `Ingested v${data.version_num} · OpenAI extraction complete · ${data.conflicts_detected} change(s) detected · comparison recalculated.`
       );
       setFile(null);
       setBodyText("");

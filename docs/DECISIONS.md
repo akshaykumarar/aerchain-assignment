@@ -77,6 +77,18 @@ Append-only log of material choices, why they were made, and what was rejected.
 - **Choice:** `rfx_copilot_service.py` uses `copilot=gpt-6.2-sol` (strict structured JSON) to surface **only** comparability-critical missing questions (GSM, weights, dimensions, freight, GST, payment, proofs); buyer explicitly edits and locks immutable `rfx_versions` snapshots.
 - **Choice:** Stubbed email (`is_stubbed=TRUE`) prominently labelled `SIMULATED / STUBBED EMAIL PLUMBING (NO REAL SMTP)` in UI & README; live evaluator uploads run full real OpenAI extraction, SHA-256 duplicate detection, and `v1` vs `v2` `version_conflict` issue creation + automatic recalculation.
 
+## 2026-12-29 — Master Upgrade: Currency (USD+EUR), Sharing, Hidden `/sudo`, Revision Control
+- **Choice:** Replace old FX modal with `CurrencyConverterModal.tsx` backed by `GET/PUT /api/rfx/{rfx_id}/currency` and immutable `currency_rate_history`, supporting independent `USD` and `EUR` rates with default input amounts `100`.
+  - **Why:** Fixed silent client-side save block caused by requiring an unlabeled rationale field (`length < 3`) before sending the request.
+  - **Rejected:** Frontend-only conversion or silently hardcoding market rates as confirmed.
+- **Choice:** Isolate revised quotations & partial text amendments as `pending_review` (`is_active=FALSE`) in `quotation_revisions`; apply changes only on explicit buyer `accept` or `partial_accept` (immutable `accepted_amendments`), preserving old versions as `superseded` / `rejected`.
+  - **Why:** Prevents a newer vendor file from silently overwriting an accepted commercial basis or distorting comparisons/awards before review.
+  - **Rejected:** Auto-replacing active quotes by upload timestamp.
+- **Choice:** Keep `/sudo` outside all navigation and persist every trigger in `sudo_execution_logs` with `Idempotency-Key` protection and backend-confirmed toasts.
+  - **Why:** Clean separation between normal buyer workflow and internal operational triggers.
+- **Choice:** Generate `DOCX`, `PDF`, `XLSX`, `PNG`, `JPEG`, and combined `ZIP` (preserving original `document_blobs`) using existing installed libraries (`python-docx`, `reportlab`, `openpyxl`, `Pillow`, stdlib `zipfile`).
+  - **Why:** Zero new dependencies; accepted-only isolation by default with optional revision history export.
+
 ## 2026-12-29 — Implemented: Dual RFx Identification & Soft-Delete Policy
 - **Status:** Approved and implemented; live `aerchain` schema migrated cleanly (`RFx #1343`, `69` `ON DELETE RESTRICT` FKs, `0` cascade/set-null FKs, `37/37` pytest passing, frontend `tsc` + `vite build` passing).
 - **Choice:** Expose both `DELETE /api/rfx/{rfx_id}` (JSON body) and `POST /api/rfx/{rfx_id}/delete` proxy-safe alias sharing the same handler, and run `tests/test_rfx_lifecycle.py` against an isolated ephemeral PostgreSQL schema.

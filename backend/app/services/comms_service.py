@@ -19,6 +19,12 @@ from backend.app.services.ingest_service import ingest_document
 from backend.app.services.issue_service import sync_issues_from_state
 from backend.app.services.recalc_service import run_recalculation
 from backend.app.services.renderers import render_eml
+from backend.app.services.revision_service import (
+    _log_dedup_event,
+    create_pending_revision_from_version,
+    get_accepted_quote_version,
+    parse_partial_amendment_text,
+)
 from backend.app.tools.openai_client import call_structured, resolve_models
 
 INVITE_SYSTEM_PROMPT = """You write concise, professional Indian B2B procurement RFx invitation emails.
@@ -289,6 +295,11 @@ def ingest_vendor_reply_and_extract(
     )
 
     if ing.is_duplicate:
+        _log_dedup_event(
+            rfx_id, vendor_id, ing.document_version_id, ing.duplicate_of_version_id, email_id,
+            "exact_sha256",
+            {"filename": attach_name, "sha256": ing.sha256},
+        )
         with get_conn() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -309,23 +320,107 @@ def ingest_vendor_reply_and_extract(
             "document_version_id": str(ing.document_version_id),
             "version_num": ing.version_num,
             "is_duplicate": True,
+            "revision_id": None,
             "conflicts_detected": 0,
             "extraction": None,
         }
 
+    # Check if an accepted quotation already exists for this vendor -> NEVER overwrite!
+    prior_accepted_ver_id = get_accepted_quote_version(rfx_id, vendor_id) if doc_kind == "quote" else None
     ext_res = None
+    revision_info: dict[str, Any] | None = None
     conflicts = 0
+
+    # Partial text-only amendment (e.g. "The price for line 12 is revised from ₹42 to ₹39 per piece.")
+    if doc_kind == "quote" and content is None and prior_accepted_ver_id is not None:
+        proposals = parse_partial_amendment_text(body_text)
+        if proposals:
+            with get_conn() as conn:
+                with conn.cursor() as cur:
+                    matched_any = False
+                    for prop in proposals:
+                        cur.execute(
+                            "SELECT id FROM rfx_line_items WHERE rfx_id = %s AND line_number = %s AND deleted_at IS NULL",
+                            (rfx_id, prop["line_number"]),
+                        )
+                        lrow = cur.fetchone()
+                        if not lrow:
+                            continue
+                        matched_any = True
+                        cur.execute(
+                            """
+                            INSERT INTO evidence (document_version_id, source_type, verbatim_text)
+                            VALUES (%s, 'email_span', %s) RETURNING id
+                            """,
+                            (ing.document_version_id, prop["snippet"]),
+                        )
+                        ev_id = cur.fetchone()["id"]
+                        cur.execute(
+                            """
+                            INSERT INTO extracted_values (
+                                document_version_id, rfx_id, vendor_id, matched_line_item_id,
+                                match_status, raw_item_text, raw_price_str, parsed_price,
+                                raw_currency, raw_unit_basis, evidence_id, status, is_active, revision_status
+                            )
+                            VALUES (%s, %s, %s, %s, 'matched', %s, %s, %s, %s, 'per_piece', %s, 'stated', FALSE, 'pending_review')
+                            """,
+                            (
+                                ing.document_version_id, rfx_id, vendor_id, lrow["id"],
+                                f"Partial amendment line #{prop['line_number']}",
+                                f"{prop['currency']} {prop['new_price']}",
+                                prop["new_price"],
+                                prop["currency"],
+                                ev_id,
+                            ),
+                        )
+            if matched_any:
+                revision_info = create_pending_revision_from_version(
+                    rfx_id=rfx_id,
+                    vendor_id=vendor_id,
+                    previous_doc_version_id=prior_accepted_ver_id,
+                    new_doc_version_id=ing.document_version_id,
+                    email_id=email_id,
+                    revision_kind="partial_amendment",
+                )
+                return {
+                    "email_id": str(email_id),
+                    "document_version_id": str(ing.document_version_id),
+                    "version_num": ing.version_num,
+                    "sha256": ing.sha256,
+                    "is_duplicate": False,
+                    "revision_id": revision_info["revision_id"],
+                    "revision_status": "pending_review",
+                    "revision_kind": "partial_amendment",
+                    "revision_summary": revision_info["summary"],
+                    "conflicts_detected": revision_info["summary"]["modified_price"],
+                    "extraction": None,
+                }
+
     if run_extraction:
         if doc_kind == "quote":
             ext_res = extract_quote_document(rfx_id=rfx_id, vendor_id=vendor_id, document_version_id=ing.document_version_id, file_format=ing.file_format)
-            conflicts = _detect_version_conflicts(rfx_id, vendor_id, ing.document_version_id)
+            if prior_accepted_ver_id is not None and prior_accepted_ver_id != ing.document_version_id:
+                # CRITICAL: Keep accepted quote untouched; queue new quote as pending_review!
+                revision_info = create_pending_revision_from_version(
+                    rfx_id=rfx_id,
+                    vendor_id=vendor_id,
+                    previous_doc_version_id=prior_accepted_ver_id,
+                    new_doc_version_id=ing.document_version_id,
+                    email_id=email_id,
+                    revision_kind="revised_quotation",
+                )
+                conflicts = revision_info["summary"]["material_changes"]
+            else:
+                run_recalculation(rfx_id, trigger_reason=f"live_upload:{attach_name}")
+                sync_issues_from_state(rfx_id)
         elif doc_kind in ("certificate", "test_report"):
             ext_res = extract_certificate_metadata(rfx_id=rfx_id, document_id=ing.document_id, document_version_id=ing.document_version_id, file_format=ing.file_format)
+            run_recalculation(rfx_id, trigger_reason=f"live_upload:{attach_name}")
+            sync_issues_from_state(rfx_id)
         elif doc_kind == "questionnaire":
             ext_res = extract_questionnaire_document(rfx_id=rfx_id, vendor_id=vendor_id, document_version_id=ing.document_version_id, file_format=ing.file_format)
-
-        run_recalculation(rfx_id, trigger_reason=f"live_upload:{attach_name}")
-        sync_issues_from_state(rfx_id)
+            run_recalculation(rfx_id, trigger_reason=f"live_upload:{attach_name}")
+            sync_issues_from_state(rfx_id)
 
     return {
         "email_id": str(email_id),
@@ -333,6 +428,9 @@ def ingest_vendor_reply_and_extract(
         "version_num": ing.version_num,
         "sha256": ing.sha256,
         "is_duplicate": False,
+        "revision_id": revision_info["revision_id"] if revision_info else None,
+        "revision_status": revision_info["status"] if revision_info else "accepted",
+        "revision_summary": revision_info["summary"] if revision_info else None,
         "conflicts_detected": conflicts,
         "extraction": ext_res,
     }

@@ -1,26 +1,38 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, MessageSquare, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
-import { fetchCellEvidence, fetchComparison, fetchDeletedRfxList, fetchRfxList, triggerRecalc, updateFxRate, type RfxSummary } from "./api/client";
+import { fetchCellEvidence, fetchComparison, fetchDeletedRfxList, fetchRfxList, triggerRecalc, type RfxSummary } from "./api/client";
 import { AnalystView } from "./components/AnalystView";
 import { AwardMemoView } from "./components/AwardMemoView";
 import { CommsView } from "./components/CommsView";
+import { CurrencyConverterModal } from "./components/CurrencyConverterModal";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { IssuesView } from "./components/IssuesView";
+import { RevisionReviewView } from "./components/RevisionReviewView";
 import { RfxCopilotView } from "./components/RfxCopilotView";
 import { RfxDashboard } from "./components/RfxDashboard";
+import { ShareDataView } from "./components/ShareDataView";
 import { StatusBadge } from "./components/StatusBadge";
+import { SudoPage } from "./components/SudoPage";
 import type { CellEvidenceResponse, ComparisonData, ComparisonVendor } from "./types/comparison";
 
 type PriceViewMode = "base" | "landed" | "quoted";
-type ActiveTab = "copilot" | "comms" | "comparison" | "issues" | "analyst" | "award";
+type ActiveTab = "copilot" | "comms" | "comparison" | "revisions" | "issues" | "analyst" | "award";
 type RouteState =
   | { view: "dashboard" }
   | { view: "deleted" }
+  | { view: "share" }
+  | { view: "sudo" }
   | { view: "rfx"; rfxId: string };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function parseRoute(pathname: string): RouteState {
+  if (pathname === "/sudo" || pathname.startsWith("/sudo/")) {
+    return { view: "sudo" };
+  }
+  if (pathname === "/share" || pathname.startsWith("/share/")) {
+    return { view: "share" };
+  }
   if (pathname === "/deleted" || pathname.startsWith("/deleted/")) {
     return { view: "deleted" };
   }
@@ -68,10 +80,6 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("comparison");
   const [fxModalOpen, setFxModalOpen] = useState(false);
-  const [fxInput, setFxInput] = useState("86.50");
-  const [fxDate, setFxDate] = useState("2026-10-15");
-  const [fxRationale, setFxRationale] = useState("");
-  const [fxBusy, setFxBusy] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [drawerData, setDrawerData] = useState<CellEvidenceResponse | null>(null);
@@ -120,8 +128,6 @@ export function App() {
     try {
       const comp = await fetchComparison(targetId);
       setData(comp);
-      setFxInput(comp.rfx.fx_rate_usd_inr);
-      setFxDate(comp.rfx.fx_rate_date);
     } catch (e) {
       setData(null);
       setError(e instanceof Error ? e.message : "RFx not found or has been soft-deleted.");
@@ -206,6 +212,11 @@ export function App() {
 
   const inWorkspace = route.view === "rfx";
 
+  // Hidden /sudo internal page — completely isolated from normal buyer navigation.
+  if (route.view === "sudo") {
+    return <SudoPage />;
+  }
+
   return (
     <div>
       <header className="topbar">
@@ -227,6 +238,9 @@ export function App() {
               <button className={`nav-tab ${activeTab === "copilot" ? "active" : ""}`} onClick={() => setActiveTab("copilot")}>Co-pilot</button>
               <button className={`nav-tab ${activeTab === "comms" ? "active" : ""}`} onClick={() => setActiveTab("comms")}>Comms (Stubbed)</button>
               <button className={`nav-tab ${activeTab === "comparison" ? "active" : ""}`} onClick={() => setActiveTab("comparison")}>Comparison Grid</button>
+              <button className={`nav-tab ${activeTab === "revisions" ? "active" : ""}`} onClick={() => setActiveTab("revisions")}>
+                Revisions{data?.pending_revisions_count ? ` (${data.pending_revisions_count})` : ""}
+              </button>
               <button className={`nav-tab ${activeTab === "issues" ? "active" : ""}`} onClick={() => setActiveTab("issues")}>Issues ({data?.open_issues_count ?? 0})</button>
               <button className={`nav-tab ${activeTab === "analyst" ? "active" : ""}`} onClick={() => setActiveTab("analyst")}>Analyst</button>
               <button className={`nav-tab ${activeTab === "award" ? "active" : ""}`} onClick={() => setActiveTab("award")}>Award Memo</button>
@@ -236,6 +250,9 @@ export function App() {
               <button className={`nav-tab ${route.view === "dashboard" ? "active" : ""}`} onClick={() => navigate("/")}>
                 Active RFx ({activeRfxList.length})
               </button>
+              <button className={`nav-tab ${route.view === "share" ? "active" : ""}`} onClick={() => navigate("/share")}>
+                Share Data
+              </button>
               <button className={`nav-tab ${route.view === "deleted" ? "active" : ""}`} onClick={() => navigate("/deleted")}>
                 Deleted RFx ({deletedRfxList.length})
               </button>
@@ -244,8 +261,8 @@ export function App() {
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {inWorkspace && data && (
-              <button className="badge-dark" style={{ cursor: "pointer" }} onClick={() => setFxModalOpen(true)} title={`${data.rfx.fx_rate_source} — click to edit`}>
-                1 USD = ₹{Number(data.rfx.fx_rate_usd_inr).toFixed(2)} · Edit FX
+              <button className="badge-dark" style={{ cursor: "pointer" }} onClick={() => setFxModalOpen(true)} title="Edit USD & EUR → INR reference rates">
+                USD ₹{Number(data.rfx.fx_rate_usd_inr).toFixed(2)} · EUR ₹{Number(data.rfx.fx_rate_eur_inr ?? "93.50").toFixed(2)} · Edit FX
               </button>
             )}
             <span className="badge-dark" style={{ color: "#c8f6f9" }}>Simulated Email</span>
@@ -258,15 +275,25 @@ export function App() {
           <div className="hero-ribbon" aria-hidden="true" />
           <div className="hero-inner">
             <div className="eyebrow" style={{ color: "#c8f6f9" }}>
-              {route.view === "deleted" ? "Recovery Console · Soft-Deleted Records" : "Procurement Event Dashboard"}
+              {route.view === "deleted"
+                ? "Recovery Console · Soft-Deleted Records"
+                : route.view === "share"
+                  ? "Data Sharing & Audit-Logged Exports"
+                  : "Procurement Event Dashboard"}
             </div>
             <h1 className="hero-title">
-              {route.view === "deleted" ? "Deleted RFx Records" : "Active RFx Events"}
+              {route.view === "deleted"
+                ? "Deleted RFx Records"
+                : route.view === "share"
+                  ? "Share RFx Data"
+                  : "Active RFx Events"}
             </h1>
             <p className="hero-sub">
               {route.view === "deleted"
                 ? "Review soft-deleted RFx events and restore them with their original RFx ID, documents, and audit history."
-                : "Every RFx is assigned a permanent sequential ID starting at RFx #1343. All deletions are soft-deleted and recoverable."}
+                : route.view === "share"
+                  ? "Export accepted RFx data packages in DOCX, PDF, XLSX, PNG, JPEG, or combined ZIP with original vendor attachments, or save a stubbed email share."
+                  : "Every RFx is assigned a permanent sequential ID starting at RFx #1343. All deletions are soft-deleted and recoverable."}
             </p>
           </div>
         </section>
@@ -307,7 +334,11 @@ export function App() {
           </div>
         )}
 
-        {!inWorkspace && (
+        {!inWorkspace && route.view === "share" && (
+          <ShareDataView onNotify={(msg) => setToast(msg)} />
+        )}
+
+        {!inWorkspace && route.view !== "share" && (
           <RfxDashboard
             mode={route.view === "deleted" ? "deleted" : "active"}
             activeItems={activeRfxList}
@@ -347,6 +378,10 @@ export function App() {
           <CommsView rfxId={data.rfx.id} vendors={data.vendors} onUploaded={() => loadData(data.rfx.id)} />
         )}
 
+        {inWorkspace && data && activeTab === "revisions" && (
+          <RevisionReviewView rfxId={data.rfx.id} onMutated={() => loadData(data.rfx.id)} />
+        )}
+
         {inWorkspace && data && activeTab === "issues" && (
           <IssuesView rfxId={data.rfx.id} onMutated={() => loadData(data.rfx.id)} />
         )}
@@ -361,6 +396,28 @@ export function App() {
 
         {inWorkspace && data && kpis && activeTab === "comparison" && (
           <>
+            {!!data.pending_revisions_count && data.pending_revisions_count > 0 && (
+              <div
+                className="section-card"
+                style={{
+                  marginBottom: 14,
+                  background: "#fff6e0",
+                  borderColor: "#f59e0b",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 10,
+                }}
+              >
+                <div style={{ fontSize: 13, color: "#78350f" }}>
+                  <strong>{data.pending_revisions_count} pending revised quotation(s)</strong> await buyer review. Active comparison prices remain unchanged until approved.
+                </div>
+                <button className="btn-primary" onClick={() => setActiveTab("revisions")}>
+                  Review Revised Quotation
+                </button>
+              </div>
+            )}
             <div className="kpi-grid">
               <div className="kpi-tile mint">
                 <div className="eyebrow">Best Qualified Split (Base)</div>
@@ -648,37 +705,15 @@ export function App() {
       )}
 
       {fxModalOpen && data && (
-        <div className="drawer-scrim" onClick={() => setFxModalOpen(false)}>
-          <div className="section-card" style={{ width: 420, margin: "auto", background: "#ffffff", boxShadow: "var(--shadow-float)" }} onClick={(e) => e.stopPropagation()}>
-            <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Editable Locked Reference FX Rate</div>
-            <h3 style={{ margin: "6px 0 12px", fontSize: 18, fontWeight: 500 }}>USD → INR Conversion Rate</h3>
-            <div style={{ display: "grid", gap: 10 }}>
-              <input type="number" step="0.01" value={fxInput} onChange={(e) => setFxInput(e.target.value)} style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontFamily: "var(--font-mono)" }} />
-              <input type="date" value={fxDate} onChange={(e) => setFxDate(e.target.value)} style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontFamily: "var(--font-mono)" }} />
-              <input type="text" placeholder="Rationale (e.g. Updated RBI reference rate)" value={fxRationale} onChange={(e) => setFxRationale(e.target.value)} style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }} />
-              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                <button className="btn-outline" onClick={() => setFxModalOpen(false)}>Cancel</button>
-                <button
-                  className="btn-primary"
-                  disabled={fxBusy || fxRationale.trim().length < 3}
-                  onClick={async () => {
-                    setFxBusy(true);
-                    try {
-                      await updateFxRate(data.rfx.id, { fx_rate_usd_inr: fxInput, fx_rate_source: "Buyer updated reference rate", fx_rate_date: fxDate, rationale: fxRationale.trim() });
-                      setFxModalOpen(false);
-                      setFxRationale("");
-                      await loadData();
-                    } finally {
-                      setFxBusy(false);
-                    }
-                  }}
-                >
-                  {fxBusy ? "Recalculating…" : "Update & Recalculate"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <CurrencyConverterModal
+          rfxId={data.rfx.id}
+          displayRef={data.rfx.display_ref}
+          onClose={() => setFxModalOpen(false)}
+          onSaved={async (msg) => {
+            setToast(msg);
+            await loadData(data.rfx.id);
+          }}
+        />
       )}
 
       {selectedVendorDocs && (

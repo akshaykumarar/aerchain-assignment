@@ -1,0 +1,270 @@
+"""Hidden internal `/sudo` operations API (not linked in normal buyer navigation).
+
+Executes real, idempotent, RFx-isolated backend operations:
+- Full deterministic recalculation + issue sync + award scenario refresh
+- Persisted execution history in `sudo_execution_logs` + immutable `audit_events`
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from typing import Any
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, File, Form, Header, HTTPException, Query, UploadFile
+from pydantic import BaseModel, Field
+
+from backend.app.db.connection import get_conn
+from backend.app.services.award_service import build_award_memo
+from backend.app.services.issue_service import sync_issues_from_state
+from backend.app.services.recalc_service import run_recalculation
+from backend.app.services.rfx_lifecycle_service import format_display_ref
+
+router = APIRouter(prefix="/api/sudo", tags=["sudo-operations"])
+
+
+class SudoTriggerRequest(BaseModel):
+    action_type: str = Field(
+        "full_reprocess",
+        description="full_reprocess | recalc_and_sync_issues | refresh_award_memo",
+    )
+    confirmed: bool = Field(..., description="Must be explicitly true to execute.")
+    note: str = Field("", max_length=400)
+
+
+def _derive_workflow_status(row: dict[str, Any]) -> str:
+    """Derive honest RFx status strictly from persisted DB counts."""
+    if row["deleted_at"] is not None:
+        return "Deleted"
+    if row["status"] == "closed":
+        return "Archived"
+    if int(row["pending_revisions"]) > 0 or int(row["open_material_issues"]) > 0:
+        return "Issues Pending"
+    if int(row["norm_count"]) > 0:
+        return "Comparison Ready"
+    if int(row["responses_received"]) > 0:
+        return "Responses Received"
+    if int(row["invites_sent"]) > 0:
+        return "Awaiting Responses"
+    if row["status"] == "approved":
+        return "Approved"
+    if int(row["line_count"]) > 0:
+        return "Ready for Approval"
+    return "Draft"
+
+
+@router.get("/rfx", summary="Search active RFx records for /sudo operations")
+def sudo_list_rfx(search: str | None = Query(None)) -> list[dict[str, Any]]:
+    conds = ["r.deleted_at IS NULL"]
+    params: list[Any] = []
+    if search and search.strip():
+        q = search.strip()
+        num_q = q.lower().replace("rfx", "").replace("#", "").strip()
+        if num_q.isdigit():
+            conds.append("(r.rfx_number = %s OR r.title ILIKE %s OR r.buyer_company ILIKE %s)")
+            params.extend([int(num_q), f"%{q}%", f"%{q}%"])
+        else:
+            conds.append("(r.title ILIKE %s OR r.buyer_company ILIKE %s OR CAST(r.rfx_number AS TEXT) ILIKE %s)")
+            params.extend([f"%{q}%", f"%{q}%", f"%{q}%"])
+
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"""
+                SELECT r.id, r.rfx_number, r.title, r.category, r.buyer_company, r.status, r.deleted_at,
+                       (SELECT COUNT(*) FROM rfx_line_items l WHERE l.rfx_id = r.id AND l.active = TRUE AND l.deleted_at IS NULL) AS line_count,
+                       (SELECT COUNT(*) FROM rfx_vendors rv WHERE rv.rfx_id = r.id AND rv.deleted_at IS NULL) AS vendor_count,
+                       (SELECT COUNT(*) FROM emails e WHERE e.rfx_id = r.id AND e.email_type = 'rfx_invite' AND e.deleted_at IS NULL) AS invites_sent,
+                       (SELECT COUNT(*) FROM rfx_vendors rv WHERE rv.rfx_id = r.id AND rv.deleted_at IS NULL AND rv.response_status IN ('received','partial','clarified')) AS responses_received,
+                       (SELECT COUNT(*) FROM normalized_values nv WHERE nv.rfx_id = r.id AND nv.is_current = TRUE AND nv.deleted_at IS NULL) AS norm_count,
+                       (SELECT COUNT(*) FROM issues i WHERE i.rfx_id = r.id AND i.status = 'open' AND i.severity IN ('blocker','material') AND i.deleted_at IS NULL) AS open_material_issues,
+                       (SELECT COUNT(*) FROM quotation_revisions qr WHERE qr.rfx_id = r.id AND qr.status = 'pending_review' AND qr.deleted_at IS NULL) AS pending_revisions
+                FROM rfx r
+                WHERE {' AND '.join(conds)}
+                ORDER BY r.rfx_number DESC
+                """,
+                params,
+            )
+            out = []
+            for r in cur.fetchall():
+                d = dict(r)
+                out.append({
+                    "id": str(d["id"]),
+                    "rfx_number": int(d["rfx_number"]),
+                    "display_ref": format_display_ref(int(d["rfx_number"])),
+                    "title": d["title"],
+                    "category": d["category"],
+                    "buyer_company": d["buyer_company"],
+                    "status": d["status"],
+                    "derived_status": _derive_workflow_status(d),
+                    "line_count": int(d["line_count"]),
+                    "vendor_count": int(d["vendor_count"]),
+                    "invites_sent": int(d["invites_sent"]),
+                    "responses_received": int(d["responses_received"]),
+                    "open_material_issues": int(d["open_material_issues"]),
+                    "pending_revisions": int(d["pending_revisions"]),
+                })
+            return out
+
+
+@router.get("/rfx/{rfx_id}/vendors", summary="List vendors linked to an active RFx for /sudo")
+def sudo_list_vendors(rfx_id: UUID) -> list[dict[str, Any]]:
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM rfx WHERE id = %s AND deleted_at IS NULL", (rfx_id,))
+            if not cur.fetchone():
+                raise HTTPException(status_code=404, detail="Active RFx not found")
+            cur.execute(
+                """
+                SELECT v.id, v.vendor_code, v.name, rv.response_status, rv.qualification_status
+                FROM rfx_vendors rv
+                JOIN vendors v ON v.id = rv.vendor_id AND v.deleted_at IS NULL
+                WHERE rv.rfx_id = %s AND rv.deleted_at IS NULL
+                ORDER BY v.vendor_code
+                """,
+                (rfx_id,),
+            )
+            return [{**dict(r), "id": str(r["id"])} for r in cur.fetchall()]
+
+
+@router.post("/rfx/{rfx_id}/trigger", summary="Execute an idempotent operational trigger on one active RFx")
+def sudo_trigger(
+    rfx_id: UUID,
+    body: SudoTriggerRequest,
+    idempotency_key_header: str | None = Header(None, alias="Idempotency-Key"),
+) -> dict[str, Any]:
+    if not body.confirmed:
+        raise HTTPException(status_code=400, detail="Explicit confirmation (confirmed=true) is required.")
+    if body.action_type not in ("full_reprocess", "recalc_and_sync_issues", "refresh_award_memo"):
+        raise HTTPException(status_code=400, detail=f"Unsupported action_type {body.action_type!r}.")
+
+    idem = (idempotency_key_header or "").strip() or None
+
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, rfx_number, title FROM rfx WHERE id = %s AND deleted_at IS NULL", (rfx_id,))
+            rfx = cur.fetchone()
+            if not rfx:
+                raise HTTPException(status_code=404, detail="Active RFx not found")
+            rfx_num = int(rfx["rfx_number"])
+
+            if idem:
+                cur.execute(
+                    "SELECT * FROM sudo_execution_logs WHERE idempotency_key = %s",
+                    (idem,),
+                )
+                existing = cur.fetchone()
+                if existing:
+                    if existing["rfx_id"] != rfx_id:
+                        raise HTTPException(status_code=409, detail="Idempotency-Key belongs to a different RFx.")
+                    return {
+                        "execution_id": str(existing["id"]),
+                        "idempotent_replay": True,
+                        "rfx_id": str(rfx_id),
+                        "display_ref": format_display_ref(rfx_num),
+                        "action_type": existing["action_type"],
+                        "status": existing["status"],
+                        "result": existing["result_jsonb"],
+                        "error_message": existing["error_message"],
+                        "started_at": existing["started_at"].isoformat(),
+                        "completed_at": existing["completed_at"].isoformat() if existing["completed_at"] else None,
+                    }
+
+            exec_id = uuid4()
+            cur.execute(
+                """
+                INSERT INTO sudo_execution_logs (id, rfx_id, action_type, idempotency_key, status, request_payload_jsonb, actor)
+                VALUES (%s, %s, %s, %s, 'running', %s::jsonb, 'operator')
+                """,
+                (exec_id, rfx_id, body.action_type, idem, json.dumps(body.model_dump())),
+            )
+
+    result_payload: dict[str, Any] = {}
+    status_final = "succeeded"
+    err_msg: str | None = None
+    try:
+        if body.action_type in ("full_reprocess", "recalc_and_sync_issues"):
+            result_payload["recalc"] = run_recalculation(rfx_id, trigger_reason=f"sudo:{body.action_type}")
+            result_payload["issues"] = sync_issues_from_state(rfx_id)
+        if body.action_type in ("full_reprocess", "refresh_award_memo"):
+            memo = build_award_memo(rfx_id)
+            rec = memo["recommended_scenario"]
+            result_payload["award"] = {
+                "is_provisional": memo["is_provisional"],
+                "recommended_name": rec["name"],
+                "total_cost_inr": rec["total_cost_inr"],
+                "covered_lines": rec["covered_lines"],
+                "total_lines": rec["total_lines"],
+            }
+    except Exception as exc:
+        status_final = "failed"
+        err_msg = str(exc)
+
+    completed_at = datetime.now(timezone.utc)
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE sudo_execution_logs
+                SET status = %s, result_jsonb = %s::jsonb, error_message = %s, completed_at = %s
+                WHERE id = %s
+                """,
+                (status_final, json.dumps(result_payload, default=str), err_msg, completed_at, exec_id),
+            )
+            cur.execute(
+                """
+                INSERT INTO audit_events (rfx_id, rfx_number, entity_type, entity_id, event_type, actor, reason, metadata_jsonb)
+                VALUES (%s, %s, 'sudo_execution', %s, 'sudo_triggered', 'operator', %s, %s::jsonb)
+                """,
+                (
+                    rfx_id, rfx_num, exec_id,
+                    body.note.strip() or f"Sudo action {body.action_type}",
+                    json.dumps({"action_type": body.action_type, "status": status_final, "idempotency_key": idem}),
+                ),
+            )
+
+    if status_final == "failed":
+        raise HTTPException(status_code=500, detail=f"Sudo trigger failed: {err_msg}")
+
+    return {
+        "execution_id": str(exec_id),
+        "idempotent_replay": False,
+        "rfx_id": str(rfx_id),
+        "display_ref": format_display_ref(rfx_num),
+        "action_type": body.action_type,
+        "status": status_final,
+        "result": result_payload,
+        "error_message": None,
+        "completed_at": completed_at.isoformat(),
+    }
+
+
+@router.get("/rfx/{rfx_id}/executions", summary="List /sudo execution history for one RFx")
+def sudo_executions(rfx_id: UUID) -> list[dict[str, Any]]:
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, rfx_id, action_type, idempotency_key, status, result_jsonb, error_message, actor, started_at, completed_at
+                FROM sudo_execution_logs
+                WHERE rfx_id = %s AND deleted_at IS NULL
+                ORDER BY started_at DESC LIMIT 50
+                """,
+                (rfx_id,),
+            )
+            return [
+                {
+                    "id": str(r["id"]),
+                    "rfx_id": str(r["rfx_id"]),
+                    "action_type": r["action_type"],
+                    "idempotency_key": r["idempotency_key"],
+                    "status": r["status"],
+                    "result": r["result_jsonb"] or {},
+                    "error_message": r["error_message"],
+                    "actor": r["actor"],
+                    "started_at": r["started_at"].isoformat(),
+                    "completed_at": r["completed_at"].isoformat() if r["completed_at"] else None,
+                }
+                for r in cur.fetchall()
+            ]

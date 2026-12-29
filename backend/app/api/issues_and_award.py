@@ -11,10 +11,12 @@ from pydantic import BaseModel, Field
 
 from backend.app.services.award_service import ScenarioConstraints, build_award_memo, run_award_scenario
 from backend.app.services.issue_service import (
+    get_currency_config,
     list_decisions,
     list_issues,
     resolve_issue,
     sync_issues_from_state,
+    update_currency_config,
     update_fx_rate,
 )
 from backend.app.services.rfx_lifecycle_service import RfxNotFoundError, ensure_active_rfx
@@ -98,6 +100,51 @@ def get_decisions(rfx_id: UUID) -> list[dict[str, Any]]:
     """Return immutable buyer decision log."""
     _require_active(rfx_id)
     return list_decisions(rfx_id)
+
+
+class CurrencyUpdateRequest(BaseModel):
+    usd_rate_inr: Decimal | None = Field(None, gt=0)
+    usd_default_amount: Decimal | None = Field(None, gt=0)
+    usd_rate_source: str | None = Field(None, max_length=200)
+    usd_effective_date: str | None = Field(None, max_length=32)
+    eur_rate_inr: Decimal | None = Field(None, gt=0)
+    eur_default_amount: Decimal | None = Field(None, gt=0)
+    eur_rate_source: str | None = Field(None, max_length=200)
+    eur_effective_date: str | None = Field(None, max_length=32)
+    rationale: str = Field("Updated currency conversion settings", max_length=500)
+
+
+@router.get("/currency", summary="Get USD and EUR currency converter configuration")
+def get_currency(rfx_id: UUID) -> dict[str, Any]:
+    """Return persisted USD & EUR rates, default amounts (100), converted previews, and history."""
+    _require_active(rfx_id)
+    try:
+        return get_currency_config(rfx_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.put("/currency", summary="Save USD and EUR currency conversion configuration")
+def put_currency(rfx_id: UUID, body: CurrencyUpdateRequest) -> dict[str, Any]:
+    """Persist USD and/or EUR rates and default amounts, log immutable history, and recalculate."""
+    _require_active(rfx_id)
+    try:
+        return update_currency_config(
+            rfx_id,
+            usd_rate_inr=body.usd_rate_inr,
+            usd_default_amount=body.usd_default_amount,
+            usd_rate_source=body.usd_rate_source,
+            usd_effective_date=body.usd_effective_date,
+            eur_rate_inr=body.eur_rate_inr,
+            eur_default_amount=body.eur_default_amount,
+            eur_rate_source=body.eur_rate_source,
+            eur_effective_date=body.eur_effective_date,
+            rationale=body.rationale,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.post("/fx")

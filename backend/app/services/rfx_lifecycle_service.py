@@ -38,6 +38,8 @@ DIRECT_RFX_CHILD_TABLES: tuple[str, ...] = (
     "buyer_overrides",
     "award_scenarios",
     "analyst_sessions",
+    "sudo_execution_logs",
+    "quotation_revisions",
 )
 
 # Indirect child tables scoped through parent FK belonging to an RFx.
@@ -195,6 +197,11 @@ def _serialize_rfx_row(row: dict[str, Any]) -> dict[str, Any]:
         "fx_rate_usd_inr": str(row["fx_rate_usd_inr"]) if isinstance(row.get("fx_rate_usd_inr"), Decimal) else row.get("fx_rate_usd_inr"),
         "fx_rate_source": row.get("fx_rate_source", ""),
         "fx_rate_date": row.get("fx_rate_date", ""),
+        "fx_usd_default_amount": str(row.get("fx_usd_default_amount", "100")),
+        "fx_rate_eur_inr": str(row.get("fx_rate_eur_inr", "93.50")),
+        "fx_eur_rate_source": row.get("fx_eur_rate_source", ""),
+        "fx_eur_rate_date": row.get("fx_eur_rate_date", ""),
+        "fx_eur_default_amount": str(row.get("fx_eur_default_amount", "100")),
         "created_at": row["created_at"].isoformat() if row.get("created_at") else None,
         "updated_at": row["updated_at"].isoformat() if row.get("updated_at") else None,
         "line_count": int(row["line_count"]) if row.get("line_count") is not None else 0,

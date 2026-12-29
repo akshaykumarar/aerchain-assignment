@@ -39,6 +39,11 @@ CREATE TABLE IF NOT EXISTS rfx (
     fx_rate_usd_inr             NUMERIC(20,6) NOT NULL DEFAULT 86.500000,
     fx_rate_source              TEXT NOT NULL DEFAULT 'Reference rate (editable buyer assumption)',
     fx_rate_date                TEXT NOT NULL DEFAULT '2026-10-15',
+    fx_usd_default_amount       NUMERIC(20,6) NOT NULL DEFAULT 100.000000,
+    fx_rate_eur_inr             NUMERIC(20,6) NOT NULL DEFAULT 93.500000,
+    fx_eur_rate_source          TEXT NOT NULL DEFAULT 'Reference rate (editable buyer assumption)',
+    fx_eur_rate_date            TEXT NOT NULL DEFAULT '2026-10-15',
+    fx_eur_default_amount       NUMERIC(20,6) NOT NULL DEFAULT 100.000000,
     rsc_joint_allowance_mm      NUMERIC(20,6) NOT NULL DEFAULT 35.000000,
     rsc_trim_mm                 NUMERIC(20,6) NOT NULL DEFAULT 15.000000,
     rsc_flute_takeup_jsonb      JSONB NOT NULL DEFAULT '{"E":"1.27","B":"1.36","C":"1.43","BC":"1.40","BCE":"1.45"}'::jsonb,
@@ -466,7 +471,11 @@ CREATE TABLE IF NOT EXISTS audit_events (
     entity_id       UUID,
     event_type      TEXT NOT NULL CHECK (event_type IN (
                         'rfx_created', 'rfx_soft_deleted', 'rfx_restored',
-                        'delete_password_failed', 'entity_soft_deleted', 'entity_restored'
+                        'delete_password_failed', 'entity_soft_deleted', 'entity_restored',
+                        'currency_updated', 'export_created', 'sudo_triggered',
+                        'duplicate_detected', 'revision_created', 'revision_accepted',
+                        'revision_rejected', 'revision_partially_accepted',
+                        'revision_clarification_requested', 'email_share_saved'
                     )),
     actor           TEXT NOT NULL DEFAULT 'buyer',
     reason          TEXT NOT NULL DEFAULT '',
@@ -474,6 +483,116 @@ CREATE TABLE IF NOT EXISTS audit_events (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_audit_events_rfx ON audit_events(rfx_id, created_at DESC);
+
+-- Immutable currency rate & default-amount change history
+CREATE TABLE IF NOT EXISTS currency_rate_history (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id              UUID NOT NULL REFERENCES rfx(id) ON DELETE RESTRICT,
+    currency_code       TEXT NOT NULL CHECK (currency_code IN ('USD', 'EUR')),
+    previous_rate_inr   NUMERIC(20,6),
+    new_rate_inr        NUMERIC(20,6) NOT NULL CHECK (new_rate_inr > 0),
+    default_amount      NUMERIC(20,6) NOT NULL CHECK (default_amount > 0),
+    rate_source         TEXT NOT NULL DEFAULT '',
+    effective_date      TEXT NOT NULL DEFAULT '',
+    rationale           TEXT NOT NULL DEFAULT '',
+    decision_id         UUID REFERENCES decisions(id) ON DELETE RESTRICT,
+    actor               TEXT NOT NULL DEFAULT 'buyer',
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_currency_hist_rfx ON currency_rate_history(rfx_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_currency_history_immutable ON currency_rate_history;
+CREATE TRIGGER trg_currency_history_immutable
+    BEFORE UPDATE OR DELETE ON currency_rate_history
+    FOR EACH ROW EXECUTE FUNCTION prevent_decision_mutation();
+
+-- Hidden /sudo operational execution logs (idempotent per key, scoped to one RFx)
+CREATE TABLE IF NOT EXISTS sudo_execution_logs (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                  UUID NOT NULL REFERENCES rfx(id) ON DELETE RESTRICT,
+    action_type             TEXT NOT NULL,
+    idempotency_key         TEXT UNIQUE,
+    status                  TEXT NOT NULL CHECK (status IN ('running', 'succeeded', 'failed')),
+    request_payload_jsonb   JSONB NOT NULL DEFAULT '{}'::jsonb,
+    result_jsonb            JSONB NOT NULL DEFAULT '{}'::jsonb,
+    error_message           TEXT,
+    actor                   TEXT NOT NULL DEFAULT 'operator',
+    started_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at            TIMESTAMPTZ,
+    deleted_at              TIMESTAMPTZ,
+    deleted_batch_id        UUID
+);
+CREATE INDEX IF NOT EXISTS idx_sudo_exec_rfx ON sudo_execution_logs(rfx_id, started_at DESC);
+
+-- Seller quotation deduplication & immutable revision workflow tables
+CREATE TABLE IF NOT EXISTS quotation_revisions (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                      UUID NOT NULL REFERENCES rfx(id) ON DELETE RESTRICT,
+    vendor_id                   UUID NOT NULL REFERENCES vendors(id) ON DELETE RESTRICT,
+    previous_doc_version_id     UUID REFERENCES document_versions(id) ON DELETE RESTRICT,
+    new_doc_version_id          UUID REFERENCES document_versions(id) ON DELETE RESTRICT,
+    email_id                    UUID REFERENCES emails(id) ON DELETE RESTRICT,
+    revision_kind               TEXT NOT NULL CHECK (revision_kind IN (
+                                    'new_submission', 'exact_duplicate', 'revised_quotation',
+                                    'partial_amendment', 'clarification', 'conflict'
+                                )),
+    status                      TEXT NOT NULL DEFAULT 'pending_review' CHECK (status IN (
+                                    'pending_review', 'accepted', 'rejected',
+                                    'partially_accepted', 'clarification_requested'
+                                )),
+    summary_jsonb               JSONB NOT NULL DEFAULT '{}'::jsonb,
+    diff_jsonb                  JSONB NOT NULL DEFAULT '[]'::jsonb,
+    total_comparable_impact_inr NUMERIC(20,6),
+    decision_id                 UUID REFERENCES decisions(id) ON DELETE RESTRICT,
+    reviewed_by                 TEXT,
+    review_note                 TEXT NOT NULL DEFAULT '',
+    reviewed_at                 TIMESTAMPTZ,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at                  TIMESTAMPTZ,
+    deleted_batch_id            UUID
+);
+CREATE INDEX IF NOT EXISTS idx_quote_rev_rfx_status ON quotation_revisions(rfx_id, status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS accepted_amendments (
+    id                              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                          UUID NOT NULL REFERENCES rfx(id) ON DELETE RESTRICT,
+    vendor_id                       UUID NOT NULL REFERENCES vendors(id) ON DELETE RESTRICT,
+    revision_id                     UUID NOT NULL REFERENCES quotation_revisions(id) ON DELETE RESTRICT,
+    rfx_line_item_id                UUID REFERENCES rfx_line_items(id) ON DELETE RESTRICT,
+    previous_extracted_value_id     UUID REFERENCES extracted_values(id) ON DELETE RESTRICT,
+    new_extracted_value_id          UUID REFERENCES extracted_values(id) ON DELETE RESTRICT,
+    field_changed                   TEXT NOT NULL,
+    previous_value_jsonb            JSONB NOT NULL DEFAULT '{}'::jsonb,
+    accepted_value_jsonb            JSONB NOT NULL DEFAULT '{}'::jsonb,
+    decision_id                     UUID REFERENCES decisions(id) ON DELETE RESTRICT,
+    created_at                      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+DROP TRIGGER IF EXISTS trg_accepted_amendments_immutable ON accepted_amendments;
+CREATE TRIGGER trg_accepted_amendments_immutable
+    BEFORE UPDATE OR DELETE ON accepted_amendments
+    FOR EACH ROW EXECUTE FUNCTION prevent_decision_mutation();
+
+CREATE TABLE IF NOT EXISTS dedup_events (
+    id                              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                          UUID NOT NULL REFERENCES rfx(id) ON DELETE RESTRICT,
+    vendor_id                       UUID REFERENCES vendors(id) ON DELETE RESTRICT,
+    document_version_id             UUID REFERENCES document_versions(id) ON DELETE RESTRICT,
+    matched_document_version_id     UUID REFERENCES document_versions(id) ON DELETE RESTRICT,
+    email_id                        UUID REFERENCES emails(id) ON DELETE RESTRICT,
+    dedup_kind                      TEXT NOT NULL CHECK (dedup_kind IN (
+                                        'exact_sha256', 'email_replay', 'content_similarity',
+                                        'duplicate_line_item', 'metadata_variant'
+                                    )),
+    details_jsonb                   JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at                      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_dedup_events_rfx ON dedup_events(rfx_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_dedup_events_immutable ON dedup_events;
+CREATE TRIGGER trg_dedup_events_immutable
+    BEFORE UPDATE OR DELETE ON dedup_events
+    FOR EACH ROW EXECUTE FUNCTION prevent_decision_mutation();
 
 DROP TRIGGER IF EXISTS trg_audit_events_immutable ON audit_events;
 CREATE TRIGGER trg_audit_events_immutable
@@ -594,15 +713,54 @@ DECLARE
         'questionnaire_questions', 'questionnaire_responses',
         'recalc_runs', 'normalized_values', 'conversion_records',
         'issues', 'buyer_overrides', 'award_scenarios', 'award_allocations',
-        'analyst_sessions', 'query_results', 'analyst_messages'
+        'analyst_sessions', 'query_results', 'analyst_messages',
+        'sudo_execution_logs', 'quotation_revisions'
     ];
 BEGIN
-    -- Ensure RFx dual-ID & soft-delete metadata columns exist
+    -- Ensure RFx dual-ID, EUR currency, default-amount & soft-delete metadata columns exist
     ALTER TABLE rfx
         ADD COLUMN IF NOT EXISTS rfx_number BIGINT,
         ADD COLUMN IF NOT EXISTS idempotency_key TEXT,
         ADD COLUMN IF NOT EXISTS deleted_by TEXT,
-        ADD COLUMN IF NOT EXISTS delete_reason TEXT;
+        ADD COLUMN IF NOT EXISTS delete_reason TEXT,
+        ADD COLUMN IF NOT EXISTS fx_usd_default_amount NUMERIC(20,6) NOT NULL DEFAULT 100.000000,
+        ADD COLUMN IF NOT EXISTS fx_rate_eur_inr NUMERIC(20,6) NOT NULL DEFAULT 93.500000,
+        ADD COLUMN IF NOT EXISTS fx_eur_rate_source TEXT NOT NULL DEFAULT 'Reference rate (editable buyer assumption)',
+        ADD COLUMN IF NOT EXISTS fx_eur_rate_date TEXT NOT NULL DEFAULT '2026-10-15',
+        ADD COLUMN IF NOT EXISTS fx_eur_default_amount NUMERIC(20,6) NOT NULL DEFAULT 100.000000;
+
+    -- Ensure revision governance columns exist on existing tables
+    ALTER TABLE document_versions
+        ADD COLUMN IF NOT EXISTS revision_status TEXT NOT NULL DEFAULT 'accepted',
+        ADD COLUMN IF NOT EXISTS previous_version_id UUID REFERENCES document_versions(id) ON DELETE RESTRICT,
+        ADD COLUMN IF NOT EXISTS quotation_reference TEXT;
+    ALTER TABLE extracted_values
+        ADD COLUMN IF NOT EXISTS revision_status TEXT NOT NULL DEFAULT 'accepted';
+    ALTER TABLE extracted_header_terms
+        ADD COLUMN IF NOT EXISTS revision_status TEXT NOT NULL DEFAULT 'accepted';
+
+    -- Expand audit_events.event_type and decisions.action_type CHECK constraints idempotently
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.audit_events')::regclass AND conname = 'audit_events_event_type_check') THEN
+        ALTER TABLE audit_events DROP CONSTRAINT audit_events_event_type_check;
+    END IF;
+    ALTER TABLE audit_events ADD CONSTRAINT audit_events_event_type_check CHECK (event_type IN (
+        'rfx_created', 'rfx_soft_deleted', 'rfx_restored',
+        'delete_password_failed', 'entity_soft_deleted', 'entity_restored',
+        'currency_updated', 'export_created', 'sudo_triggered',
+        'duplicate_detected', 'revision_created', 'revision_accepted',
+        'revision_rejected', 'revision_partially_accepted',
+        'revision_clarification_requested', 'email_share_saved'
+    ));
+
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.decisions')::regclass AND conname = 'decisions_action_type_check') THEN
+        ALTER TABLE decisions DROP CONSTRAINT decisions_action_type_check;
+    END IF;
+    ALTER TABLE decisions ADD CONSTRAINT decisions_action_type_check CHECK (action_type IN (
+        'confirm', 'correct', 'set_assumption', 'draft_clarification',
+        'override_fx', 'override_freight', 'override_weight',
+        'resolve_conflict', 'approve_rfx', 'approve_award', 'map_unmatched_row',
+        'accept_revision', 'reject_revision', 'partial_accept_revision'
+    ));
 
     -- Backfill any pre-existing RFx rows deterministically starting at 1343
     WITH ordered AS (

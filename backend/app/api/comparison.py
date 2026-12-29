@@ -150,6 +150,8 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
 
             cur.execute("SELECT COUNT(*) AS cnt FROM issues WHERE rfx_id = %s AND status = 'open' AND deleted_at IS NULL", (rfx_id,))
             open_issues_count = int(cur.fetchone()["cnt"])
+            cur.execute("SELECT COUNT(*) AS cnt FROM quotation_revisions WHERE rfx_id = %s AND status IN ('pending_review', 'clarification_requested') AND deleted_at IS NULL", (rfx_id,))
+            pending_revisions_count = int(cur.fetchone()["cnt"])
 
     cell_map: dict[tuple[UUID, UUID], dict[str, Any]] = {}
     vendor_totals: dict[UUID, dict[str, Any]] = {
@@ -277,12 +279,18 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             "fx_rate_usd_inr": _s(rfx["fx_rate_usd_inr"]),
             "fx_rate_source": rfx["fx_rate_source"],
             "fx_rate_date": rfx["fx_rate_date"],
+            "fx_usd_default_amount": _s(rfx.get("fx_usd_default_amount") or Decimal("100")),
+            "fx_rate_eur_inr": _s(rfx.get("fx_rate_eur_inr") or Decimal("93.50")),
+            "fx_eur_rate_source": rfx.get("fx_eur_rate_source") or "Reference rate (editable buyer assumption)",
+            "fx_eur_rate_date": rfx.get("fx_eur_rate_date") or rfx["fx_rate_date"],
+            "fx_eur_default_amount": _s(rfx.get("fx_eur_default_amount") or Decimal("100")),
             "rsc_joint_allowance_mm": _s(rfx["rsc_joint_allowance_mm"]),
             "rsc_trim_mm": _s(rfx["rsc_trim_mm"]),
             "rsc_flute_takeup": rfx["rsc_flute_takeup_jsonb"],
             "status": rfx["status"],
         },
         "open_issues_count": open_issues_count,
+        "pending_revisions_count": pending_revisions_count,
         "vendors": vendor_payload,
         "lines": rows_payload,
         "unmatched_rows": unmatched_rows,

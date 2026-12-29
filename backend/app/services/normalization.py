@@ -106,6 +106,10 @@ class NormalizationInput:
     inferred_unit_from_sibling: bool = False
     has_dual_reading: bool = False
     match_ambiguous: bool = False
+    # Optional EUR reference rate (defaults cleanly for callers passing USD only)
+    fx_eur_inr: Decimal | None = None
+    fx_eur_date: str = ""
+    fx_eur_source: str = ""
 
 
 @dataclass
@@ -312,7 +316,7 @@ def normalize_unit_price(inp: NormalizationInput) -> NormalizationOutput:
     ))
     order += 1
 
-    # Step: Currency conversion (USD -> INR)
+    # Step: Currency conversion (USD / EUR -> INR)
     if curr == "USD":
         prev = price_work
         price_work = price_work * inp.fx_usd_inr
@@ -331,6 +335,26 @@ def normalize_unit_price(inp: NormalizationInput) -> NormalizationOutput:
             output_value=price_work.quantize(Q6, rounding=ROUND_HALF_UP),
             output_unit=f"INR/{inp.raw_unit_basis or 'unknown'}",
             note=f"Locked reference rate ({inp.fx_date}). Editable by buyer.",
+        ))
+        order += 1
+    elif curr == "EUR" and inp.fx_eur_inr is not None and inp.fx_eur_inr > 0:
+        prev = price_work
+        price_work = price_work * inp.fx_eur_inr
+        derived = True
+        flags.append("currency_fx")
+        steps.append(ConversionStep(
+            step_order=order,
+            step_name="FX Conversion (EUR → INR)",
+            formula=f"€{prev} × ₹{inp.fx_eur_inr}/EUR = ₹{price_work:.4f}",
+            inputs={
+                "eur_value": str(prev),
+                "fx_eur_inr": str(inp.fx_eur_inr),
+                "fx_date": inp.fx_eur_date or inp.fx_date,
+                "fx_source": inp.fx_eur_source or inp.fx_source,
+            },
+            output_value=price_work.quantize(Q6, rounding=ROUND_HALF_UP),
+            output_unit=f"INR/{inp.raw_unit_basis or 'unknown'}",
+            note=f"Locked EUR reference rate ({inp.fx_eur_date or inp.fx_date}). Editable by buyer.",
         ))
         order += 1
     elif curr != "INR":

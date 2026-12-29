@@ -12,7 +12,10 @@ from backend.app.api.analyst import router as analyst_router
 from backend.app.api.comparison import router as comparison_router
 from backend.app.api.copilot_and_comms import router as copilot_comms_router
 from backend.app.api.issues_and_award import router as issues_award_router
+from backend.app.api.revisions import router as revisions_router
 from backend.app.api.rfx_lifecycle import router as rfx_lifecycle_router
+from backend.app.api.sharing import router as sharing_router
+from backend.app.api.sudo import router as sudo_router
 from backend.app.config import get_settings
 from backend.app.db.connection import get_conn
 from backend.app.db.migrate import apply_schema
@@ -47,6 +50,9 @@ app.add_middleware(
 app.include_router(rfx_lifecycle_router)
 app.include_router(comparison_router)
 app.include_router(issues_award_router)
+app.include_router(revisions_router)
+app.include_router(sharing_router)
+app.include_router(sudo_router)
 app.include_router(analyst_router)
 app.include_router(copilot_comms_router)
 

@@ -44,6 +44,7 @@ def sync_issues_from_state(rfx_id: UUID) -> dict[str, Any]:
             if not rfx:
                 raise KeyError(f"RFx {rfx_id} not found")
             fx_rate = Decimal(str(rfx["fx_rate_usd_inr"]))
+            fx_eur_rate = Decimal(str(rfx.get("fx_rate_eur_inr") or "93.50"))
             default_gst = Decimal(str(rfx["gst_default_rate_pct"]))
 
             cur.execute("SELECT * FROM rfx_line_items WHERE rfx_id = %s AND active = TRUE", (rfx_id,))
@@ -254,9 +255,9 @@ def sync_issues_from_state(rfx_id: UUID) -> dict[str, Any]:
                         dedup_key=f"cond_disc:{vid}",
                     )
 
-                # FX exposure check if vendor quoted any USD rows
+                # FX exposure check if vendor quoted any USD or EUR rows
                 cur.execute(
-                    "SELECT COUNT(*) AS cnt FROM extracted_values WHERE rfx_id = %s AND vendor_id = %s AND UPPER(COALESCE(raw_currency,'')) = 'USD' AND is_active = TRUE",
+                    "SELECT COUNT(*) AS cnt FROM extracted_values WHERE rfx_id = %s AND vendor_id = %s AND UPPER(COALESCE(raw_currency,'')) = 'USD' AND is_active = TRUE AND deleted_at IS NULL",
                     (rfx_id, vid),
                 )
                 if int(cur.fetchone()["cnt"]) > 0:
@@ -269,6 +270,21 @@ def sync_issues_from_state(rfx_id: UUID) -> dict[str, Any]:
                         inr_impact=fx_swing,
                         impact_basis="2% FX sensitivity × vendor annual spend",
                         dedup_key=f"fx_exp:{vid}",
+                    )
+                cur.execute(
+                    "SELECT COUNT(*) AS cnt FROM extracted_values WHERE rfx_id = %s AND vendor_id = %s AND UPPER(COALESCE(raw_currency,'')) = 'EUR' AND is_active = TRUE AND deleted_at IS NULL",
+                    (rfx_id, vid),
+                )
+                if int(cur.fetchone()["cnt"]) > 0:
+                    fx_swing = v_spend * Decimal("0.02")
+                    upsert_issue(
+                        vendor_id=vid, line_id=None, doc_version_id=None,
+                        issue_type="currency_fx", severity="material",
+                        title=f"EUR FX exposure: Vendor {v['vendor_code']} (1 EUR = ₹{fx_eur_rate:.2f})",
+                        description=f"Converted using locked editable reference rate (1 EUR = ₹{fx_eur_rate:.2f}). A ±2% FX move shifts total award by ±₹{_q2(fx_swing):,}.",
+                        inr_impact=fx_swing,
+                        impact_basis="2% FX sensitivity × vendor annual spend",
+                        dedup_key=f"fx_exp_eur:{vid}",
                     )
 
                 # Qualification failures & optional warnings
@@ -534,35 +550,211 @@ def resolve_issue(
     }
 
 
-def update_fx_rate(rfx_id: UUID, new_fx_rate: Decimal, fx_source: str, fx_date: str, rationale: str) -> dict[str, Any]:
-    """Update locked editable FX rate, log immutable decision, and trigger full recalculation."""
+def get_currency_config(rfx_id: UUID) -> dict[str, Any]:
+    """Return persisted USD & EUR converter configuration, previews, and change history."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, rfx_number, fx_rate_usd_inr, fx_rate_source, fx_rate_date, fx_usd_default_amount,
+                       fx_rate_eur_inr, fx_eur_rate_source, fx_eur_rate_date, fx_eur_default_amount
+                FROM rfx WHERE id = %s AND deleted_at IS NULL
+                """,
+                (rfx_id,),
+            )
+            r = cur.fetchone()
+            if not r:
+                raise KeyError("RFx not found")
+            cur.execute(
+                """
+                SELECT id, currency_code, previous_rate_inr, new_rate_inr, default_amount,
+                       rate_source, effective_date, rationale, actor, created_at
+                FROM currency_rate_history
+                WHERE rfx_id = %s
+                ORDER BY created_at DESC LIMIT 20
+                """,
+                (rfx_id,),
+            )
+            hist = [
+                {
+                    "id": str(h["id"]),
+                    "currency_code": h["currency_code"],
+                    "previous_rate_inr": str(h["previous_rate_inr"]) if h["previous_rate_inr"] is not None else None,
+                    "new_rate_inr": str(h["new_rate_inr"]),
+                    "default_amount": str(h["default_amount"]),
+                    "rate_source": h["rate_source"],
+                    "effective_date": h["effective_date"],
+                    "rationale": h["rationale"],
+                    "actor": h["actor"],
+                    "created_at": h["created_at"].isoformat(),
+                }
+                for h in cur.fetchall()
+            ]
+
+    usd_rate = Decimal(str(r["fx_rate_usd_inr"]))
+    usd_amt = Decimal(str(r["fx_usd_default_amount"]))
+    eur_rate = Decimal(str(r["fx_rate_eur_inr"]))
+    eur_amt = Decimal(str(r["fx_eur_default_amount"]))
+    return {
+        "rfx_id": str(r["id"]),
+        "rfx_number": int(r["rfx_number"]),
+        "display_ref": f"RFx #{int(r['rfx_number'])}",
+        "usd": {
+            "currency": "USD",
+            "default_amount": str(usd_amt.normalize()),
+            "rate_inr": str(usd_rate.normalize()),
+            "converted_inr": str(_q2(usd_amt * usd_rate)),
+            "rate_source": r["fx_rate_source"],
+            "effective_date": r["fx_rate_date"],
+        },
+        "eur": {
+            "currency": "EUR",
+            "default_amount": str(eur_amt.normalize()),
+            "rate_inr": str(eur_rate.normalize()),
+            "converted_inr": str(_q2(eur_amt * eur_rate)),
+            "rate_source": r["fx_eur_rate_source"],
+            "effective_date": r["fx_eur_rate_date"],
+        },
+        "history": hist,
+    }
+
+
+def update_currency_config(
+    rfx_id: UUID,
+    *,
+    usd_rate_inr: Decimal | None = None,
+    usd_default_amount: Decimal | None = None,
+    usd_rate_source: str | None = None,
+    usd_effective_date: str | None = None,
+    eur_rate_inr: Decimal | None = None,
+    eur_default_amount: Decimal | None = None,
+    eur_rate_source: str | None = None,
+    eur_effective_date: str | None = None,
+    rationale: str = "Updated currency conversion settings",
+    actor: str = "buyer",
+) -> dict[str, Any]:
+    """Persist USD and/or EUR FX rates & default amounts atomically, audit, and recalculate."""
+    clean_rationale = rationale.strip() or "Updated currency conversion settings"
     with get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT fx_rate_usd_inr, fx_rate_source, fx_rate_date FROM rfx WHERE id = %s", (rfx_id,))
+            cur.execute(
+                """
+                SELECT rfx_number, fx_rate_usd_inr, fx_rate_source, fx_rate_date, fx_usd_default_amount,
+                       fx_rate_eur_inr, fx_eur_rate_source, fx_eur_rate_date, fx_eur_default_amount
+                FROM rfx WHERE id = %s AND deleted_at IS NULL FOR UPDATE
+                """,
+                (rfx_id,),
+            )
             old = cur.fetchone()
             if not old:
                 raise KeyError("RFx not found")
+
+            new_usd_rate = usd_rate_inr if usd_rate_inr is not None else Decimal(str(old["fx_rate_usd_inr"]))
+            new_usd_amt = usd_default_amount if usd_default_amount is not None else Decimal(str(old["fx_usd_default_amount"]))
+            new_usd_src = (usd_rate_source.strip() if usd_rate_source and usd_rate_source.strip() else old["fx_rate_source"])
+            new_usd_date = (usd_effective_date.strip() if usd_effective_date and usd_effective_date.strip() else old["fx_rate_date"])
+
+            new_eur_rate = eur_rate_inr if eur_rate_inr is not None else Decimal(str(old["fx_rate_eur_inr"]))
+            new_eur_amt = eur_default_amount if eur_default_amount is not None else Decimal(str(old["fx_eur_default_amount"]))
+            new_eur_src = (eur_rate_source.strip() if eur_rate_source and eur_rate_source.strip() else old["fx_eur_rate_source"])
+            new_eur_date = (eur_effective_date.strip() if eur_effective_date and eur_effective_date.strip() else old["fx_eur_rate_date"])
+
+            if new_usd_rate <= 0 or new_usd_amt <= 0 or new_eur_rate <= 0 or new_eur_amt <= 0:
+                raise ValueError("Exchange rates and default amounts must be strictly greater than zero.")
+
             cur.execute(
-                "UPDATE rfx SET fx_rate_usd_inr = %s, fx_rate_source = %s, fx_rate_date = %s, updated_at = NOW() WHERE id = %s",
-                (new_fx_rate, fx_source, fx_date, rfx_id),
+                """
+                UPDATE rfx
+                SET fx_rate_usd_inr = %s, fx_rate_source = %s, fx_rate_date = %s, fx_usd_default_amount = %s,
+                    fx_rate_eur_inr = %s, fx_eur_rate_source = %s, fx_eur_rate_date = %s, fx_eur_default_amount = %s,
+                    updated_at = NOW()
+                WHERE id = %s
+                """,
+                (new_usd_rate, new_usd_src, new_usd_date, new_usd_amt, new_eur_rate, new_eur_src, new_eur_date, new_eur_amt, rfx_id),
             )
             cur.execute(
                 """
-                INSERT INTO decisions (rfx_id, action_type, target_table, target_id, previous_value_jsonb, new_value_jsonb, rationale)
-                VALUES (%s, 'override_fx', 'rfx', %s, %s::jsonb, %s::jsonb, %s)
+                INSERT INTO decisions (rfx_id, action_type, target_table, target_id, previous_value_jsonb, new_value_jsonb, rationale, actor)
+                VALUES (%s, 'override_fx', 'rfx', %s, %s::jsonb, %s::jsonb, %s, %s)
                 RETURNING id
                 """,
                 (
-                    rfx_id, str(rfx_id),
-                    json.dumps({"fx_rate_usd_inr": str(old["fx_rate_usd_inr"]), "fx_rate_date": old["fx_rate_date"]}),
-                    json.dumps({"fx_rate_usd_inr": str(new_fx_rate), "fx_rate_source": fx_source, "fx_rate_date": fx_date}),
-                    rationale,
+                    rfx_id,
+                    str(rfx_id),
+                    json.dumps({
+                        "usd_rate_inr": str(old["fx_rate_usd_inr"]),
+                        "usd_default_amount": str(old["fx_usd_default_amount"]),
+                        "eur_rate_inr": str(old["fx_rate_eur_inr"]),
+                        "eur_default_amount": str(old["fx_eur_default_amount"]),
+                    }),
+                    json.dumps({
+                        "usd_rate_inr": str(new_usd_rate),
+                        "usd_default_amount": str(new_usd_amt),
+                        "usd_rate_source": new_usd_src,
+                        "usd_effective_date": new_usd_date,
+                        "eur_rate_inr": str(new_eur_rate),
+                        "eur_default_amount": str(new_eur_amt),
+                        "eur_rate_source": new_eur_src,
+                        "eur_effective_date": new_eur_date,
+                    }),
+                    clean_rationale,
+                    actor,
                 ),
             )
             dec_id = cur.fetchone()["id"]
-    recalc = run_recalculation(rfx_id, trigger_reason="override_fx")
+
+            for code, prev_r, new_r, amt, src, dt in (
+                ("USD", old["fx_rate_usd_inr"], new_usd_rate, new_usd_amt, new_usd_src, new_usd_date),
+                ("EUR", old["fx_rate_eur_inr"], new_eur_rate, new_eur_amt, new_eur_src, new_eur_date),
+            ):
+                cur.execute(
+                    """
+                    INSERT INTO currency_rate_history (
+                        rfx_id, currency_code, previous_rate_inr, new_rate_inr, default_amount,
+                        rate_source, effective_date, rationale, decision_id, actor
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (rfx_id, code, prev_r, new_r, amt, src, dt, clean_rationale, dec_id, actor),
+                )
+
+            cur.execute(
+                """
+                INSERT INTO audit_events (rfx_id, rfx_number, entity_type, entity_id, event_type, actor, reason, metadata_jsonb)
+                VALUES (%s, %s, 'rfx', %s, 'currency_updated', %s, %s, %s::jsonb)
+                """,
+                (
+                    rfx_id, int(old["rfx_number"]), rfx_id, actor, clean_rationale,
+                    json.dumps({
+                        "usd_rate_inr": str(new_usd_rate),
+                        "usd_default_amount": str(new_usd_amt),
+                        "eur_rate_inr": str(new_eur_rate),
+                        "eur_default_amount": str(new_eur_amt),
+                    }),
+                ),
+            )
+
+    recalc = run_recalculation(rfx_id, trigger_reason="currency_updated")
     sync_issues_from_state(rfx_id)
-    return {"decision_id": str(dec_id), "fx_rate_usd_inr": str(new_fx_rate), "recalc": recalc}
+    cfg = get_currency_config(rfx_id)
+    return {**cfg, "decision_id": str(dec_id), "recalc": recalc}
+
+
+def update_fx_rate(rfx_id: UUID, new_fx_rate: Decimal, fx_source: str, fx_date: str, rationale: str) -> dict[str, Any]:
+    """Update locked editable USD FX rate (backwards-compatible wrapper over update_currency_config)."""
+    res = update_currency_config(
+        rfx_id,
+        usd_rate_inr=new_fx_rate,
+        usd_rate_source=fx_source,
+        usd_effective_date=fx_date,
+        rationale=rationale,
+    )
+    return {
+        "decision_id": res["decision_id"],
+        "fx_rate_usd_inr": res["usd"]["rate_inr"],
+        "recalc": res["recalc"],
+        "currency": res,
+    }
 
 
 def list_decisions(rfx_id: UUID) -> list[dict[str, Any]]:

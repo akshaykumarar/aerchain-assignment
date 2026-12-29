@@ -162,6 +162,67 @@ export async function fetchDecisions(rfxId: string): Promise<DecisionLogItem[]> 
   return res.json();
 }
 
+export interface CurrencyEntry {
+  currency: "USD" | "EUR";
+  default_amount: string;
+  rate_inr: string;
+  converted_inr: string;
+  rate_source: string;
+  effective_date: string;
+}
+
+export interface CurrencyConfigResponse {
+  rfx_id: string;
+  rfx_number: number;
+  display_ref: string;
+  usd: CurrencyEntry;
+  eur: CurrencyEntry;
+  history: {
+    id: string;
+    currency_code: string;
+    previous_rate_inr: string | null;
+    new_rate_inr: string;
+    default_amount: string;
+    rate_source: string;
+    effective_date: string;
+    rationale: string;
+    actor: string;
+    created_at: string;
+  }[];
+}
+
+export async function fetchCurrencyConfig(rfxId: string): Promise<CurrencyConfigResponse> {
+  const res = await fetch(`/api/rfx/${rfxId}/currency`);
+  if (!res.ok) throw new Error(`Failed to fetch currency config (${res.status})`);
+  return res.json();
+}
+
+export async function saveCurrencyConfig(
+  rfxId: string,
+  payload: {
+    usd_rate_inr: string;
+    usd_default_amount: string;
+    usd_rate_source: string;
+    usd_effective_date: string;
+    eur_rate_inr: string;
+    eur_default_amount: string;
+    eur_rate_source: string;
+    eur_effective_date: string;
+    rationale?: string;
+  }
+): Promise<CurrencyConfigResponse> {
+  const res = await fetch(`/api/rfx/${rfxId}/currency`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.detail || `Failed to save currency settings (${res.status})`);
+  }
+  return res.json();
+}
+
 export async function updateFxRate(
   rfxId: string,
   payload: { fx_rate_usd_inr: string; fx_rate_source: string; fx_rate_date: string; rationale: string }

@@ -125,12 +125,18 @@ export interface ComparisonData {
     fx_rate_usd_inr: string;
     fx_rate_source: string;
     fx_rate_date: string;
+    fx_usd_default_amount?: string;
+    fx_rate_eur_inr?: string;
+    fx_eur_rate_source?: string;
+    fx_eur_rate_date?: string;
+    fx_eur_default_amount?: string;
     rsc_joint_allowance_mm: string;
     rsc_trim_mm: string;
     rsc_flute_takeup: Record<string, string>;
     status: string;
   };
   open_issues_count: number;
+  pending_revisions_count?: number;
   vendors: ComparisonVendor[];
   lines: ComparisonLine[];
   unmatched_rows: {

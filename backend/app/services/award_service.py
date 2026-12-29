@@ -48,6 +48,7 @@ def _evaluate_subset(
     ly_bench: dict[UUID, Decimal],
     fx_rate: Decimal,
     constraints: ScenarioConstraints,
+    fx_eur_rate: Decimal = Decimal("93.50"),
 ) -> dict[str, Any]:
     """Allocate each line to cheapest eligible vendor in subset and re-evaluate conditional discounts."""
     allocations: list[dict[str, Any]] = []
@@ -147,7 +148,13 @@ def _evaluate_subset(
                 if not cd or not cd.get("threshold_amount"):
                     continue
                 thresh = Decimal(str(cd["threshold_amount"]))
-                thresh_inr = thresh * fx_rate if cd.get("currency") == "USD" else thresh
+                cur_code = str(cd.get("currency") or "INR").upper()
+                if cur_code == "USD":
+                    thresh_inr = thresh * fx_rate
+                elif cur_code == "EUR":
+                    thresh_inr = thresh * fx_eur_rate
+                else:
+                    thresh_inr = thresh
                 if spend_by_vendor[vid] >= thresh_inr:
                     new_active.add(vid)
         if new_active == discount_active:
@@ -217,6 +224,7 @@ def run_award_scenario(rfx_id: UUID, constraints: ScenarioConstraints, *, persis
             if not rfx:
                 raise KeyError("RFx not found")
             fx_rate = Decimal(str(rfx["fx_rate_usd_inr"]))
+            fx_eur_rate = Decimal(str(rfx.get("fx_rate_eur_inr") or "93.50"))
             default_gst = Decimal(str(rfx["gst_default_rate_pct"]))
 
             cur.execute("SELECT * FROM rfx_line_items WHERE rfx_id = %s AND active = TRUE ORDER BY line_number", (rfx_id,))
@@ -286,6 +294,7 @@ def run_award_scenario(rfx_id: UUID, constraints: ScenarioConstraints, *, persis
                 profiles=profiles,
                 ly_bench=ly_bench,
                 fx_rate=fx_rate,
+                fx_eur_rate=fx_eur_rate,
                 constraints=constraints,
             )
             if cand["coverage_pct"] < constraints.required_coverage_pct and best_res is not None:
