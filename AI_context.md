@@ -15,5 +15,6 @@
 - Live NL Analyst verified (`10/10` figures verified, exact `₹38,139,660.00` qualified split, Recharts chart, `XLSX`/`CSV`/`PDF` exports).
 - All 6 `DESIGN.md` tabs live (`Co-pilot`, `Comms (Stubbed)`, `Comparison Grid`, `Issues`, `Analyst`, `Award Memo`) + floating circular `#000000` orb; zero browser console/HTTP errors.
 - Running via `./start.sh` (FastAPI `:8000` and Vite `:5173`; supports `--backend-only`, `--frontend-only`, and port overrides).
+- `requirements.txt` pins direct Python backend/document/test dependencies from `.venv`.
 - `README.md` is product-focused only (no assignment/grading/eval references).
 - Honest pending asset: physical angled phone photo for Vendor D (`data/generated/vendor_d/vendor_d_rate_card_photo.jpg`).

@@ -34,8 +34,8 @@ An AI-powered procurement co-pilot that turns messy multi-format vendor quotes i
 
 ## Prerequisites
 
-- Python `3.12+` with a virtual environment at `.venv`
-- Node.js & npm (with `frontend/node_modules` installed)
+- Python `3.12+` with a virtual environment at `.venv` (`pip install -r requirements.txt`)
+- Node.js & npm (with `frontend/node_modules` installed via `npm --prefix frontend install`)
 - PostgreSQL database (connection configured via `.env`)
 - OpenAI API key (`OPENAI_API_KEY`)
 
