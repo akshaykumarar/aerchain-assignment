@@ -13,6 +13,7 @@ from backend.app.db.connection import get_conn
 from backend.app.models.enums import STATUS_DISPLAY_LABELS, ValueStatus
 from backend.app.services.ingest_service import get_document_blob
 from backend.app.services.recalc_service import _parse_vendor_header_profile, run_recalculation
+from backend.app.services.rfx_lifecycle_service import RfxNotFoundError, ensure_active_rfx, format_display_ref
 
 router = APIRouter(prefix="/api/rfx/{rfx_id}", tags=["comparison"])
 
@@ -31,7 +32,7 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
     """Return full 30-line × 5-vendor comparison matrix with qualification & attachments."""
     with get_conn(read_only=True) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM rfx WHERE id = %s", (rfx_id,))
+            cur.execute("SELECT * FROM rfx WHERE id = %s AND deleted_at IS NULL", (rfx_id,))
             rfx = cur.fetchone()
             if not rfx:
                 raise HTTPException(status_code=404, detail="RFx not found")
@@ -41,7 +42,7 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
                 SELECT id, line_number, item_code, description, ply, length_mm, width_mm, height_mm,
                        flute_type, gsm_label, print_spec, is_printed, is_die_cut, nominal_weight_kg, annual_qty, uom, notes
                 FROM rfx_line_items
-                WHERE rfx_id = %s AND active = TRUE
+                WHERE rfx_id = %s AND active = TRUE AND deleted_at IS NULL
                 ORDER BY line_number
                 """,
                 (rfx_id,),
@@ -49,7 +50,7 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             lines = list(cur.fetchall())
 
             cur.execute(
-                "SELECT rfx_line_item_id, price_inr_per_piece FROM historical_prices WHERE rfx_id = %s AND vendor_id IS NULL",
+                "SELECT rfx_line_item_id, price_inr_per_piece FROM historical_prices WHERE rfx_id = %s AND vendor_id IS NULL AND deleted_at IS NULL",
                 (rfx_id,),
             )
             ly_bench = {r["rfx_line_item_id"]: Decimal(str(r["price_inr_per_piece"])) for r in cur.fetchall()}
@@ -59,8 +60,8 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
                 SELECT v.id, v.vendor_code, v.name, v.city, v.state, v.email,
                        rv.response_status, rv.qualification_status, rv.qualification_reasons_jsonb
                 FROM rfx_vendors rv
-                JOIN vendors v ON v.id = rv.vendor_id
-                WHERE rv.rfx_id = %s
+                JOIN vendors v ON v.id = rv.vendor_id AND v.deleted_at IS NULL
+                WHERE rv.rfx_id = %s AND rv.deleted_at IS NULL
                 ORDER BY v.vendor_code
                 """,
                 (rfx_id,),
@@ -73,9 +74,9 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
                        ev.spec_deviation_note, ev.match_status, dv.original_filename, dv.file_format,
                        dv.version_num
                 FROM normalized_values nv
-                LEFT JOIN extracted_values ev ON ev.id = nv.source_extracted_value_id
-                LEFT JOIN document_versions dv ON dv.id = nv.source_doc_version_id
-                WHERE nv.rfx_id = %s AND nv.is_current = TRUE
+                LEFT JOIN extracted_values ev ON ev.id = nv.source_extracted_value_id AND ev.deleted_at IS NULL
+                LEFT JOIN document_versions dv ON dv.id = nv.source_doc_version_id AND dv.deleted_at IS NULL
+                WHERE nv.rfx_id = %s AND nv.is_current = TRUE AND nv.deleted_at IS NULL
                 """,
                 (rfx_id,),
             )
@@ -86,7 +87,7 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
                 """
                 SELECT vendor_id, term_type, raw_value, structured_jsonb
                 FROM extracted_header_terms
-                WHERE rfx_id = %s AND is_active = TRUE
+                WHERE rfx_id = %s AND is_active = TRUE AND deleted_at IS NULL
                 ORDER BY term_type
                 """,
                 (rfx_id,),
@@ -102,8 +103,8 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
                        dv.id AS version_id, dv.original_filename, dv.file_format, dv.version_num,
                        dv.cert_valid_from, dv.cert_valid_until, dv.cert_issuer, dv.cert_number
                 FROM documents d
-                JOIN document_versions dv ON dv.document_id = d.id AND dv.version_num = d.current_version_num
-                WHERE d.rfx_id = %s AND d.vendor_id IS NOT NULL
+                JOIN document_versions dv ON dv.document_id = d.id AND dv.version_num = d.current_version_num AND dv.deleted_at IS NULL
+                WHERE d.rfx_id = %s AND d.vendor_id IS NOT NULL AND d.deleted_at IS NULL
                 ORDER BY d.doc_kind, dv.original_filename
                 """,
                 (rfx_id,),
@@ -122,8 +123,8 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
                        qq.requires_attachment, qq.required_cert_type,
                        qr.raw_answer, qr.normalized_answer, qr.proof_status, qr.status
                 FROM questionnaire_responses qr
-                JOIN questionnaire_questions qq ON qq.id = qr.question_id
-                WHERE qr.rfx_id = %s AND qr.is_active = TRUE
+                JOIN questionnaire_questions qq ON qq.id = qr.question_id AND qq.deleted_at IS NULL
+                WHERE qr.rfx_id = %s AND qr.is_active = TRUE AND qr.deleted_at IS NULL
                 ORDER BY qq.q_num
                 """,
                 (rfx_id,),
@@ -139,15 +140,15 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
                        ev.raw_price_str, ev.raw_currency, ev.raw_unit_basis, ev.match_reason,
                        ev.status, dv.original_filename
                 FROM extracted_values ev
-                JOIN vendors v ON v.id = ev.vendor_id
-                JOIN document_versions dv ON dv.id = ev.document_version_id
-                WHERE ev.rfx_id = %s AND ev.is_active = TRUE AND ev.match_status = 'unmatched'
+                JOIN vendors v ON v.id = ev.vendor_id AND v.deleted_at IS NULL
+                JOIN document_versions dv ON dv.id = ev.document_version_id AND dv.deleted_at IS NULL
+                WHERE ev.rfx_id = %s AND ev.is_active = TRUE AND ev.match_status = 'unmatched' AND ev.deleted_at IS NULL
                 """,
                 (rfx_id,),
             )
             unmatched_rows = [{k: _s(v) for k, v in r.items()} for r in cur.fetchall()]
 
-            cur.execute("SELECT COUNT(*) AS cnt FROM issues WHERE rfx_id = %s AND status = 'open'", (rfx_id,))
+            cur.execute("SELECT COUNT(*) AS cnt FROM issues WHERE rfx_id = %s AND status = 'open' AND deleted_at IS NULL", (rfx_id,))
             open_issues_count = int(cur.fetchone()["cnt"])
 
     cell_map: dict[tuple[UUID, UUID], dict[str, Any]] = {}
@@ -265,6 +266,8 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
     return {
         "rfx": {
             "id": str(rfx["id"]),
+            "rfx_number": int(rfx["rfx_number"]),
+            "display_ref": format_display_ref(int(rfx["rfx_number"])),
             "rfx_code": rfx["rfx_code"],
             "title": rfx["title"],
             "buyer_company": rfx["buyer_company"],
@@ -297,9 +300,11 @@ def get_cell_evidence(rfx_id: UUID, line_id: UUID, vendor_id: UUID) -> dict[str,
                        l.ply, l.gsm_label, l.print_spec, l.annual_qty, l.nominal_weight_kg,
                        v.vendor_code, v.name AS vendor_name
                 FROM normalized_values nv
-                JOIN rfx_line_items l ON l.id = nv.rfx_line_item_id
-                JOIN vendors v ON v.id = nv.vendor_id
-                WHERE nv.rfx_id = %s AND nv.rfx_line_item_id = %s AND nv.vendor_id = %s AND nv.is_current = TRUE
+                JOIN rfx r ON r.id = nv.rfx_id AND r.deleted_at IS NULL
+                JOIN rfx_line_items l ON l.id = nv.rfx_line_item_id AND l.deleted_at IS NULL
+                JOIN vendors v ON v.id = nv.vendor_id AND v.deleted_at IS NULL
+                WHERE nv.rfx_id = %s AND nv.rfx_line_item_id = %s AND nv.vendor_id = %s
+                  AND nv.is_current = TRUE AND nv.deleted_at IS NULL
                 LIMIT 1
                 """,
                 (rfx_id, line_id, vendor_id),
@@ -417,6 +422,7 @@ def preview_pdf_page(rfx_id: UUID, document_version_id: UUID, page_num: int = 1)
 def trigger_recalc(rfx_id: UUID) -> dict[str, Any]:
     """Trigger deterministic recalculation for the given RFx."""
     try:
+        ensure_active_rfx(rfx_id)
         return run_recalculation(rfx_id, trigger_reason="api_manual_recalc")
-    except KeyError as exc:
+    except (KeyError, RfxNotFoundError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

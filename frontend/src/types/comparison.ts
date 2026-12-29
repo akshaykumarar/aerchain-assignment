@@ -114,6 +114,8 @@ export interface ComparisonLine {
 export interface ComparisonData {
   rfx: {
     id: string;
+    rfx_number: number;
+    display_ref: string;
     rfx_code: string;
     title: string;
     buyer_company: string;

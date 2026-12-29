@@ -166,7 +166,12 @@ def get_document_blob(document_version_id: UUID) -> tuple[bytes, str, str]:
                 SELECT b.content, dv.mime_type, dv.original_filename
                 FROM document_versions dv
                 JOIN document_blobs b ON b.document_version_id = dv.id
+                JOIN documents d ON d.id = dv.document_id
+                JOIN rfx r ON r.id = d.rfx_id
                 WHERE dv.id = %s
+                  AND dv.deleted_at IS NULL
+                  AND d.deleted_at IS NULL
+                  AND r.deleted_at IS NULL
                 """,
                 (document_version_id,),
             )

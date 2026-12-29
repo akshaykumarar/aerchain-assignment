@@ -13,7 +13,7 @@ function formatInrCompact(val: string | null): string {
   return `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 }
 
-export function AwardMemoView({ rfxId }: { rfxId: string }) {
+export function AwardMemoView({ rfxId, displayRef }: { rfxId: string; displayRef?: string }) {
   const [memo, setMemo] = useState<AwardMemoResponse | null>(null);
   const [activeScenario, setActiveScenario] = useState<AwardScenario | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +78,7 @@ export function AwardMemoView({ rfxId }: { rfxId: string }) {
         )}
         <div>
           <div className="eyebrow" style={{ color: activeScenario.is_provisional ? "#9a3412" : "#065f46" }}>
+            {displayRef ? `${displayRef} · ` : ""}
             {activeScenario.is_provisional ? "PROVISIONAL RECOMMENDATION — NOT FINAL" : "READY FOR FINAL APPROVAL"}
           </div>
           <div style={{ fontWeight: 500, fontSize: 15, marginTop: 3 }}>

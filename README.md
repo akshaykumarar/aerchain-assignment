@@ -16,6 +16,8 @@ An AI-powered procurement co-pilot that turns messy multi-format vendor quotes i
 - **Issues & Immutable Decision Log** — Track discrepancies, missing documents, ambiguities, conditional terms, and potential prompt-injection flags. Buyer decisions and overrides are logged in an append-only table protected by a PostgreSQL trigger that blocks updates and deletes.
 - **Exact Award Scenario Solver & Memo** — Evaluates every valid vendor subset (standalone and split awards), automatically re-evaluating conditional volume rebates per scenario, and surfaces a `PROVISIONAL` gate whenever blocking issues remain open.
 - **Grounded Natural-Language Analyst** — Ask commercial questions in plain English. Queries run through a read-only PostgreSQL loop (`SET LOCAL TRANSACTION READ ONLY` with timeouts), verify substantive numbers in prose against tool outputs, render interactive charts, and export persisted results to `XLSX`, `CSV`, or `PDF`.
+- **Dual RFx Identification** — Every RFx uses an internal PostgreSQL `UUID` primary key (used across all foreign keys and detail URLs like `/rfx/{uuid}`) and a separate PostgreSQL sequence-owned incremental ID starting at **1343** (`RFx #1343`, `RFx #1344`, ...). Normal UI screens, emails, exports, and award reports display `RFx #{number}` prominently; deleted IDs are never reused.
+- **Application-Wide Soft Deletion & Recovery** — Physical deletion is prohibited. All mutable tables use `deleted_at` (+ batch-tagged `deleted_batch_id`), all foreign keys enforce `ON DELETE RESTRICT`, immutable tables (`decisions`, `document_blobs`, `model_execution_runs`, `audit_events`) remain append-only, and RFx deletion requires `RFX_DELETE_PASSWORD`. Soft-deleted RFx events move to a dedicated **Deleted RFx** recovery view where explicit restoration preserves the original UUID, RFx ID, documents, and decisions without resurrecting previously deleted child records.
 - **RFx Co-pilot & Vendor Communications** — Draft RFx clarifications and vendor follow-ups directly from open issues. Note: the email outbox/inbox is **stubbed/simulated** (no real SMTP) and is clearly labelled in the UI.
 
 ---
@@ -53,6 +55,8 @@ DB_USER=your_user
 DB_PASSWORD=your_password
 DB_SSL_MODE=require
 DB_SCHEMA=aerchain
+
+RFX_DELETE_PASSWORD=your_delete_password
 
 OPENAI_API_KEY=your_openai_api_key
 ```
@@ -103,8 +107,11 @@ HOST=127.0.0.1 BACKEND_PORT=8001 FRONTEND_PORT=5174 ./start.sh
 
 ## Application Views
 
-| Tab | Purpose |
+| View / Route | Purpose |
 | --- | --- |
+| **Active Dashboard (`/`)** | Active RFx cards (`RFx #1343`, search, create with idempotency, password-gated soft delete) |
+| **Deleted RFx (`/deleted`)** | Soft-deleted RFx recovery console with explicit batch-scoped restoration |
+| **Workspace (`/rfx/{uuid}`)** | UUID-routed workspace displaying `RFx #{number}` across Co-pilot, Comms (Stubbed), Comparison Grid, Issues, Analyst, and Award Memo |
 | **Co-pilot** | RFx overview, upload/version documents, and AI-assisted guidance |
 | **Comms (Stubbed)** | Simulated vendor email outbox/inbox, clarification drafts, and revision conflict detection |
 | **Comparison Grid** | Side-by-side normalized vendor quote matrix with status badges and the Evidence Drawer |
@@ -118,7 +125,7 @@ HOST=127.0.0.1 BACKEND_PORT=8001 FRONTEND_PORT=5174 ./start.sh
 
 - **Untrusted Vendor Input:** All vendor files and emails are treated as untrusted data, wrapped in isolation boundaries, parsed with zero tool access during extraction, and scanned for prompt-injection instructions. Any detected instructions are ignored and surfaced as issues.
 - **Read-Only Analytics:** Natural-language analyst queries execute strictly inside read-only PostgreSQL transactions with timeouts.
-- **No Secret Exposure:** Credentials are loaded from `.env` via Pydantic `SecretStr` and are never logged, serialized, or stored in database tables.
+- **No Secret Exposure:** Credentials and `RFX_DELETE_PASSWORD` are loaded from `.env` via Pydantic `SecretStr` and are never logged, serialized, exposed to the frontend, or stored in database tables. Deletion passwords are verified in constant time (`hmac.compare_digest`).
 - **Stubbed Integrations:** Email send/receive is simulated locally with no external SMTP traffic and is labelled as stubbed throughout the UI.
 
 ---

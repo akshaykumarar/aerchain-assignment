@@ -12,6 +12,7 @@ from backend.app.api.analyst import router as analyst_router
 from backend.app.api.comparison import router as comparison_router
 from backend.app.api.copilot_and_comms import router as copilot_comms_router
 from backend.app.api.issues_and_award import router as issues_award_router
+from backend.app.api.rfx_lifecycle import router as rfx_lifecycle_router
 from backend.app.config import get_settings
 from backend.app.db.connection import get_conn
 from backend.app.db.migrate import apply_schema
@@ -21,6 +22,7 @@ from backend.app.services.extraction_service import (
     extract_quote_document,
 )
 from backend.app.services.ingest_service import get_document_blob, ingest_document
+from backend.app.services.rfx_lifecycle_service import RfxNotFoundError, ensure_active_rfx
 from backend.app.tools.openai_client import resolve_models
 
 
@@ -42,6 +44,7 @@ app.add_middleware(
 )
 
 
+app.include_router(rfx_lifecycle_router)
 app.include_router(comparison_router)
 app.include_router(issues_award_router)
 app.include_router(analyst_router)
@@ -78,17 +81,6 @@ def models_status() -> dict[str, object]:
     }
 
 
-@app.get("/api/rfx")
-def list_rfx() -> list[dict[str, object]]:
-    """List RFx headers stored in PostgreSQL."""
-    with get_conn(read_only=True) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT id, rfx_code, title, buyer_company, status, fx_rate_usd_inr, fx_rate_source, fx_rate_date FROM rfx ORDER BY created_at DESC"
-            )
-            return list(cur.fetchall())
-
-
 @app.get("/api/documents/{document_version_id}/blob")
 def download_document_blob(document_version_id: UUID) -> Response:
     """Serve immutable original binary stored in PostgreSQL document_blobs."""
@@ -113,6 +105,10 @@ async def upload_and_extract(
     file: UploadFile = File(...),
 ) -> dict[str, object]:
     """Ingest a vendor document into PostgreSQL BYTEA and optionally run real OpenAI extraction."""
+    try:
+        ensure_active_rfx(rfx_id)
+    except RfxNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     raw = await file.read()
     fname = file.filename or "upload.bin"
     ing = ingest_document(

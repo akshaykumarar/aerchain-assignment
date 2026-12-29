@@ -39,7 +39,7 @@ def sync_issues_from_state(rfx_id: UUID) -> dict[str, Any]:
     created_or_kept = 0
     with get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM rfx WHERE id = %s", (rfx_id,))
+            cur.execute("SELECT * FROM rfx WHERE id = %s AND deleted_at IS NULL", (rfx_id,))
             rfx = cur.fetchone()
             if not rfx:
                 raise KeyError(f"RFx {rfx_id} not found")

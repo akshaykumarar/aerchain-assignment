@@ -19,3 +19,9 @@
 - `README.md` is product-focused only (no assignment/grading/eval references).
 - `graphify` (`graphify-out/graph.json`) is scoped to **Python (`.py`) files only** (`46` files, `586` nodes, `1,465` edges). Use direct search/read for TS/TSX, SQL, and docs.
 - Honest pending asset: physical angled phone photo for Vendor D (`data/generated/vendor_d/vendor_d_rate_card_photo.jpg`).
+
+## Implemented: Dual RFx Identification & Soft-Delete Policy (Verified)
+- **Live PostgreSQL (`aerchain`) migrated idempotently:** Existing RFx backfilled as **`RFx #1343`** (`64ee761e-4a5c-450f-b437-a5bd3419fcd8`), `rfx_number_seq` at `1343 (is_called=true)` (next = `1344`), `0` `CASCADE`/`SET NULL` FKs remaining (`69` `ON DELETE RESTRICT`), `audit_events` immutable trigger enabled, and all 6 analytical views updated with `deleted_at IS NULL` filters + `rfx_number`.
+- **Backend:** `backend/app/config.py` (`rfx_delete_password: SecretStr`), `backend/app/services/rfx_lifecycle_service.py`, `backend/app/api/rfx_lifecycle.py` (with Swagger docs + `POST /api/rfx/{rfx_id}/delete` proxy-safe alias alongside `DELETE /api/rfx/{rfx_id}`), and active-RFx soft-delete guards across `comparison`, `issues_and_award`, `analyst`, `copilot_and_comms`, `ingest_service`, `export_service`, `comms_service`, `rfx_copilot_service`, `analyst_service`, `recalc_service`, `issue_service`, `award_service`.
+- **Frontend:** `frontend/src/components/RfxDashboard.tsx` + URL routing in `frontend/src/App.tsx` (`/`, `/deleted`, `/rfx/{uuid}` — UUID in URL only; visible content shows `RFx #1343`). `tsc --noEmit` & `vite build` passed cleanly using `/opt/homebrew/bin/node` (v26.15.1; note local `node@24` has a missing `libsimdjson.40.dylib` Homebrew mismatch).
+- **Tests:** `37/37` passing (`5/5` new `tests/test_rfx_lifecycle.py` against an isolated temp schema + `32/32` existing regression suite). Logs saved in `artifacts/logs/rfx_lifecycle_tests.log` and `artifacts/logs/full_pytest_after_lifecycle.log`.

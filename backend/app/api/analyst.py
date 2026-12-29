@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from backend.app.db.connection import get_conn
 from backend.app.services.analyst_service import ask_analyst, create_or_get_session
 from backend.app.services.export_service import export_query_result
+from backend.app.services.rfx_lifecycle_service import RfxNotFoundError, ensure_active_rfx
 
 router = APIRouter(tags=["analyst"])
 
@@ -21,14 +22,25 @@ class AskRequest(BaseModel):
 
 @router.get("/api/rfx/{rfx_id}/analyst/sessions")
 def list_sessions(rfx_id: UUID) -> list[dict[str, Any]]:
+    try:
+        ensure_active_rfx(rfx_id)
+    except RfxNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     with get_conn(read_only=True) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT id, rfx_id, title, created_at FROM analyst_sessions WHERE rfx_id = %s ORDER BY created_at DESC", (rfx_id,))
+            cur.execute(
+                "SELECT id, rfx_id, title, created_at FROM analyst_sessions WHERE rfx_id = %s AND deleted_at IS NULL ORDER BY created_at DESC",
+                (rfx_id,),
+            )
             return [{**dict(r), "id": str(r["id"]), "rfx_id": str(r["rfx_id"]), "created_at": r["created_at"].isoformat()} for r in cur.fetchall()]
 
 
 @router.post("/api/rfx/{rfx_id}/analyst/sessions")
 def new_session(rfx_id: UUID) -> dict[str, Any]:
+    try:
+        ensure_active_rfx(rfx_id)
+    except RfxNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     return create_or_get_session(rfx_id)
 
 
@@ -36,13 +48,29 @@ def new_session(rfx_id: UUID) -> dict[str, Any]:
 def get_messages(session_id: UUID) -> list[dict[str, Any]]:
     with get_conn(read_only=True) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM analyst_messages WHERE session_id = %s ORDER BY created_at ASC", (session_id,))
+            cur.execute(
+                """
+                SELECT s.id FROM analyst_sessions s
+                JOIN rfx r ON r.id = s.rfx_id AND r.deleted_at IS NULL
+                WHERE s.id = %s AND s.deleted_at IS NULL
+                """,
+                (session_id,),
+            )
+            if not cur.fetchone():
+                raise HTTPException(status_code=404, detail="Analyst session not found")
+            cur.execute(
+                "SELECT * FROM analyst_messages WHERE session_id = %s AND deleted_at IS NULL ORDER BY created_at ASC",
+                (session_id,),
+            )
             msgs = list(cur.fetchall())
             out = []
             for m in msgs:
                 tables = []
                 for qr_id in (m["query_result_ids_jsonb"] or []):
-                    cur.execute("SELECT id, tool_name, query_or_params_jsonb, columns_jsonb, rows_jsonb FROM query_results WHERE id = %s", (qr_id,))
+                    cur.execute(
+                        "SELECT id, tool_name, query_or_params_jsonb, columns_jsonb, rows_jsonb FROM query_results WHERE id = %s AND deleted_at IS NULL",
+                        (qr_id,),
+                    )
                     qr = cur.fetchone()
                     if qr:
                         tables.append({
@@ -67,6 +95,18 @@ def get_messages(session_id: UUID) -> list[dict[str, Any]]:
 
 @router.post("/api/analyst/sessions/{session_id}/ask")
 def ask_endpoint(session_id: UUID, body: AskRequest) -> dict[str, Any]:
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT s.rfx_id FROM analyst_sessions s
+                JOIN rfx r ON r.id = s.rfx_id AND r.deleted_at IS NULL
+                WHERE s.id = %s AND s.deleted_at IS NULL
+                """,
+                (session_id,),
+            )
+            if not cur.fetchone():
+                raise HTTPException(status_code=404, detail="Analyst session not found")
     try:
         return ask_analyst(session_id, body.question)
     except KeyError as exc:

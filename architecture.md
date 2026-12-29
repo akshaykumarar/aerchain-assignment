@@ -13,6 +13,13 @@
 4. `data/ground_truth/` is read strictly by `scripts/eval.py` and never imported by application code.
 5. Vendor documents are untrusted data; extraction calls carry zero tools; prompt-injection attempts are ignored and flagged.
 
+## Implemented Dual RFx Identification & Soft-Deletion Architecture
+Full plan: `artifacts/plan_rfx_id_and_soft_delete.md`.
+- **Dual RFx Identification:** `id UUID` remains the PostgreSQL primary key and target of all foreign keys. `rfx_number BIGINT NOT NULL UNIQUE` is owned by `rfx_number_seq` (`START WITH 1343`, `NO CYCLE`, concurrency-safe, gaps permitted, zero reuse). `idempotency_key TEXT UNIQUE` prevents duplicate creation on retries. Web UI detail routes use `/rfx/{uuid}` (`rfx_id: UUID` API paths); visible UI content, emails, exports, and award reports display only `RFx #{rfx_number}`.
+- **Application-Wide Soft Delete:** All mutable domain/child tables carry `deleted_at TIMESTAMPTZ` and `deleted_batch_id UUID`. All 69 live foreign keys enforce `ON DELETE RESTRICT` (zero `CASCADE`/`SET NULL`). Immutable tables (`decisions`, `document_blobs`, `model_execution_runs`, `audit_events`) are never updated or deleted; visibility is gated through active parent `rfx.deleted_at IS NULL`. All 6 read-only analytical views and backend routes exclude soft-deleted records.
+- **Password-Gated Deletion & Selective Restore:** `backend/app/services/rfx_lifecycle_service.py` + `backend/app/api/rfx_lifecycle.py` implement `POST /api/rfx`, `GET /api/rfx`, `GET /api/rfx/deleted`, `GET /api/rfx/{rfx_id}`, `DELETE /api/rfx/{rfx_id}` (+ proxy-safe `POST /api/rfx/{rfx_id}/delete`), `POST /api/rfx/{rfx_id}/restore`, and `GET /api/rfx/{rfx_id}/audit-events`. Deletion validates `RFX_DELETE_PASSWORD` (`SecretStr`, constant-time `hmac.compare_digest`, fails closed when unset, never logged). Restore clears only rows tagged with the parent RFx's `deleted_batch_id`, leaving previously deleted children deleted.
+- **Frontend Dashboard & Recovery:** `frontend/src/components/RfxDashboard.tsx` + history-API routing in `frontend/src/App.tsx` (`/`, `/deleted`, `/rfx/{uuid}`).
+
 ## Implemented Structure (Complete — Phases 0–7)
 - `data/generators/`, `data/generated/`, `data/ground_truth/` — 30-line corrugated packaging RFx, FY25–26 price history, 10-Q questionnaire, 5 vendor quotation packets, certificates, adversarial fixtures (`v2` Excel + prompt-injection text), and eval-only ground truth.
 - `backend/app/config.py` — Pydantic `BaseSettings` prioritizing `.env` over stale shell env vars, storing secrets in `SecretStr`.

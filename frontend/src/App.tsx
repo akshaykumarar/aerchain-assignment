@@ -1,17 +1,35 @@
-import { useEffect, useMemo, useState } from "react";
-import { MessageSquare, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
-import { fetchCellEvidence, fetchComparison, fetchRfxList, triggerRecalc, updateFxRate } from "./api/client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, MessageSquare, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
+import { fetchCellEvidence, fetchComparison, fetchDeletedRfxList, fetchRfxList, triggerRecalc, updateFxRate, type RfxSummary } from "./api/client";
 import { AnalystView } from "./components/AnalystView";
 import { AwardMemoView } from "./components/AwardMemoView";
 import { CommsView } from "./components/CommsView";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { IssuesView } from "./components/IssuesView";
 import { RfxCopilotView } from "./components/RfxCopilotView";
+import { RfxDashboard } from "./components/RfxDashboard";
 import { StatusBadge } from "./components/StatusBadge";
 import type { CellEvidenceResponse, ComparisonData, ComparisonVendor } from "./types/comparison";
 
 type PriceViewMode = "base" | "landed" | "quoted";
 type ActiveTab = "copilot" | "comms" | "comparison" | "issues" | "analyst" | "award";
+type RouteState =
+  | { view: "dashboard" }
+  | { view: "deleted" }
+  | { view: "rfx"; rfxId: string };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parseRoute(pathname: string): RouteState {
+  if (pathname === "/deleted" || pathname.startsWith("/deleted/")) {
+    return { view: "deleted" };
+  }
+  const m = pathname.match(/^\/rfx\/([^/]+)/);
+  if (m && UUID_RE.test(m[1])) {
+    return { view: "rfx", rfxId: m[1] };
+  }
+  return { view: "dashboard" };
+}
 
 function formatInrCompact(val: string | null): string {
   if (!val) return "—";
@@ -30,8 +48,16 @@ function formatPc(val: string | null): string {
 }
 
 export function App() {
+  const [route, setRoute] = useState<RouteState>(() => parseRoute(window.location.pathname));
+  const [activeRfxList, setActiveRfxList] = useState<RfxSummary[]>([]);
+  const [deletedRfxList, setDeletedRfxList] = useState<RfxSummary[]>([]);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [toast, setToast] = useState<string | null>(null);
+
   const [data, setData] = useState<ComparisonData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<PriceViewMode>("base");
   const [qualifiedOnly, setQualifiedOnly] = useState(false);
@@ -51,29 +77,72 @@ export function App() {
   const [drawerData, setDrawerData] = useState<CellEvidenceResponse | null>(null);
   const [drawerError, setDrawerError] = useState<string | null>(null);
 
-  const loadData = async () => {
+  const navigate = useCallback((path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, "", path);
+    }
+    setRoute(parseRoute(path));
+    setDrawerOpen(false);
+    setSelectedVendorDocs(null);
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => setRoute(parseRoute(window.location.pathname));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const loadDashboardLists = useCallback(async (q?: string) => {
+    setListLoading(true);
+    setListError(null);
+    try {
+      const [active, deleted] = await Promise.all([fetchRfxList(q), fetchDeletedRfxList(q)]);
+      setActiveRfxList(active);
+      setDeletedRfxList(deleted);
+    } catch (e) {
+      setListError(e instanceof Error ? e.message : "Failed to load RFx dashboard");
+    } finally {
+      setListLoading(false);
+    }
+  }, []);
+
+  const loadData = useCallback(async (rfxId?: string) => {
+    const targetId = rfxId || (route.view === "rfx" ? route.rfxId : undefined);
+    if (!targetId) return;
     setLoading(true);
     setError(null);
     try {
-      const list = await fetchRfxList();
-      if (list.length === 0) {
-        setError("No RFx found in PostgreSQL. Run scripts/seed_demo.py first.");
-        return;
-      }
-      const comp = await fetchComparison(list[0].id);
+      const comp = await fetchComparison(targetId);
       setData(comp);
       setFxInput(comp.rfx.fx_rate_usd_inr);
       setFxDate(comp.rfx.fx_rate_date);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load data");
+      setData(null);
+      setError(e instanceof Error ? e.message : "RFx not found or has been soft-deleted.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [route]);
 
   useEffect(() => {
-    void loadData();
-  }, []);
+    void loadDashboardLists(searchQuery);
+  }, [loadDashboardLists, searchQuery]);
+
+  useEffect(() => {
+    if (route.view === "rfx") {
+      void loadData(route.rfxId);
+    } else {
+      setData(null);
+      setError(null);
+      setLoading(false);
+    }
+  }, [route, loadData]);
 
   const visibleVendors = useMemo(() => {
     if (!data) return [];
@@ -129,30 +198,52 @@ export function App() {
     setRecalcing(true);
     try {
       await triggerRecalc(data.rfx.id);
-      await loadData();
+      await loadData(data.rfx.id);
     } finally {
       setRecalcing(false);
     }
   };
 
+  const inWorkspace = route.view === "rfx";
+
   return (
     <div>
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand-mark">
+          <button
+            className="brand-mark"
+            style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer", color: "inherit" }}
+            onClick={() => navigate("/")}
+          >
             <span className="eyebrow" style={{ color: "#bdbbff" }}>RFQ</span>
             <span>Kill the Quote Spreadsheet</span>
-          </div>
-          <nav className="nav-tabs" aria-label="Workspace navigation">
-            <button className={`nav-tab ${activeTab === "copilot" ? "active" : ""}`} onClick={() => setActiveTab("copilot")}>Co-pilot</button>
-            <button className={`nav-tab ${activeTab === "comms" ? "active" : ""}`} onClick={() => setActiveTab("comms")}>Comms (Stubbed)</button>
-            <button className={`nav-tab ${activeTab === "comparison" ? "active" : ""}`} onClick={() => setActiveTab("comparison")}>Comparison Grid</button>
-            <button className={`nav-tab ${activeTab === "issues" ? "active" : ""}`} onClick={() => setActiveTab("issues")}>Issues ({data?.open_issues_count ?? 0})</button>
-            <button className={`nav-tab ${activeTab === "analyst" ? "active" : ""}`} onClick={() => setActiveTab("analyst")}>Analyst</button>
-            <button className={`nav-tab ${activeTab === "award" ? "active" : ""}`} onClick={() => setActiveTab("award")}>Award Memo</button>
-          </nav>
+          </button>
+
+          {inWorkspace ? (
+            <nav className="nav-tabs" aria-label="Workspace navigation">
+              <button className="nav-tab" onClick={() => navigate("/")} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <ArrowLeft size={12} /> Dashboard
+              </button>
+              <button className={`nav-tab ${activeTab === "copilot" ? "active" : ""}`} onClick={() => setActiveTab("copilot")}>Co-pilot</button>
+              <button className={`nav-tab ${activeTab === "comms" ? "active" : ""}`} onClick={() => setActiveTab("comms")}>Comms (Stubbed)</button>
+              <button className={`nav-tab ${activeTab === "comparison" ? "active" : ""}`} onClick={() => setActiveTab("comparison")}>Comparison Grid</button>
+              <button className={`nav-tab ${activeTab === "issues" ? "active" : ""}`} onClick={() => setActiveTab("issues")}>Issues ({data?.open_issues_count ?? 0})</button>
+              <button className={`nav-tab ${activeTab === "analyst" ? "active" : ""}`} onClick={() => setActiveTab("analyst")}>Analyst</button>
+              <button className={`nav-tab ${activeTab === "award" ? "active" : ""}`} onClick={() => setActiveTab("award")}>Award Memo</button>
+            </nav>
+          ) : (
+            <nav className="nav-tabs" aria-label="Dashboard navigation">
+              <button className={`nav-tab ${route.view === "dashboard" ? "active" : ""}`} onClick={() => navigate("/")}>
+                Active RFx ({activeRfxList.length})
+              </button>
+              <button className={`nav-tab ${route.view === "deleted" ? "active" : ""}`} onClick={() => navigate("/deleted")}>
+                Deleted RFx ({deletedRfxList.length})
+              </button>
+            </nav>
+          )}
+
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            {data && (
+            {inWorkspace && data && (
               <button className="badge-dark" style={{ cursor: "pointer" }} onClick={() => setFxModalOpen(true)} title={`${data.rfx.fx_rate_source} — click to edit`}>
                 1 USD = ₹{Number(data.rfx.fx_rate_usd_inr).toFixed(2)} · Edit FX
               </button>
@@ -162,12 +253,31 @@ export function App() {
         </div>
       </header>
 
-      {data && (
+      {!inWorkspace && (
         <section className="hero-band">
           <div className="hero-ribbon" aria-hidden="true" />
           <div className="hero-inner">
             <div className="eyebrow" style={{ color: "#c8f6f9" }}>
-              {data.rfx.rfx_code} · {data.rfx.buyer_company}
+              {route.view === "deleted" ? "Recovery Console · Soft-Deleted Records" : "Procurement Event Dashboard"}
+            </div>
+            <h1 className="hero-title">
+              {route.view === "deleted" ? "Deleted RFx Records" : "Active RFx Events"}
+            </h1>
+            <p className="hero-sub">
+              {route.view === "deleted"
+                ? "Review soft-deleted RFx events and restore them with their original RFx ID, documents, and audit history."
+                : "Every RFx is assigned a permanent sequential ID starting at RFx #1343. All deletions are soft-deleted and recoverable."}
+            </p>
+          </div>
+        </section>
+      )}
+
+      {inWorkspace && data && (
+        <section className="hero-band">
+          <div className="hero-ribbon" aria-hidden="true" />
+          <div className="hero-inner">
+            <div className="eyebrow" style={{ color: "#c8f6f9" }}>
+              {data.rfx.display_ref} · {data.rfx.buyer_company}
             </div>
             <h1 className="hero-title">{data.rfx.title}</h1>
             <p className="hero-sub">
@@ -178,30 +288,78 @@ export function App() {
       )}
 
       <main className="container">
-        {loading && <div className="section-card mono">Loading comparison matrix from PostgreSQL…</div>}
-        {error && <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>}
-
-        {data && activeTab === "copilot" && (
-          <RfxCopilotView rfxId={data.rfx.id} onApproved={loadData} />
+        {toast && (
+          <div
+            className="section-card"
+            style={{
+              marginBottom: 14,
+              background: "#e4fbf7",
+              borderColor: "#10b981",
+              color: "#065f46",
+              fontSize: 13,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <span>{toast}</span>
+            <button className="btn-outline" onClick={() => setToast(null)}>Dismiss</button>
+          </div>
         )}
 
-        {data && activeTab === "comms" && (
-          <CommsView rfxId={data.rfx.id} vendors={data.vendors} onUploaded={loadData} />
+        {!inWorkspace && (
+          <RfxDashboard
+            mode={route.view === "deleted" ? "deleted" : "active"}
+            activeItems={activeRfxList}
+            deletedItems={deletedRfxList}
+            loading={listLoading}
+            error={listError}
+            search={searchQuery}
+            onSearchChange={setSearchQuery}
+            onOpenRfx={(id) => {
+              setActiveTab("comparison");
+              navigate(`/rfx/${id}`);
+            }}
+            onSwitchMode={(m) => navigate(m === "deleted" ? "/deleted" : "/")}
+            onChanged={async (msg) => {
+              if (msg) setToast(msg);
+              await loadDashboardLists(searchQuery);
+            }}
+          />
         )}
 
-        {data && activeTab === "issues" && (
-          <IssuesView rfxId={data.rfx.id} onMutated={loadData} />
+        {inWorkspace && loading && <div className="section-card mono">Loading comparison matrix from PostgreSQL…</div>}
+        {inWorkspace && error && (
+          <div className="section-card" style={{ color: "#991b1b", display: "flex", flexDirection: "column", gap: 10 }}>
+            <div>{error}</div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="btn-primary" onClick={() => navigate("/")}>Back to Active Dashboard</button>
+              <button className="btn-outline" onClick={() => navigate("/deleted")}>Open Deleted RFx</button>
+            </div>
+          </div>
         )}
 
-        {data && activeTab === "analyst" && (
+        {inWorkspace && data && activeTab === "copilot" && (
+          <RfxCopilotView rfxId={data.rfx.id} onApproved={() => loadData(data.rfx.id)} />
+        )}
+
+        {inWorkspace && data && activeTab === "comms" && (
+          <CommsView rfxId={data.rfx.id} vendors={data.vendors} onUploaded={() => loadData(data.rfx.id)} />
+        )}
+
+        {inWorkspace && data && activeTab === "issues" && (
+          <IssuesView rfxId={data.rfx.id} onMutated={() => loadData(data.rfx.id)} />
+        )}
+
+        {inWorkspace && data && activeTab === "analyst" && (
           <AnalystView rfxId={data.rfx.id} />
         )}
 
-        {data && activeTab === "award" && (
-          <AwardMemoView rfxId={data.rfx.id} />
+        {inWorkspace && data && activeTab === "award" && (
+          <AwardMemoView rfxId={data.rfx.id} displayRef={data.rfx.display_ref} />
         )}
 
-        {data && kpis && activeTab === "comparison" && (
+        {inWorkspace && data && kpis && activeTab === "comparison" && (
           <>
             <div className="kpi-grid">
               <div className="kpi-tile mint">
@@ -563,7 +721,7 @@ export function App() {
         </div>
       )}
       {/* DESIGN.md canonical circular floating orb (only rounded-full element) */}
-      {data && activeTab !== "analyst" && (
+      {inWorkspace && data && activeTab !== "analyst" && (
         <button
           onClick={() => setActiveTab("analyst")}
           title="Open Natural-Language Analyst"

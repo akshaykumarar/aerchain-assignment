@@ -313,8 +313,15 @@ def _execute_tool(
     if name == "describe_data":
         with get_conn(read_only=True) as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT rfx_code, title, fx_rate_usd_inr, fx_rate_date, fx_rate_source, payment_terms, delivery_location FROM rfx WHERE id = %s", (rfx_id,))
-                rfx = dict(cur.fetchone())
+                cur.execute(
+                    "SELECT rfx_number, rfx_code, title, fx_rate_usd_inr, fx_rate_date, fx_rate_source, payment_terms, delivery_location FROM rfx WHERE id = %s AND deleted_at IS NULL",
+                    (rfx_id,),
+                )
+                rfx_row = cur.fetchone()
+                if not rfx_row:
+                    return {"error": "Active RFx not found."}
+                rfx = dict(rfx_row)
+                rfx["display_ref"] = f"RFx #{int(rfx['rfx_number'])}"
                 cur.execute("SELECT vendor_code, vendor_name, qualification_status, priced_lines, total_base_spend_inr FROM v_vendor_summary WHERE rfx_id = %s ORDER BY vendor_code", (rfx_id,))
                 vendors = [{k: _jsonable(v) for k, v in r.items()} for r in cur.fetchall()]
         return {"rfx_id": str(rfx_id), "rfx": {k: _jsonable(v) for k, v in rfx.items()}, "vendors": vendors}

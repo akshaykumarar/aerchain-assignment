@@ -21,6 +21,7 @@ from backend.app.services.rfx_copilot_service import (
     update_rfx_header,
     update_rfx_line,
 )
+from backend.app.services.rfx_lifecycle_service import RfxNotFoundError, ensure_active_rfx
 
 router = APIRouter(prefix="/api/rfx/{rfx_id}", tags=["copilot-and-comms"])
 
@@ -33,8 +34,16 @@ class ApproveRequest(BaseModel):
     change_note: str = "Approved by category buyer"
 
 
+def _require_active(rfx_id: UUID) -> None:
+    try:
+        ensure_active_rfx(rfx_id)
+    except RfxNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @router.get("/full")
 def get_full_rfx(rfx_id: UUID) -> dict[str, Any]:
+    _require_active(rfx_id)
     try:
         return get_rfx_full(rfx_id)
     except KeyError as exc:
@@ -43,36 +52,43 @@ def get_full_rfx(rfx_id: UUID) -> dict[str, Any]:
 
 @router.patch("")
 def patch_rfx_header(rfx_id: UUID, body: dict[str, Any]) -> dict[str, Any]:
+    _require_active(rfx_id)
     return update_rfx_header(rfx_id, body)
 
 
 @router.patch("/lines/{line_id}")
 def patch_rfx_line(rfx_id: UUID, line_id: UUID, body: dict[str, Any]) -> dict[str, Any]:
+    _require_active(rfx_id)
     return update_rfx_line(rfx_id, line_id, body)
 
 
 @router.patch("/questions/{question_id}")
 def patch_question(rfx_id: UUID, question_id: UUID, body: dict[str, Any]) -> dict[str, Any]:
+    _require_active(rfx_id)
     return update_question(rfx_id, question_id, body)
 
 
 @router.post("/approve")
 def approve_rfx_endpoint(rfx_id: UUID, body: ApproveRequest) -> dict[str, Any]:
+    _require_active(rfx_id)
     return approve_rfx(rfx_id, body.change_note)
 
 
 @router.post("/copilot/chat")
 def copilot_chat(rfx_id: UUID, body: ChatRequest) -> dict[str, Any]:
+    _require_active(rfx_id)
     return chat_rfx_copilot(rfx_id, body.message)
 
 
 @router.get("/emails")
 def get_emails(rfx_id: UUID, direction: str | None = None) -> list[dict[str, Any]]:
+    _require_active(rfx_id)
     return list_emails(rfx_id, direction=direction)
 
 
 @router.post("/emails/generate-invites")
 def generate_invites(rfx_id: UUID) -> dict[str, Any]:
+    _require_active(rfx_id)
     created = generate_vendor_rfx_emails(rfx_id)
     return {"created_count": len(created), "emails": created, "is_stubbed": True}
 
@@ -87,6 +103,7 @@ async def reply_upload(
     run_extraction: bool = Form(True),
     file: UploadFile | None = File(None),
 ) -> dict[str, Any]:
+    _require_active(rfx_id)
     raw = await file.read() if file is not None else None
     fname = file.filename if file is not None else None
     mime = file.content_type if file is not None else None

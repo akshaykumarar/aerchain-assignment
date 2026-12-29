@@ -4,6 +4,8 @@ import { CheckCircle2, Lock, Send, Sparkles } from "lucide-react";
 interface RfxFull {
   rfx: {
     id: string;
+    rfx_number?: number;
+    display_ref?: string;
     rfx_code: string;
     title: string;
     status: string;
@@ -219,7 +221,7 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <div>
             <div className="eyebrow" style={{ color: "var(--body-muted)" }}>
-              {full?.rfx.rfx_code} · v{full?.rfx.current_version_num ?? 1} · {full?.rfx.status.toUpperCase()}
+              {full?.rfx.display_ref || full?.rfx.rfx_code} · v{full?.rfx.current_version_num ?? 1} · {full?.rfx.status.toUpperCase()}
             </div>
             <div style={{ fontWeight: 500, fontSize: 16 }}>Editable Structured RFx</div>
           </div>

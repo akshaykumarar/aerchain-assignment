@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     openai_model_copilot: str | None = Field(None, alias="OPENAI_MODEL_COPILOT")
     openai_model_analyst: str | None = Field(None, alias="OPENAI_MODEL_ANALYST")
 
+    # RFx soft-deletion confirmation password (never exposed to frontend or logged)
+    rfx_delete_password: SecretStr | None = Field(None, alias="RFX_DELETE_PASSWORD")
+
     # Optional server defaults
     cors_origins: str = Field("http://localhost:5173,http://127.0.0.1:5173", alias="CORS_ORIGINS")
 

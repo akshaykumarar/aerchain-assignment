@@ -76,3 +76,21 @@ Append-only log of material choices, why they were made, and what was rejected.
 ## 2026-12-29 — Phase 6: RFx Co-pilot & Stubbed Email Communication
 - **Choice:** `rfx_copilot_service.py` uses `copilot=gpt-6.2-sol` (strict structured JSON) to surface **only** comparability-critical missing questions (GSM, weights, dimensions, freight, GST, payment, proofs); buyer explicitly edits and locks immutable `rfx_versions` snapshots.
 - **Choice:** Stubbed email (`is_stubbed=TRUE`) prominently labelled `SIMULATED / STUBBED EMAIL PLUMBING (NO REAL SMTP)` in UI & README; live evaluator uploads run full real OpenAI extraction, SHA-256 duplicate detection, and `v1` vs `v2` `version_conflict` issue creation + automatic recalculation.
+
+## 2026-12-29 — Implemented: Dual RFx Identification & Soft-Delete Policy
+- **Status:** Approved and implemented; live `aerchain` schema migrated cleanly (`RFx #1343`, `69` `ON DELETE RESTRICT` FKs, `0` cascade/set-null FKs, `37/37` pytest passing, frontend `tsc` + `vite build` passing).
+- **Choice:** Expose both `DELETE /api/rfx/{rfx_id}` (JSON body) and `POST /api/rfx/{rfx_id}/delete` proxy-safe alias sharing the same handler, and run `tests/test_rfx_lifecycle.py` against an isolated ephemeral PostgreSQL schema.
+  - **Why:** Guarantees compatibility with HTTP clients/proxies that drop DELETE bodies, and verifies fresh `1343` numbering, concurrency, and soft-delete/restore without polluting live `aerchain` data or burning `rfx_number_seq`.
+  - **Rejected:** Testing deletion/creation directly against the live `aerchain` demo dataset.
+- **Choice:** Keep `UUID` as internal PostgreSQL primary key and all foreign keys; add sequence-owned `rfx_number BIGINT NOT NULL UNIQUE` backed by `rfx_number_seq` starting at `1343`, plus optional `idempotency_key TEXT UNIQUE` for duplicate-create protection.
+  - **Why:** PostgreSQL sequences guarantee atomic uniqueness under concurrent creation without lock contention; full `UNIQUE` prevents ID reuse even after soft deletion; gaps are allowed for integrity/concurrency.
+  - **Rejected:** Using incremental integer as PK/FK; `MAX(rfx_number) + 1` in application code (race-prone); reusing deleted IDs.
+- **Choice:** Application-wide soft deletion using `deleted_at` + `deleted_batch_id` on mutable tables, `ON DELETE RESTRICT` on all foreign keys, and an append-only immutable `audit_events` table. Keep `decisions`, `document_blobs`, and `model_execution_runs` strictly immutable (gated by parent `rfx.deleted_at IS NULL`).
+  - **Why:** Prevents accidental physical cascade deletion, respects the existing `decisions` immutability trigger, isolates soft-deleted records from every view/calculation/query, and enables selective restore without resurrecting previously deleted children.
+  - **Rejected:** Physical `DELETE` / `ON DELETE CASCADE`; timestamp-only restore (clock-skew and prior-deletion risk); updating `decisions` rows.
+- **Choice:** Use `UUID` in Web UI detail URLs (`/rfx/{uuid}`) and API path parameters (`/api/rfx/{rfx_id}/...`), while displaying only `RFx #{rfx_number}` (e.g., `RFx #1343`) in visible UI content, search, emails, exports, and reports.
+  - **Why:** Aligns frontend routing directly with PostgreSQL `rfx.id` primary keys and existing `rfx_id: UUID` API endpoints with zero lookup ambiguity, while preserving human-readable RFx references in normal screen content.
+  - **Rejected:** Putting sequential `rfx_number` in detail URLs (`/rfx/1343`).
+- **Choice:** Password-gated RFx deletion via `RFX_DELETE_PASSWORD` (`SecretStr` in backend `.env`, constant-time `hmac.compare_digest` check, never exposed to frontend or logged) and a separate Deleted RFx recovery view.
+  - **Why:** Adds deliberate protection against accidental deletion while keeping full recovery with original UUID and `rfx_number`.
+  - **Rejected:** Client-side password check; logging failed password values.

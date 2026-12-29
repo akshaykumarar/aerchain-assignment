@@ -3,16 +3,93 @@ import type { AwardMemoResponse, AwardScenario, DecisionLogItem, IssuesResponse 
 
 export interface RfxSummary {
   id: string;
+  rfx_number: number;
+  display_ref: string;
   rfx_code: string;
   title: string;
   buyer_company: string;
+  category?: string;
   status: string;
   fx_rate_usd_inr: string;
+  fx_rate_source?: string;
+  fx_rate_date?: string;
+  created_at?: string | null;
+  updated_at?: string | null;
+  line_count?: number;
+  vendor_count?: number;
+  open_issues_count?: number;
+  deleted_at?: string | null;
+  deleted_by?: string | null;
+  delete_reason?: string | null;
 }
 
-export async function fetchRfxList(): Promise<RfxSummary[]> {
-  const res = await fetch("/api/rfx");
+export async function fetchRfxList(search?: string): Promise<RfxSummary[]> {
+  const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : "";
+  const res = await fetch(`/api/rfx${qs}`);
   if (!res.ok) throw new Error(`Failed to fetch RFx list (${res.status})`);
+  return res.json();
+}
+
+export async function fetchDeletedRfxList(search?: string): Promise<RfxSummary[]> {
+  const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : "";
+  const res = await fetch(`/api/rfx/deleted${qs}`);
+  if (!res.ok) throw new Error(`Failed to fetch deleted RFx list (${res.status})`);
+  return res.json();
+}
+
+export async function createRfx(payload: {
+  title: string;
+  buyer_company: string;
+  category?: string;
+  delivery_location?: string;
+  payment_terms?: string;
+  idempotency_key?: string;
+}): Promise<RfxSummary> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (payload.idempotency_key) {
+    headers["Idempotency-Key"] = payload.idempotency_key;
+  }
+  const res = await fetch("/api/rfx", {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.detail || `Failed to create RFx (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function softDeleteRfx(
+  rfxId: string,
+  payload: { password: string; reason: string }
+): Promise<{ id: string; rfx_number: number; display_ref: string; deleted_at: string; audit_event_id: string }> {
+  const res = await fetch(`/api/rfx/${rfxId}/delete`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.detail || `Failed to delete RFx (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function restoreRfx(
+  rfxId: string,
+  reason = ""
+): Promise<{ id: string; rfx_number: number; display_ref: string; restored_at: string; audit_event_id: string }> {
+  const res = await fetch(`/api/rfx/${rfxId}/restore`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.detail || `Failed to restore RFx (${res.status})`);
+  }
   return res.json();
 }
 

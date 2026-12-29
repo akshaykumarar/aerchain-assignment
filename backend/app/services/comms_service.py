@@ -35,24 +35,24 @@ def generate_vendor_rfx_emails(rfx_id: UUID, *, force: bool = False) -> list[dic
     """Generate and persist 5 tailored vendor-specific RFx emails in the stubbed Outbox."""
     with get_conn(read_only=True) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM rfx WHERE id = %s", (rfx_id,))
+            cur.execute("SELECT * FROM rfx WHERE id = %s AND deleted_at IS NULL", (rfx_id,))
             rfx = cur.fetchone()
             if not rfx:
                 raise KeyError("RFx not found")
-            cur.execute("SELECT COUNT(*) AS cnt FROM rfx_line_items WHERE rfx_id = %s AND active = TRUE", (rfx_id,))
+            cur.execute("SELECT COUNT(*) AS cnt FROM rfx_line_items WHERE rfx_id = %s AND active = TRUE AND deleted_at IS NULL", (rfx_id,))
             line_cnt = int(cur.fetchone()["cnt"])
-            cur.execute("SELECT q_num, question_text, required_cert_type FROM questionnaire_questions WHERE rfx_id = %s AND is_mandatory = TRUE ORDER BY q_num", (rfx_id,))
+            cur.execute("SELECT q_num, question_text, required_cert_type FROM questionnaire_questions WHERE rfx_id = %s AND is_mandatory = TRUE AND deleted_at IS NULL ORDER BY q_num", (rfx_id,))
             mand_qs = list(cur.fetchall())
             cur.execute(
                 """
                 SELECT v.id, v.vendor_code, v.name, v.contact_name, v.email, v.city
-                FROM rfx_vendors rv JOIN vendors v ON v.id = rv.vendor_id
-                WHERE rv.rfx_id = %s ORDER BY v.vendor_code
+                FROM rfx_vendors rv JOIN vendors v ON v.id = rv.vendor_id AND v.deleted_at IS NULL
+                WHERE rv.rfx_id = %s AND rv.deleted_at IS NULL ORDER BY v.vendor_code
                 """,
                 (rfx_id,),
             )
             vendors = list(cur.fetchall())
-            cur.execute("SELECT vendor_id FROM emails WHERE rfx_id = %s AND email_type = 'rfx_invite'", (rfx_id,))
+            cur.execute("SELECT vendor_id FROM emails WHERE rfx_id = %s AND email_type = 'rfx_invite' AND deleted_at IS NULL", (rfx_id,))
             existing_vids = {r["vendor_id"] for r in cur.fetchall()}
 
     models = resolve_models()
@@ -64,10 +64,11 @@ def generate_vendor_rfx_emails(rfx_id: UUID, *, force: bool = False) -> list[dic
     for v in vendors:
         if v["id"] in existing_vids and not force:
             continue
+        display_ref = f"RFx #{int(rfx['rfx_number'])}"
         prompt = (
             f"Vendor: {v['name']} ({v['city']}), Contact: {v['contact_name']} <{v['email']}>\n"
             f"Buyer: {rfx['buyer_contact']} <{rfx['buyer_email']}>, {rfx['buyer_company']}\n"
-            f"RFx: {rfx['rfx_code']} — {rfx['title']} ({line_cnt} corrugated packaging line items)\n"
+            f"RFx Reference: {display_ref} — {rfx['title']} ({line_cnt} corrugated packaging line items)\n"
             f"Delivery: {rfx['delivery_location']} | Basis: {rfx['incoterm_freight_basis']}\n"
             f"Tax: {rfx['tax_treatment']} | Payment: {rfx['payment_terms']} | Validity: {rfx['validity_days']} days\n"
             f"Mandatory Quality Items: {mand_summary}\n"
@@ -83,7 +84,7 @@ def generate_vendor_rfx_emails(rfx_id: UUID, *, force: bool = False) -> list[dic
             subj = res.parsed.subject  # type: ignore[attr-defined]
             body = res.parsed.body_text  # type: ignore[attr-defined]
         else:
-            subj = f"{rfx['rfx_code']} — Invitation to Quote ({line_cnt} Corrugated Packaging Lines)"
+            subj = f"{display_ref} — Invitation to Quote ({line_cnt} Corrugated Packaging Lines)"
             body = (
                 f"Dear {v['contact_name'] or v['name']},\n\n"
                 f"You are invited to quote for {rfx['title']} ({line_cnt} lines). "
@@ -110,7 +111,7 @@ def generate_vendor_rfx_emails(rfx_id: UUID, *, force: bool = False) -> list[dic
 
 def list_emails(rfx_id: UUID, direction: str | None = None) -> list[dict[str, Any]]:
     """Return stubbed Outbox/Inbox emails with linked document attachments."""
-    where = "e.rfx_id = %s"
+    where = "e.rfx_id = %s AND e.deleted_at IS NULL"
     params: list[Any] = [rfx_id]
     if direction:
         where += " AND e.direction = %s"
@@ -121,7 +122,7 @@ def list_emails(rfx_id: UUID, direction: str | None = None) -> list[dict[str, An
                 f"""
                 SELECT e.*, v.vendor_code, v.name AS vendor_name
                 FROM emails e
-                JOIN vendors v ON v.id = e.vendor_id
+                JOIN vendors v ON v.id = e.vendor_id AND v.deleted_at IS NULL
                 WHERE {where}
                 ORDER BY e.created_at DESC
                 """,
@@ -133,8 +134,8 @@ def list_emails(rfx_id: UUID, direction: str | None = None) -> list[dict[str, An
                 SELECT dv.id AS version_id, dv.email_id, dv.original_filename, dv.file_format,
                        dv.version_num, dv.is_duplicate_of_version_id, d.doc_kind
                 FROM document_versions dv
-                JOIN documents d ON d.id = dv.document_id
-                WHERE d.rfx_id = %s AND dv.email_id IS NOT NULL
+                JOIN documents d ON d.id = dv.document_id AND d.deleted_at IS NULL
+                WHERE d.rfx_id = %s AND dv.email_id IS NOT NULL AND dv.deleted_at IS NULL
                 """,
                 (rfx_id,),
             )

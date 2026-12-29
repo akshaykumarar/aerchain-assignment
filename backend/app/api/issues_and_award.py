@@ -17,6 +17,7 @@ from backend.app.services.issue_service import (
     sync_issues_from_state,
     update_fx_rate,
 )
+from backend.app.services.rfx_lifecycle_service import RfxNotFoundError, ensure_active_rfx
 
 router = APIRouter(prefix="/api/rfx/{rfx_id}", tags=["issues-and-award"])
 
@@ -47,6 +48,13 @@ class CustomScenarioRequest(BaseModel):
     use_landed_if_known: bool = True
 
 
+def _require_active(rfx_id: UUID) -> None:
+    try:
+        ensure_active_rfx(rfx_id)
+    except RfxNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @router.get("/issues")
 def get_issues(
     rfx_id: UUID,
@@ -55,18 +63,21 @@ def get_issues(
     vendor_code: str | None = None,
 ) -> dict[str, Any]:
     """List issues ranked by INR impact descending."""
+    _require_active(rfx_id)
     return list_issues(rfx_id, status_filter=status, severity_filter=severity, vendor_code=vendor_code)
 
 
 @router.post("/issues/sync")
 def sync_issues(rfx_id: UUID) -> dict[str, Any]:
     """Deterministically detect/refresh issues ranked by ₹ at stake."""
+    _require_active(rfx_id)
     return sync_issues_from_state(rfx_id)
 
 
 @router.post("/issues/{issue_id}/resolve")
 def resolve_issue_endpoint(rfx_id: UUID, issue_id: UUID, body: ResolveIssueRequest) -> dict[str, Any]:
     """Apply Confirm / Correct / Set Assumption / Draft Clarification / Dismiss with immutable audit log."""
+    _require_active(rfx_id)
     try:
         return resolve_issue(
             rfx_id=rfx_id,
@@ -85,24 +96,28 @@ def resolve_issue_endpoint(rfx_id: UUID, issue_id: UUID, body: ResolveIssueReque
 @router.get("/decisions")
 def get_decisions(rfx_id: UUID) -> list[dict[str, Any]]:
     """Return immutable buyer decision log."""
+    _require_active(rfx_id)
     return list_decisions(rfx_id)
 
 
 @router.post("/fx")
 def set_fx_rate(rfx_id: UUID, body: UpdateFxRequest) -> dict[str, Any]:
     """Update locked editable FX rate, log decision, and trigger deterministic recalculation."""
+    _require_active(rfx_id)
     return update_fx_rate(rfx_id, body.fx_rate_usd_inr, body.fx_rate_source, body.fx_rate_date, body.rationale)
 
 
 @router.get("/award/memo")
 def get_award_memo(rfx_id: UUID) -> dict[str, Any]:
     """Generate defensible Award Memo with 5 comparison scenarios and PROVISIONAL gate."""
+    _require_active(rfx_id)
     return build_award_memo(rfx_id)
 
 
 @router.post("/award/scenario")
 def run_custom_scenario(rfx_id: UUID, body: CustomScenarioRequest) -> dict[str, Any]:
     """Run a custom parameterized deterministic award scenario."""
+    _require_active(rfx_id)
     constraints = ScenarioConstraints(
         name=body.name,
         qualified_only=body.qualified_only,

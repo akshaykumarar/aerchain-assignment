@@ -49,19 +49,21 @@ def get_rfx_full(rfx_id: UUID) -> dict[str, Any]:
     """Fetch complete editable RFx (header, 30 lines, 10 questions, versions)."""
     with get_conn(read_only=True) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM rfx WHERE id = %s", (rfx_id,))
+            cur.execute("SELECT * FROM rfx WHERE id = %s AND deleted_at IS NULL", (rfx_id,))
             rfx = cur.fetchone()
             if not rfx:
                 raise KeyError("RFx not found")
-            cur.execute("SELECT * FROM rfx_line_items WHERE rfx_id = %s AND active = TRUE ORDER BY line_number", (rfx_id,))
+            cur.execute("SELECT * FROM rfx_line_items WHERE rfx_id = %s AND active = TRUE AND deleted_at IS NULL ORDER BY line_number", (rfx_id,))
             lines = list(cur.fetchall())
-            cur.execute("SELECT * FROM questionnaire_questions WHERE rfx_id = %s ORDER BY q_num", (rfx_id,))
+            cur.execute("SELECT * FROM questionnaire_questions WHERE rfx_id = %s AND deleted_at IS NULL ORDER BY q_num", (rfx_id,))
             questions = list(cur.fetchall())
-            cur.execute("SELECT version_num, change_note, approved_at, created_at FROM rfx_versions WHERE rfx_id = %s ORDER BY version_num DESC LIMIT 5", (rfx_id,))
+            cur.execute("SELECT version_num, change_note, approved_at, created_at FROM rfx_versions WHERE rfx_id = %s AND deleted_at IS NULL ORDER BY version_num DESC LIMIT 5", (rfx_id,))
             versions = list(cur.fetchall())
 
+    rfx_payload = {k: _dec_str(v) for k, v in rfx.items()}
+    rfx_payload["display_ref"] = f"RFx #{int(rfx['rfx_number'])}"
     return {
-        "rfx": {k: _dec_str(v) for k, v in rfx.items()},
+        "rfx": rfx_payload,
         "lines": [{k: _dec_str(v) for k, v in l.items()} for l in lines],
         "questions": [{k: _dec_str(v) for k, v in q.items()} for q in questions],
         "versions": [{k: _dec_str(v) for k, v in vrow.items()} for vrow in versions],
@@ -161,7 +163,7 @@ def chat_rfx_copilot(rfx_id: UUID, buyer_message: str) -> dict[str, Any]:
     full = get_rfx_full(rfx_id)
     missing_weights = [l["line_number"] for l in full["lines"] if l["nominal_weight_kg"] is None]
     compact_ctx = (
-        f"RFx: {full['rfx']['rfx_code']} — {full['rfx']['title']}\n"
+        f"RFx: {full['rfx']['display_ref']} — {full['rfx']['title']}\n"
         f"Delivery: {full['rfx']['delivery_location'] or '[MISSING]'}\n"
         f"Freight/Incoterm: {full['rfx']['incoterm_freight_basis'] or '[MISSING]'}\n"
         f"Tax: {full['rfx']['tax_treatment'] or '[MISSING]'}\n"

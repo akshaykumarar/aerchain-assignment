@@ -21,7 +21,16 @@ from backend.app.db.connection import get_conn
 def _load_query_result(query_result_id: UUID) -> dict:
     with get_conn(read_only=True) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM query_results WHERE id = %s", (query_result_id,))
+            cur.execute(
+                """
+                SELECT qr.*, r.rfx_number, r.title AS rfx_title
+                FROM query_results qr
+                JOIN analyst_sessions s ON s.id = qr.session_id AND s.deleted_at IS NULL
+                JOIN rfx r ON r.id = s.rfx_id AND r.deleted_at IS NULL
+                WHERE qr.id = %s AND qr.deleted_at IS NULL
+                """,
+                (query_result_id,),
+            )
             row = cur.fetchone()
             if not row:
                 raise KeyError(f"Query result {query_result_id} not found")
@@ -36,6 +45,8 @@ def export_query_result(query_result_id: UUID, fmt: str) -> tuple[bytes, str, st
     tool_name = qr["tool_name"]
     params = qr["query_or_params_jsonb"] or {}
     created_at = qr["created_at"].isoformat()
+    rfx_ref = f"RFx #{int(qr['rfx_number'])}" if qr.get("rfx_number") is not None else "RFx"
+    rfx_file_tag = f"rfx_{int(qr['rfx_number'])}" if qr.get("rfx_number") is not None else "rfx"
     f = fmt.lower()
 
     if f == "csv":
@@ -44,7 +55,7 @@ def export_query_result(query_result_id: UUID, fmt: str) -> tuple[bytes, str, st
         writer.writerow(columns)
         for r in rows:
             writer.writerow([r.get(c, "") for c in columns])
-        return buf.getvalue().encode("utf-8"), "text/csv; charset=utf-8", f"analysis_{str(query_result_id)[:8]}.csv"
+        return buf.getvalue().encode("utf-8"), "text/csv; charset=utf-8", f"{rfx_file_tag}_analysis_{str(query_result_id)[:8]}.csv"
 
     if f == "xlsx":
         wb = Workbook()
@@ -62,6 +73,7 @@ def export_query_result(query_result_id: UUID, fmt: str) -> tuple[bytes, str, st
 
         ws_p = wb.create_sheet("Provenance")
         ws_p.append(["Field", "Value"])
+        ws_p.append(["RFx Reference", rfx_ref])
         ws_p.append(["Query Result ID", str(query_result_id)])
         ws_p.append(["Tool Name", tool_name])
         ws_p.append(["Generated At", created_at])
@@ -76,7 +88,7 @@ def export_query_result(query_result_id: UUID, fmt: str) -> tuple[bytes, str, st
         return (
             out.getvalue(),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            f"analysis_{str(query_result_id)[:8]}.xlsx",
+            f"{rfx_file_tag}_analysis_{str(query_result_id)[:8]}.xlsx",
         )
 
     if f == "pdf":
@@ -84,8 +96,8 @@ def export_query_result(query_result_id: UUID, fmt: str) -> tuple[bytes, str, st
         doc = SimpleDocTemplate(out, pagesize=landscape(A4), leftMargin=12 * mm, rightMargin=12 * mm, topMargin=12 * mm, bottomMargin=12 * mm)
         styles = getSampleStyleSheet()
         story = [
-            Paragraph("<b>Procurement Analysis Export</b>", styles["Heading2"]),
-            Paragraph(f"Query Result ID: {query_result_id}  |  Tool: {tool_name}  |  Generated: {created_at[:19]} UTC", ParagraphStyle("m", fontSize=8, textColor=colors.HexColor("#555555"))),
+            Paragraph(f"<b>{rfx_ref} — Procurement Analysis Export</b>", styles["Heading2"]),
+            Paragraph(f"RFx: {rfx_ref}  |  Tool: {tool_name}  |  Generated: {created_at[:19]} UTC", ParagraphStyle("m", fontSize=8, textColor=colors.HexColor("#555555"))),
             Spacer(1, 4 * mm),
         ]
         # Cap columns to keep PDF legible
