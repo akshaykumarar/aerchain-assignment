@@ -41,3 +41,12 @@ Append-only log of material choices, why they were made, and what was rejected.
 - **Choice:** Extraction pipeline uses `call_structured` with **zero tools**, untrusted-data XML delimiters, deterministic prompt-injection scanning, separate Pass-2 RFx line matching, and independent cross-model Pass-2 vision verification for `.jpg/.jpeg/.png`.
   - **Why:** Never lets vendor data hijack tools/ranking or lets an LLM self-grade its own extraction confidence.
 - **Honest Blocker Found:** Live OpenAI API check returned `401 Incorrect API key provided` for the current `.env` `OPENAI_API_KEY` (length 164, no whitespace/quotes). No fake/cached extractions were created; user must replace the key in `.env` to execute live extraction and generate the Phase 2 `scripts/eval.py` accuracy report.
+- **Root Cause & Fix (2026-12-29):** Developer shell environment carried a stale `OPENAI_API_KEY` (`...uBIA`) that overrode project `.env` (`...BCMA`) under `pydantic-settings` default precedence. Customized `Settings.settings_customise_sources()` so project `.env` takes precedence over inherited shell env vars, and filtered out specialized `-healthcare` model variants in `openai_client.py`.
+- **Benchmarked Live Model Selection (measured on Vendor A 30-row Excel, 95 available models):**
+  - `gpt-5.4-mini`: **26.0s**, 30/30 rows, 9 header terms (fastest bulk extraction).
+  - `gpt-4.1`: **29.3s**, 30/30 rows, 10 header terms.
+  - `gpt-6-luna` (`reasoning_effort=low`): **38.7s**, 30/30 rows, 11 header terms (strong cross-model verifier).
+  - `gpt-6.2-sol` / `gpt-6.1-terra`: 1.0–2.1s on concise chat/structured outputs, timed out at 45s on 6.7k-token 30-row dumps — therefore reserved for concise `copilot` and `analyst` calls rather than bulk row extraction.
+  - **Fix applied:** `OPENAI_TIMEOUT_SECONDS=120`, `reasoning_effort="low"` automatically passed for `gpt-6*` models, task-tiered selection (`extract=gpt-5.4-mini`, `vision=gpt-4.1*`, `verify=gpt-6-luna`, `copilot/analyst=gpt-6.2-sol`).
+- **PostgreSQL JSONB NUL Fix:** Stripped `\x00` bytes before inserting LLM text/JSONB into PostgreSQL after Vendor D questionnaire hit `UntranslatableCharacter`.
+- **Phase 2 Real Eval Outcome:** `24/24` OpenAI calls succeeded, `0` failed, `0` silent errors (`A: 30/30`, `B: 30/30`, `C: 27/27`, `D: 6/6` rate-card rules, `E: 3/3` email rules, `9/9` certificates, `50/50` questionnaire rows).

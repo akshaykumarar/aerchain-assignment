@@ -57,7 +57,7 @@ def _is_text_chat_candidate(model_id: str) -> bool:
     excluded = (
         "embedding", "whisper", "tts", "dall-e", "gpt-image", "moderation",
         "realtime", "audio", "transcribe", "search", "codex", "babbage", "davinci",
-        "sora", "live", "omni", "cyber",
+        "sora", "live", "omni", "cyber", "healthcare",
     )
     if any(tok in ml for tok in excluded):
         return False
@@ -99,18 +99,18 @@ def resolve_models(*, force_refresh: bool = False) -> ModelSelection:
             return env_val
         return _pick_best(chat_candidates, prefs, chat_candidates)
 
-    extract_m = _validate_or_pick(settings.openai_model_extract, ("sol", "luna", "gpt-5.4", "gpt-5", "gpt-4.1", "gpt-4o"))
-    vision_m = _validate_or_pick(settings.openai_model_vision, ("terra", "sol", "astra", "gpt-5", "gpt-4.1", "gpt-4o"))
-    # Prefer a DIFFERENT model for independent Pass-2 verification when available
-    verify_prefs = ("sol", "astra", "terra", "gpt-5", "gpt-4.1", "gpt-4o")
+    extract_m = _validate_or_pick(settings.openai_model_extract, ("gpt-5.4-mini", "gpt-6-luna", "gpt-4.1", "gpt-4o"))
+    vision_m = _validate_or_pick(settings.openai_model_vision, ("gpt-4.1", "gpt-6-luna", "gpt-5.4-mini", "gpt-4o"))
+    # Prefer a DIFFERENT model family for independent Pass-2 verification
+    verify_prefs = ("gpt-6-luna", "gpt-5.4-mini", "gpt-4.1", "gpt-4o")
     if settings.openai_model_verify:
         verify_m = _validate_or_pick(settings.openai_model_verify, verify_prefs)
     else:
         alt_candidates = [m for m in chat_candidates if m != vision_m] or chat_candidates
         verify_m = _pick_best(alt_candidates, verify_prefs, alt_candidates)
 
-    copilot_m = _validate_or_pick(settings.openai_model_copilot, ("sol", "terra", "gpt-5", "gpt-4.1", "gpt-4o"))
-    analyst_m = _validate_or_pick(settings.openai_model_analyst, ("sol", "astra", "terra", "gpt-5", "gpt-4.1", "gpt-4o"))
+    copilot_m = _validate_or_pick(settings.openai_model_copilot, ("gpt-6.2-sol", "gpt-6.1-sol", "gpt-5.4-mini", "gpt-4.1", "gpt-4o"))
+    analyst_m = _validate_or_pick(settings.openai_model_analyst, ("gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.1-sol", "gpt-5.4", "gpt-4.1", "gpt-4o"))
 
     _cached_selection = ModelSelection(
         extract=extract_m,
@@ -164,8 +164,11 @@ def call_structured(
             })
 
     t0 = time.monotonic()
+    extra_kwargs: dict[str, Any] = {}
+    if model_id.startswith("gpt-6"):
+        extra_kwargs["reasoning_effort"] = "low"
     try:
-        # Use Responses or Chat Completions parse API cleanly (no tools granted)
+        # Use Chat Completions strict JSON-schema parse API (zero tools granted)
         completion = client.beta.chat.completions.parse(
             model=model_id,
             messages=[
@@ -173,6 +176,7 @@ def call_structured(
                 {"role": "user", "content": user_content},
             ],
             response_format=response_model,
+            **extra_kwargs,
         )
         latency_ms = int((time.monotonic() - t0) * 1000)
         msg = completion.choices[0].message

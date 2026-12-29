@@ -79,6 +79,17 @@ def _source_type_for_format(file_format: str) -> str:
     }.get(file_format.lower(), "email_span")
 
 
+def _sanitize_json_nul(obj: Any) -> Any:
+    """Strip NUL characters (\\x00) rejected by PostgreSQL JSONB/TEXT columns."""
+    if isinstance(obj, str):
+        return obj.replace("\x00", "")
+    if isinstance(obj, list):
+        return [_sanitize_json_nul(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _sanitize_json_nul(v) for k, v in obj.items()}
+    return obj
+
+
 def _record_execution_run(
     *,
     rfx_id: UUID,
@@ -113,11 +124,11 @@ def _record_execution_run(
                     PROMPT_VERSION,
                     status,
                     latency_ms,
-                    json.dumps(token_usage) if token_usage else None,
-                    json.dumps(raw_output) if raw_output else None,
-                    json.dumps(validation_errors or []),
-                    json.dumps(injection_flags or []),
-                    error_message,
+                    json.dumps(_sanitize_json_nul(token_usage)) if token_usage else None,
+                    json.dumps(_sanitize_json_nul(raw_output)) if raw_output else None,
+                    json.dumps(_sanitize_json_nul(validation_errors or [])),
+                    json.dumps(_sanitize_json_nul(injection_flags or [])),
+                    error_message.replace("\x00", "") if error_message else None,
                 ),
             )
             return cur.fetchone()["id"]
@@ -149,7 +160,7 @@ def _insert_evidence(
                     sheet_name,
                     cell_ref or location[:120],
                     json.dumps(bbox) if bbox else None,
-                    verbatim_text[:2000],
+                    verbatim_text.replace("\x00", "")[:2000],
                 ),
             )
             return cur.fetchone()["id"]
@@ -685,7 +696,8 @@ def extract_questionnaire_document(
                     """,
                     (
                         run_id, rfx_id, vendor_id, qrow["id"], document_version_id,
-                        ans.raw_answer, ans.normalized_yes_no, proof_status, ev_id, status,
+                        ans.raw_answer.replace("\x00", "") if ans.raw_answer else None,
+                        ans.normalized_yes_no, proof_status, ev_id, status,
                     ),
                 )
         saved += 1

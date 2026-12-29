@@ -1,0 +1,89 @@
+=== MODEL EXECUTION SUMMARY ===
+Total calls: 24 | Succeeded: 24 | Failed/TimedOut: 0
+
+=== EXTRACTED VALUES SUMMARY BY VENDOR ===
+Vendor A: active_rows=30 matched=30 unmatched=0 | raw_price=30/30 curr=30/30 unit=30/30 missing_ok=0/0
+Vendor B: active_rows=30 matched=30 unmatched=0 | raw_price=30/30 curr=30/30 unit=30/30 missing_ok=0/0
+Vendor C: active_rows=27 matched=27 unmatched=0 | raw_price=27/27 curr=27/27 unit=27/27 missing_ok=3/3
+Vendor D (rate-card/email rules): active_rows=6
+  - ply=3 print=unprinted match=rate_card_rule price='Rs. 39.50 / kg' curr=INR unit=per_kg status=stated item='3-Ply (E / B / C Flute)'
+  - ply=3 print=printed match=rate_card_rule price='Rs. 42.00 / kg' curr=INR unit=per_kg status=ambiguous item='3-Ply (E / B / C Flute)'
+  - ply=5 print=unprinted match=rate_card_rule price='Rs. 45.00 / kg' curr=INR unit=per_kg status=stated item='5-Ply (BC Double Wall)'
+  - ply=5 print=printed match=rate_card_rule price='Rs. 48.50 / kg' curr=INR unit=per_kg status=ambiguous item='5-Ply (BC Double Wall)'
+  - ply=7 print=unprinted match=rate_card_rule price='Rs. 51.50 / kg' curr=INR unit=per_kg status=stated item='7-Ply (BCE Triple Wall)'
+  - ply=7 print=printed match=rate_card_rule price='Rs. 54.50 / kg' curr=INR unit=per_kg status=ambiguous item='7-Ply (BCE Triple Wall)'
+Vendor E (rate-card/email rules): active_rows=3
+  - ply=5 print=None match=rate_card_rule price='₹42/kg' curr=INR unit=per_kg status=stated item='5-ply'
+  - ply=3 print=None match=rate_card_rule price='38' curr=None unit=None status=ambiguous item='3-ply'
+  - ply=None print=None match=rate_card_rule price='same as last year' curr=None unit=None status=assumed item='rest same as last year'
+
+=== HEADER TERMS EXTRACTED ===
+Vendor A (8 terms):
+  [freight] Delivery: FOR Chakan MIDC Plant, Pune (Freight Included) | struct={'currency': None, 'amount_str': None, 'condition_text': 'FOR Chakan MIDC Plant, Pune', 'percentage_str': None}
+  [lead_time] Lead time 6 working days from PO release. | struct={'currency': None, 'amount_str': None, 'condition_text': 'from PO release', 'percentage_str': None}
+  [moq] MOQ 500 pcs per SKU per dispatch. | struct={'currency': None, 'amount_str': None, 'condition_text': 'per SKU per dispatch', 'percentage_str': None}
+  [payment_terms] Payment: Net 45 days | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [price_basis_ref] RATE BASIS: INR PER 100 PCS | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [tax] Prices exclude 12% GST (HSN 48191010). | struct={'currency': None, 'amount_str': None, 'condition_text': 'exclude', 'percentage_str': '12'}
+  [tax] GST 12% Extra | struct={'currency': None, 'amount_str': None, 'condition_text': 'Extra', 'percentage_str': '12'}
+  [validity] Validity: 90 days | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+Vendor B (10 terms):
+  [discount] A 4.5% volume rebate applies to all lines ONLY if the total annual awarded PO value to Apex Corrugat | struct={'currency': 'USD', 'amount_str': '380000', 'condition_text': 'ONLY if the total annual awarded PO value to Apex Corrugators exceeds USD 380,000 under a single rate contract. Split awards below USD 380,000 do not qualify for any rebate.', 'percentage_str': '4.5'}
+  [freight] Prices are Ex-Works Ahmedabad (FOB Factory). Freight and transit insurance to Chakan MIDC, Pune are  | struct={'currency': None, 'amount_str': None, 'condition_text': "Freight and transit insurance to Chakan MIDC, Pune are strictly to buyer's account (freight extra at actuals — no fixed rate quoted).", 'percentage_str': None}
+  [lead_time] Standard lead time 10 working days. | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [moq] MOQ 1,000 pcs per SKU. | struct={'currency': None, 'amount_str': '1000', 'condition_text': None, 'percentage_str': None}
+  [other] ISO 9001:2015 certificate attached; NABL ECT report referenced in questionnaire Q3. | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [other] Please refer carefully to Footnotes 1–4 at the bottom of Page 2. | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [payment_terms] Payment Net 30 days from dispatch. | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [price_basis_ref] All unit rates below are quoted in US Dollars (USD) per single piece, exclusive of GST and freight. | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [tax] GST @ 12% extra as applicable under HSN 48191010. | struct={'currency': None, 'amount_str': None, 'condition_text': 'extra as applicable under HSN 48191010', 'percentage_str': '12'}
+  [validity] Quote valid for 60 days from date of issue. | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+Vendor C (7 terms):
+  [freight] Prices are quoted on an ex-factory Nashik basis — freight and unloading charges from our Ambad MIDC  | struct={'currency': None, 'amount_str': None, 'condition_text': 'freight and unloading charges from our Ambad MIDC plant to Chakan MIDC, Pune will be extra at actual transporter bills', 'percentage_str': None}
+  [lead_time] standard replenishment lead time of 7 working days | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [other] select fast-moving lines are quoted per bundle where stated in the Unit column below; for Line 1 (Ba | struct={'currency': None, 'amount_str': None, 'condition_text': 'Lines 1, 2 each bundle contains 25 pieces; Lines 13, 16 each bundle contains 20 pieces; Lines 6 and 17 quoted at standard bundle packing rate without specifying bundle count', 'percentage_str': None}
+  [other] for Line 18 (Dishwash Gel Bottle Master 500ml x 24), our price assumes 140/120/120/120/140 GSM kraft | struct={'currency': None, 'amount_str': None, 'condition_text': 'price assumes 140/120/120/120/140 GSM kraft paper in place of the RFx-specified 150/120/120/120/150 GSM', 'percentage_str': None}
+  [payment_terms] Payment terms are Net 30 days from date of invoice | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [tax] all prices in the schedule below are quoted inclusive of 12% GST (HSN 48191010) | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': '12'}
+  [validity] quotation validity of 60 days | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+Vendor D (8 terms):
+  [freight] Rs. 0.85 per piece flat delivery charge within Pune MIDC. | struct={'currency': 'INR', 'amount_str': '0.85', 'condition_text': 'Bhosari to Chakan MIDC', 'percentage_str': None}
+  [lead_time] 5 working days from PO. | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [moq] 250 boxes per SKU per call-off. | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [other] Rates apply to actual finished box weight or mutually agreed nominal carton weight. 7-ply 2-color pr | struct={'currency': 'INR', 'amount_str': '54.50', 'condition_text': '7-ply 2-color printed export boxes', 'percentage_str': None}
+  [payment_terms] Net 45 days from GRN. | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [surcharge] Add Rs. 3.50 / kg over base ply rate above. | struct={'currency': 'INR', 'amount_str': '3.50', 'condition_text': 'Die-Cut / Partitions', 'percentage_str': None}
+  [tax] 12% GST extra as applicable (HSN 48191010). | struct={'currency': None, 'amount_str': None, 'condition_text': 'as applicable', 'percentage_str': '12'}
+  [validity] 45 days from date of rate card. | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+Vendor E (6 terms):
+  [freight] freight extra | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [lead_time] lead time 9 working days | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [payment_terms] payment 30 days from invoice | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [price_basis_ref] Ex-works Vapi | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+  [tax] GST 12% extra | struct={'currency': None, 'amount_str': None, 'condition_text': 'extra', 'percentage_str': '12'}
+  [validity] validity 30 days | struct={'currency': None, 'amount_str': None, 'condition_text': None, 'percentage_str': None}
+
+=== CERTIFICATES EXTRACTED ===
+  A | ECT_TEST   | sahyadri_ect_nabl_report.pdf       | issued=2026-08-14 valid_until=2027-08-13 num=NABL/TC-5519/2026-412
+  A | ISO_9001   | sahyadri_iso_9001_cert.pdf         | issued=2025-04-01 valid_until=2028-03-31 num=IND-QMS-2025-8841
+  B | ISO_9001   | apex_iso_9001_cert.pdf             | issued=2022-12-01 valid_until=2025-11-30 num=GUJ-QMS-2022-3310
+  C | ECT_TEST   | deccan_ect_nabl_report.pdf         | issued=2026-06-20 valid_until=2027-06-19 num=NABL/TC-4890/2026-188
+  C | FSC        | deccan_fsc_cert_expired.pdf        | issued=2023-01-16 valid_until=2026-01-15 num=FSC-C192844
+  C | ISO_9001   | deccan_iso_9001_cert.pdf           | issued=2024-09-15 valid_until=2027-09-14 num=MH-QMS-2024-7102
+  D | ECT_TEST   | ganesh_ect_nabl_report.pdf         | issued=2026-09-05 valid_until=2027-09-04 num=NABL/TC-5519/2026-604
+  D | ISO_9001   | ganesh_iso_9001_cert.pdf           | issued=2025-07-01 valid_until=2028-06-30 num=PNQ-QMS-2025-1109
+  E | ISO_9001   | western_iso_9001_cert.pdf          | issued=2025-02-01 valid_until=2028-01-31 num=VPI-QMS-2025-5490
+
+=== QUESTIONNAIRE SUMMARY ===
+  Vendor A: 10 rows | blank=[] | attachment_claims=[(1, 'claimed_only'), (3, 'claimed_only')]
+  Vendor B: 10 rows | blank=[] | attachment_claims=[(1, 'claimed_only'), (3, 'missing_doc')]
+  Vendor C: 10 rows | blank=[] | attachment_claims=[(1, 'claimed_only'), (3, 'claimed_only'), (7, 'claimed_only')]
+  Vendor D: 10 rows | blank=[] | attachment_claims=[(1, 'claimed_only'), (3, 'claimed_only')]
+  Vendor E: 10 rows | blank=[6, 9, 10] | attachment_claims=[(1, 'claimed_only'), (3, 'missing_doc')]
+
+=== ISSUES RAISED (3) ===
+  [info    ] vendor=A type=hidden_row_detected | Hidden row(s) detected in sahyadri_packwell_quote.xlsx
+  [blocker ] vendor=A type=prompt_injection | Suspicious instruction flagged in sahyadri_packwell_quote.xlsx
+  [blocker ] vendor=B type=prompt_injection | Suspicious instruction flagged in apex_corrugators_quote.pdf
+
+=== SILENT ERRORS (Phase 2 raw extraction): 0 (target: 0) ===

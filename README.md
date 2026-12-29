@@ -7,11 +7,11 @@ End-to-end AI-powered procurement prototype for Indian FMCG corrugated packaging
 ## Current State
 - **Phase 0 (complete):** Rules reconciled, `DESIGN.md` & `.env` reviewed, PostgreSQL + OpenAI architecture approved.
 - **Phase 1 (complete):** 30-line RFx, FY25–26 benchmark file, 10-question questionnaire, 5 vendor quotation packets, certificates, adversarial fixtures, ground truth, and `scripts/eval.py`.
-- **Phase 2 (code & PostgreSQL complete; awaiting valid `OPENAI_API_KEY` for live extraction):**
+- **Phase 2 (complete — 24/24 live OpenAI calls succeeded, 0 silent errors):**
   - PostgreSQL schema `aerchain` auto-created and live on Neon (`NUMERIC(20,6)`, `document_blobs BYTEA`, immutable `decisions` trigger, 6 read-only views).
-  - Multi-format renderers (`.xlsx`, `.pdf`, `.docx`, `.jpg/.jpeg/.png` EXIF-only, `.eml`, `.txt`), injection guard, deterministic verification, and OpenAI client (`backend/app/tools/openai_client.py`).
+  - Real OpenAI extraction seeded across all 5 vendor packets (`extract=gpt-5.4-mini-2026-03-17`, `vision=gpt-4.1-mini-2025-04-14`, `verify=gpt-6-luna`, `copilot/analyst=gpt-6.2-sol`).
+  - **Results:** Vendor A `30/30`, Vendor B `30/30` (USD + 4.5% conditional rebate > USD 380k), Vendor C `27/27` (`3/3` missing lines + GST 12% incl. + Line 18 GSM deviation), Vendor D `6/6` rate-card rules + `Rs. 3.50/kg` die-cut surcharge + `Rs. 0.85/pc` freight, Vendor E `3/3` email rules (`42/kg`, `38`, `same as last year`), `9/9` certificates w/ exact expiry dates, `50/50` questionnaire rows, **0 silent errors**.
   - FastAPI server: `backend/app/main.py` (`/api/health`, `/api/models`, `/api/rfx`, `/api/documents/{id}/blob`, `/api/documents/upload`).
-  - **Pending:** Current `.env` `OPENAI_API_KEY` returned `401 Incorrect API key provided`. Replace it in `.env`, then run `.venv/bin/python scripts/seed_demo.py` to execute real OpenAI extraction and populate PostgreSQL.
 
 ## Quick Verification
 ```bash

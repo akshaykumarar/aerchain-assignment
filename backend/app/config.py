@@ -49,7 +49,7 @@ class Settings(BaseSettings):
 
     # OpenAI configuration (only approved AI provider)
     openai_api_key: SecretStr = Field(..., alias="OPENAI_API_KEY")
-    openai_timeout_seconds: float = Field(90.0, alias="OPENAI_TIMEOUT_SECONDS")
+    openai_timeout_seconds: float = Field(120.0, alias="OPENAI_TIMEOUT_SECONDS")
     openai_max_retries: int = Field(2, alias="OPENAI_MAX_RETRIES")
 
     # Per-task model IDs — resolved dynamically against /v1/models if unset

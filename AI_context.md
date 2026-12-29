@@ -12,9 +12,12 @@
 ## Current Progress
 - **Phase 0:** Complete and approved.
 - **Phase 1:** Complete (7/7 tests passing).
-- **Phase 2:** Backend, PostgreSQL schema (`aerchain` live on Neon), ingest/BYTEA, 5 format renderers, injection guard, deterministic verification, OpenAI client, FastAPI app, and `seed_demo.py` implemented and unit-tested.
-  - **BLOCKER:** Live OpenAI `/v1/models` call returned `401 Incorrect API key provided` for current `.env` `OPENAI_API_KEY`. Real OpenAI extraction + `scripts/eval.py` accuracy report are pending an active API key.
-  - **Pending user asset:** Vendor D real angled phone photo (`data/generated/vendor_d/vendor_d_rate_card_photo.jpg`).
+- **Phase 2:** **Complete & Verified** (17/17 tests passing, 24/24 live OpenAI calls succeeded, **0 silent errors** in `scripts/eval_db_report.py`).
+  - Benchmarked live model roles: `extract=gpt-5.4-mini-2026-03-17`, `vision=gpt-4.1-mini-2025-04-14`, `verify=gpt-6-luna`, `copilot=gpt-6.2-sol`, `analyst=gpt-6.2-sol`.
+  - Fixed `Settings.settings_customise_sources()` so project `.env` overrides stale shell `OPENAI_API_KEY`, and sanitized `\x00` before PostgreSQL `JSONB`/`TEXT` inserts.
+  - Known minor findings (honest, non-silent): Vendor A & B triggered conservative LLM `prompt_injection` alerts (e.g. hidden draft row `"OLD DRAFT - IGNORE"`); Vendor D real angled phone photo still pending (currently extracted from clean printable PDF).
 
-## Next Steps
-- Once `OPENAI_API_KEY` is updated in `.env`: run `.venv/bin/python scripts/seed_demo.py`, run `scripts/eval.py` (target 0 silent errors), inspect accuracy/error categories, then advance to Phase 3 (Normalization & Comparison Grid UI).
+## Next Phase (Phase 3 — await user approval)
+- Pure `Decimal` normalization engine (`backend/app/services/normalization.py`) with unit tests (per-100, per-bundle stated/unstated, per-kg w/ nominal vs RSC blank weight + sensitivity band, USD × FX, GST 12% back-out, Vendor E `"same as last year"` lookup & missing line 30, rate-card rule expansion for D & E).
+- Questionnaire qualification linkage (`claimed_only` → cross-link extracted `ISO_9001` / `ECT_TEST` / `FSC` certificate docs + expiry check!).
+- `DESIGN.md`-aligned React + Vite + TypeScript Comparison Grid UI + canonical status pills (color + icon + text label) + 2-click Evidence Drawer.
