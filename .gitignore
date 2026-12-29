@@ -1,1 +1,7 @@
 .env
+graphify-out
+.venv
+/artifacts
+.node_modules
+.pytest_cache
+docs/DEMO_SCRIPT.md

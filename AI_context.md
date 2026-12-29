@@ -17,4 +17,5 @@
 - Running locally via `./start.sh` (loopback `127.0.0.1`, FastAPI `:8000` and Vite `:5173`; supports `--backend-only`, `--frontend-only`, and port overrides) and on servers via `./start-tmux.sh` (detached `tmux` session with backend bound to `0.0.0.0`).
 - `requirements.txt` pins direct Python backend/document/test dependencies from `.venv`.
 - `README.md` is product-focused only (no assignment/grading/eval references).
+- `graphify` (`graphify-out/graph.json`) is scoped to **Python (`.py`) files only** (`46` files, `586` nodes, `1,465` edges). Use direct search/read for TS/TSX, SQL, and docs.
 - Honest pending asset: physical angled phone photo for Vendor D (`data/generated/vendor_d/vendor_d_rate_card_photo.jpg`).

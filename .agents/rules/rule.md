@@ -39,3 +39,7 @@ trigger: always_on
 - Maintain `README.md`, `architecture.md`, `AI_context.md`, `docs/NOTE.md`, and `docs/DEMO_SCRIPT.md` as implementation evolves. Do not replace or duplicate `DESIGN.md`.
 - Before declaring a phase done, follow `.agents/skills/slice-verification/SKILL.md`: run tests, verify clean DB migration/seed, run `scripts/eval.py` (target zero silent errors), check UI in browser with screenshots, and grep app code for forbidden vendor/line/question strings.
 - Report failures, limitations, and unresolved issues honestly; never weaken tests or hardcode to pass.
+
+## Graphify Scope (Python Only)
+- Use `graphify` (`graphify-out/graph.json`) for **Python (`.py`) code only** (e.g., call-graph, `path`, and `explain` lookups across `backend/`, `scripts/`, and `tests/`).
+- Do **not** run `graphify` extraction across TypeScript/JS (`frontend/`) or SQL (`schema.sql`): JS workspace resolution walks above the repo root (`PermissionError` in sandbox) and `tree_sitter_sql` is not installed. Use direct search and file reads for frontend, SQL, and docs.
