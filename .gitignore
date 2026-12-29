@@ -1,7 +1,10 @@
 .env
 graphify-out
 .venv
-/artifacts
+artifacts
 .node_modules
 .pytest_cache
 docs/DEMO_SCRIPT.md
+__pycache__/
+*.py[cod]
+node_modules/
