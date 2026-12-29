@@ -82,6 +82,9 @@ Append-only log of material choices, why they were made, and what was rejected.
 - **Choice:** Expose both `DELETE /api/rfx/{rfx_id}` (JSON body) and `POST /api/rfx/{rfx_id}/delete` proxy-safe alias sharing the same handler, and run `tests/test_rfx_lifecycle.py` against an isolated ephemeral PostgreSQL schema.
   - **Why:** Guarantees compatibility with HTTP clients/proxies that drop DELETE bodies, and verifies fresh `1343` numbering, concurrency, and soft-delete/restore without polluting live `aerchain` data or burning `rfx_number_seq`.
   - **Rejected:** Testing deletion/creation directly against the live `aerchain` demo dataset.
+- **Choice:** Replace direct `crypto.randomUUID()` calls in `RfxDashboard.tsx` with a `generateIdempotencyKey()` helper that falls back to `crypto.getRandomValues()` RFC 4122 v4 formatting (and a timestamp fallback).
+  - **Why:** `crypto.randomUUID()` is unavailable on non-secure HTTP remote origins (e.g. `http://129.225.118.89:5173/`), which threw `TypeError` on mount and rendered a blank page.
+  - **Rejected:** Requiring HTTPS before the prototype works on a plain HTTP demo server.
 - **Choice:** Add automatic fallback in `start.sh` from broken Homebrew `node@24` dylib to `/opt/homebrew/bin/node` (v26.15.1), and pass `RFx #{rfx_number}` (while forbidding raw UUIDs in prose) in clarification emails, NL Analyst system prompt, and Award Memo payloads.
   - **Why:** Ensures `./start.sh` and `./start-tmux.sh` launch reliably on this workstation and guarantees consistent `RFx #1343` references across every user-facing output.
   - **Rejected:** Leaving `start.sh` failing on missing `libsimdjson.40.dylib` or leaking UUIDs into generated emails/analyst answers.

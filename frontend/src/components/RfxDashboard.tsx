@@ -22,6 +22,21 @@ function formatDate(iso?: string | null): string {
   return d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
 
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return `idem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export function RfxDashboard({
   mode,
   activeItems,
@@ -49,7 +64,7 @@ export function RfxDashboard({
   const [newTitle, setNewTitle] = useState("");
   const [newCompany, setNewCompany] = useState("");
   const [newCategory, setNewCategory] = useState("Corrugated Packaging");
-  const [createKey, setCreateKey] = useState(() => crypto.randomUUID());
+  const [createKey, setCreateKey] = useState(() => generateIdempotencyKey());
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -106,7 +121,7 @@ export function RfxDashboard({
       setCreateOpen(false);
       setNewTitle("");
       setNewCompany("");
-      setCreateKey(crypto.randomUUID());
+      setCreateKey(generateIdempotencyKey());
       await onChanged(`${created.display_ref} created.`);
     } catch (e) {
       setCreateError(e instanceof Error ? e.message : "Creation failed");
@@ -156,7 +171,7 @@ export function RfxDashboard({
             className="btn-primary"
             onClick={() => {
               setCreateError(null);
-              setCreateKey(crypto.randomUUID());
+              setCreateKey(generateIdempotencyKey());
               setCreateOpen(true);
             }}
           >
