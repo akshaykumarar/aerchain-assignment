@@ -13,19 +13,22 @@ End-to-end AI-powered procurement prototype for Indian FMCG corrugated packaging
   - **Results:** Vendor A `30/30`, Vendor B `30/30` (USD + 4.5% conditional rebate > USD 380k), Vendor C `27/27` (`3/3` missing lines + GST 12% incl. + Line 18 GSM deviation), Vendor D `6/6` rate-card rules + `Rs. 3.50/kg` die-cut surcharge + `Rs. 0.85/pc` freight, Vendor E `3/3` email rules (`42/kg`, `38`, `same as last year`), `9/9` certificates w/ exact expiry dates, `50/50` questionnaire rows, **0 silent errors**.
   - FastAPI server: `backend/app/main.py` (`/api/health`, `/api/models`, `/api/rfx`, `/api/documents/{id}/blob`, `/api/documents/upload`).
 
+- **Phase 3 (complete — 144/144 normalized INR/pc exact, 5/5 qualification, 0 silent errors):**
+  - Pure `Decimal` normalization engine (`backend/app/services/normalization.py`) + unit tests covering per-100/1000, stated/unstated bundles, per-kg (nominal vs RSC blank weight ±7% sensitivity), USD × FX, GST 12% back-out, die-cut surcharge, and last-year lookup.
+  - Rule-based qualification linker (`backend/app/services/qualification.py`) validating mandatory Q1–Q4 + unexpired proof documents (`ISO_9001`, `ECT_TEST`, optional `FSC`).
+  - `DESIGN.md`-aligned React + Vite + TypeScript UI (`frontend/`): 30×5 sticky Comparison Grid, canonical status pills (color + icon + text), vendor qualification strip, 10-Q matrix, unmatched rows panel, and 2-click **Evidence Drawer** with inline PDF preview and `Decimal` conversion steps.
+
 ## Quick Verification
 ```bash
-# Run Phase 1 + Phase 2 tests
+# Run Phase 1–3 tests
 .venv/bin/pytest tests/ -v
 
-# Seed RFx + vendor binaries (no OpenAI calls)
-.venv/bin/python scripts/seed_demo.py --ingest-only
+# Run Phase 3 normalized evaluation vs ground truth
+.venv/bin/python scripts/eval_normalized.py
 
-# Run full real OpenAI extraction seed (requires valid OPENAI_API_KEY)
-.venv/bin/python scripts/seed_demo.py
-
-# Start FastAPI server
-.venv/bin/uvicorn backend.app.main:app --reload
+# Start backend + frontend dev servers
+.venv/bin/uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+npm --prefix frontend run dev
 ```
 
 ## Real Phone Photo for Vendor D

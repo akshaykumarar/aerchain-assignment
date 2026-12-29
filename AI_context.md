@@ -12,12 +12,12 @@
 ## Current Progress
 - **Phase 0:** Complete and approved.
 - **Phase 1:** Complete (7/7 tests passing).
-- **Phase 2:** **Complete & Verified** (17/17 tests passing, 24/24 live OpenAI calls succeeded, **0 silent errors** in `scripts/eval_db_report.py`).
-  - Benchmarked live model roles: `extract=gpt-5.4-mini-2026-03-17`, `vision=gpt-4.1-mini-2025-04-14`, `verify=gpt-6-luna`, `copilot=gpt-6.2-sol`, `analyst=gpt-6.2-sol`.
-  - Fixed `Settings.settings_customise_sources()` so project `.env` overrides stale shell `OPENAI_API_KEY`, and sanitized `\x00` before PostgreSQL `JSONB`/`TEXT` inserts.
-  - Known minor findings (honest, non-silent): Vendor A & B triggered conservative LLM `prompt_injection` alerts (e.g. hidden draft row `"OLD DRAFT - IGNORE"`); Vendor D real angled phone photo still pending (currently extracted from clean printable PDF).
+- **Phase 2:** Complete & Verified (24/24 live OpenAI calls succeeded, 0 silent errors).
+- **Phase 3:** **Complete & Verified** (24/24 tests passing, **`144/144` (100.0%)** normalized INR/pc match within ±₹0.05, `4/4` missing null, `2/2` ambiguous flagged, `5/5` qualification outcomes exact, **0 silent errors**, `frontend` TypeScript + Vite build clean).
+  - Backend running on `http://127.0.0.1:8000`; Frontend running on `http://127.0.0.1:5173`.
+  - Vendor D real angled phone photo remains noted as a pending demo asset (currently extracted from clean printable PDF).
 
-## Next Phase (Phase 3 — await user approval)
-- Pure `Decimal` normalization engine (`backend/app/services/normalization.py`) with unit tests (per-100, per-bundle stated/unstated, per-kg w/ nominal vs RSC blank weight + sensitivity band, USD × FX, GST 12% back-out, Vendor E `"same as last year"` lookup & missing line 30, rate-card rule expansion for D & E).
-- Questionnaire qualification linkage (`claimed_only` → cross-link extracted `ISO_9001` / `ECT_TEST` / `FSC` certificate docs + expiry check!).
-- `DESIGN.md`-aligned React + Vite + TypeScript Comparison Grid UI + canonical status pills (color + icon + text label) + 2-click Evidence Drawer.
+## Next Phase (Phase 4 — await user approval)
+- INR-impact-ranked Issue Queue (missing lines, unstated bundles, spec deviation, freight unknown, USD FX, conditional discount, expired/missing certs, hidden row, prompt-injection alerts).
+- 4 buyer resolution actions (`Confirm`, `Correct`, `Set Assumption`, `Draft Clarification Email`) creating immutable `decisions` rows + `buyer_overrides` + automatic deterministic recalculation.
+- Exact deterministic award scenario solver (subset enumeration over 5 vendors evaluating conditional 4.5% discount > USD 380k, qualified-only, max-N vendors, exclusions) + **Award Memo** with **PROVISIONAL** gate and comparable-only YoY savings (`26/30` lines).

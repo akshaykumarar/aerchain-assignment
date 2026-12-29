@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.app.api.comparison import router as comparison_router
 from backend.app.config import get_settings
 from backend.app.db.connection import get_conn
 from backend.app.db.migrate import apply_schema
@@ -36,6 +37,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+app.include_router(comparison_router)
 
 
 @app.get("/api/health")

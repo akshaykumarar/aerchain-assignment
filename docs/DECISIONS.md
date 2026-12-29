@@ -50,3 +50,12 @@ Append-only log of material choices, why they were made, and what was rejected.
   - **Fix applied:** `OPENAI_TIMEOUT_SECONDS=120`, `reasoning_effort="low"` automatically passed for `gpt-6*` models, task-tiered selection (`extract=gpt-5.4-mini`, `vision=gpt-4.1*`, `verify=gpt-6-luna`, `copilot/analyst=gpt-6.2-sol`).
 - **PostgreSQL JSONB NUL Fix:** Stripped `\x00` bytes before inserting LLM text/JSONB into PostgreSQL after Vendor D questionnaire hit `UntranslatableCharacter`.
 - **Phase 2 Real Eval Outcome:** `24/24` OpenAI calls succeeded, `0` failed, `0` silent errors (`A: 30/30`, `B: 30/30`, `C: 27/27`, `D: 6/6` rate-card rules, `E: 3/3` email rules, `9/9` certificates, `50/50` questionnaire rows).
+
+## 2026-12-29 — Phase 3: Pure Decimal Normalization, Qualification Linker & Comparison UI
+- **Choice:** Header tax basis governs unless a row's verbatim evidence snippet explicitly states `incl`/`ex`/`extra`; `spec_deviation_note` only flags `ambiguous_spec` when deviation markers exist or its GSM pattern differs from the RFx line's GSM.
+  - **Why:** First eval caught Vendor A Sheet 1 returning `tax_basis_raw='inclusive'` despite `"GST 12% Extra"` header terms and echoing matching specs into `spec_deviation_note`. Generic rule eliminated false flags without any vendor special-casing.
+- **Choice:** Parse surcharge keywords across `raw_value + condition_text` in `_parse_vendor_header_profile()`.
+  - **Why:** First eval caught Vendor D die-cut surcharge `+₹3.50/kg` missing on L7 & L24 because `"Die-Cut / Partitions"` was placed inside `condition_text`.
+- **Choice:** Terse email sibling-clause inference (e.g., `"38"` next to `"₹42/kg"`) explicitly marks the cell **`assumed`** (`currency_inferred_assumed`, `unit_inferred_assumed`) with an explanation step — never silently `stated`.
+- **Choice:** React + Vite + TypeScript frontend following `DESIGN.md` (`#010120` / `#ffffff` alternation, subtle hero gradient ribbon, `#ebebeb` mono-caps headers, `#c8f6f9` mint KPI tile, `#000000` rectangular CTA, `4px` canonical radius, color + icon + text status pills). Inline PDF page preview rendered on demand from PostgreSQL `BYTEA`.
+- **Phase 3 Eval Result:** `144/144` priced cells within ±₹0.05 (**100.0%**), `4/4` missing lines null, `2/2` ambiguous lines flagged, `5/5` qualification outcomes exact, **`0` silent errors**.

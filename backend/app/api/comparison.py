@@ -1,0 +1,422 @@
+"""Comparison grid, evidence drawer, documents, and recalculation API endpoints."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+import pymupdf
+from fastapi import APIRouter, HTTPException, Response
+
+from backend.app.db.connection import get_conn
+from backend.app.models.enums import STATUS_DISPLAY_LABELS, ValueStatus
+from backend.app.services.ingest_service import get_document_blob
+from backend.app.services.recalc_service import _parse_vendor_header_profile, run_recalculation
+
+router = APIRouter(prefix="/api/rfx/{rfx_id}", tags=["comparison"])
+
+
+def _s(val: Any) -> Any:
+    """Serialize Decimal/UUID cleanly to strings for exact JSON fidelity."""
+    if isinstance(val, Decimal):
+        return str(val.normalize()) if val != 0 else "0"
+    if isinstance(val, UUID):
+        return str(val)
+    return val
+
+
+@router.get("/comparison")
+def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
+    """Return full 30-line × 5-vendor comparison matrix with qualification & attachments."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM rfx WHERE id = %s", (rfx_id,))
+            rfx = cur.fetchone()
+            if not rfx:
+                raise HTTPException(status_code=404, detail="RFx not found")
+
+            cur.execute(
+                """
+                SELECT id, line_number, item_code, description, ply, length_mm, width_mm, height_mm,
+                       flute_type, gsm_label, print_spec, is_printed, is_die_cut, nominal_weight_kg, annual_qty, uom, notes
+                FROM rfx_line_items
+                WHERE rfx_id = %s AND active = TRUE
+                ORDER BY line_number
+                """,
+                (rfx_id,),
+            )
+            lines = list(cur.fetchall())
+
+            cur.execute(
+                "SELECT rfx_line_item_id, price_inr_per_piece FROM historical_prices WHERE rfx_id = %s AND vendor_id IS NULL",
+                (rfx_id,),
+            )
+            ly_bench = {r["rfx_line_item_id"]: Decimal(str(r["price_inr_per_piece"])) for r in cur.fetchall()}
+
+            cur.execute(
+                """
+                SELECT v.id, v.vendor_code, v.name, v.city, v.state, v.email,
+                       rv.response_status, rv.qualification_status, rv.qualification_reasons_jsonb
+                FROM rfx_vendors rv
+                JOIN vendors v ON v.id = rv.vendor_id
+                WHERE rv.rfx_id = %s
+                ORDER BY v.vendor_code
+                """,
+                (rfx_id,),
+            )
+            vendors = list(cur.fetchall())
+
+            cur.execute(
+                """
+                SELECT nv.*, ev.raw_price_str, ev.raw_currency, ev.raw_unit_basis, ev.pack_size,
+                       ev.spec_deviation_note, ev.match_status, dv.original_filename, dv.file_format,
+                       dv.version_num
+                FROM normalized_values nv
+                LEFT JOIN extracted_values ev ON ev.id = nv.source_extracted_value_id
+                LEFT JOIN document_versions dv ON dv.id = nv.source_doc_version_id
+                WHERE nv.rfx_id = %s AND nv.is_current = TRUE
+                """,
+                (rfx_id,),
+            )
+            norm_rows = list(cur.fetchall())
+
+            # Header terms per vendor
+            cur.execute(
+                """
+                SELECT vendor_id, term_type, raw_value, structured_jsonb
+                FROM extracted_header_terms
+                WHERE rfx_id = %s AND is_active = TRUE
+                ORDER BY term_type
+                """,
+                (rfx_id,),
+            )
+            ht_by_vendor: dict[UUID, list[dict[str, Any]]] = {}
+            for ht in cur.fetchall():
+                ht_by_vendor.setdefault(ht["vendor_id"], []).append(dict(ht))
+
+            # Certificates & attachments per vendor
+            cur.execute(
+                """
+                SELECT d.id AS document_id, d.vendor_id, d.logical_name, d.doc_kind, d.cert_type,
+                       dv.id AS version_id, dv.original_filename, dv.file_format, dv.version_num,
+                       dv.cert_valid_from, dv.cert_valid_until, dv.cert_issuer, dv.cert_number
+                FROM documents d
+                JOIN document_versions dv ON dv.document_id = d.id AND dv.version_num = d.current_version_num
+                WHERE d.rfx_id = %s AND d.vendor_id IS NOT NULL
+                ORDER BY d.doc_kind, dv.original_filename
+                """,
+                (rfx_id,),
+            )
+            docs_by_vendor: dict[UUID, list[dict[str, Any]]] = {}
+            for doc in cur.fetchall():
+                docs_by_vendor.setdefault(doc["vendor_id"], []).append({
+                    **{k: _s(v) for k, v in doc.items()},
+                    "download_url": f"/api/documents/{doc['version_id']}/blob",
+                })
+
+            # Questionnaire responses summary per vendor
+            cur.execute(
+                """
+                SELECT qr.vendor_id, qq.q_num, qq.category, qq.question_text, qq.is_mandatory,
+                       qq.requires_attachment, qq.required_cert_type,
+                       qr.raw_answer, qr.normalized_answer, qr.proof_status, qr.status
+                FROM questionnaire_responses qr
+                JOIN questionnaire_questions qq ON qq.id = qr.question_id
+                WHERE qr.rfx_id = %s AND qr.is_active = TRUE
+                ORDER BY qq.q_num
+                """,
+                (rfx_id,),
+            )
+            q_by_vendor: dict[UUID, list[dict[str, Any]]] = {}
+            for qr in cur.fetchall():
+                q_by_vendor.setdefault(qr["vendor_id"], []).append({k: _s(v) for k, v in qr.items()})
+
+            # Unmatched rows
+            cur.execute(
+                """
+                SELECT ev.id, v.vendor_code, v.name AS vendor_name, ev.raw_item_text,
+                       ev.raw_price_str, ev.raw_currency, ev.raw_unit_basis, ev.match_reason,
+                       ev.status, dv.original_filename
+                FROM extracted_values ev
+                JOIN vendors v ON v.id = ev.vendor_id
+                JOIN document_versions dv ON dv.id = ev.document_version_id
+                WHERE ev.rfx_id = %s AND ev.is_active = TRUE AND ev.match_status = 'unmatched'
+                """,
+                (rfx_id,),
+            )
+            unmatched_rows = [{k: _s(v) for k, v in r.items()} for r in cur.fetchall()]
+
+            cur.execute("SELECT COUNT(*) AS cnt FROM issues WHERE rfx_id = %s AND status = 'open'", (rfx_id,))
+            open_issues_count = int(cur.fetchone()["cnt"])
+
+    cell_map: dict[tuple[UUID, UUID], dict[str, Any]] = {}
+    vendor_totals: dict[UUID, dict[str, Any]] = {
+        v["id"]: {"base_total": Decimal("0"), "priced_lines": 0, "missing_lines": 0, "ambiguous_lines": 0, "assumed_lines": 0}
+        for v in vendors
+    }
+    for nr in norm_rows:
+        lid = nr["rfx_line_item_id"]
+        vid = nr["vendor_id"]
+        st = ValueStatus(nr["status"])
+        cell_map[(lid, vid)] = {
+            "normalized_value_id": str(nr["id"]),
+            "base_unit_inr": _s(nr["base_unit_inr"]),
+            "freight_per_piece_inr": _s(nr["freight_per_piece_inr"]),
+            "landed_ex_tax_inr": _s(nr["landed_ex_tax_inr"]),
+            "sensitivity_low_inr": _s(nr["sensitivity_low_inr"]),
+            "sensitivity_high_inr": _s(nr["sensitivity_high_inr"]),
+            "annual_line_spend_inr": _s(nr["annual_line_spend_inr"]),
+            "freight_basis": nr["freight_basis"],
+            "tax_basis": nr["tax_basis"],
+            "weight_used_kg": _s(nr["weight_used_kg"]),
+            "weight_source": nr["weight_source"],
+            "conversion_formula": nr["conversion_formula"],
+            "flags": nr["flags_jsonb"] or [],
+            "status": nr["status"],
+            "status_label": STATUS_DISPLAY_LABELS[st],
+            "raw_price_str": nr["raw_price_str"],
+            "raw_currency": nr["raw_currency"],
+            "raw_unit_basis": nr["raw_unit_basis"],
+            "pack_size": _s(nr["pack_size"]),
+            "spec_deviation_note": nr["spec_deviation_note"],
+            "original_filename": nr["original_filename"],
+            "file_format": nr["file_format"],
+            "version_num": nr["version_num"],
+            "source_doc_version_id": _s(nr["source_doc_version_id"]),
+        }
+        vt = vendor_totals[vid]
+        if nr["base_unit_inr"] is not None:
+            vt["priced_lines"] += 1
+            vt["base_total"] += Decimal(str(nr["annual_line_spend_inr"] or "0"))
+        if nr["status"] == "missing":
+            vt["missing_lines"] += 1
+        elif nr["status"] == "ambiguous":
+            vt["ambiguous_lines"] += 1
+        elif nr["status"] == "assumed":
+            vt["assumed_lines"] += 1
+
+    default_gst = Decimal(str(rfx["gst_default_rate_pct"]))
+    vendor_payload = []
+    for v in vendors:
+        vid = v["id"]
+        hts = ht_by_vendor.get(vid, [])
+        profile = _parse_vendor_header_profile(hts, default_gst)
+        vt = vendor_totals[vid]
+        vendor_payload.append({
+            "id": str(vid),
+            "vendor_code": v["vendor_code"],
+            "name": v["name"],
+            "city": v["city"],
+            "state": v["state"],
+            "email": v["email"],
+            "qualification_status": v["qualification_status"],
+            "qualification_reasons": v["qualification_reasons_jsonb"] or {},
+            "priced_lines": vt["priced_lines"],
+            "missing_lines": vt["missing_lines"],
+            "ambiguous_lines": vt["ambiguous_lines"],
+            "assumed_lines": vt["assumed_lines"],
+            "total_base_spend_inr": str(vt["base_total"].quantize(Decimal("0.01"))),
+            "freight_basis": profile["freight_basis"],
+            "freight_per_piece_inr": _s(profile["freight_per_piece_inr"]),
+            "tax_basis": profile["tax_basis"],
+            "tax_rate_pct": _s(profile["tax_rate_pct"]),
+            "conditional_discount": profile["conditional_discount"],
+            "header_terms": [{"term_type": h["term_type"], "raw_value": h["raw_value"]} for h in hts],
+            "documents": docs_by_vendor.get(vid, []),
+            "questionnaire": q_by_vendor.get(vid, []),
+        })
+
+    rows_payload = []
+    for l in lines:
+        lid = l["id"]
+        ly = ly_bench.get(lid)
+        # Find lowest qualified base INR/pc for row highlight
+        q_prices: list[Decimal] = []
+        all_prices: list[Decimal] = []
+        cells: dict[str, Any] = {}
+        for v in vendors:
+            cell = cell_map.get((lid, v["id"]))
+            cells[v["vendor_code"]] = cell
+            if cell and cell["base_unit_inr"] is not None:
+                p = Decimal(cell["base_unit_inr"])
+                all_prices.append(p)
+                if v["qualification_status"] == "qualified":
+                    q_prices.append(p)
+        rows_payload.append({
+            "id": str(lid),
+            "line_number": l["line_number"],
+            "item_code": l["item_code"],
+            "description": l["description"],
+            "ply": l["ply"],
+            "size_label": f"{int(l['length_mm'])}×{int(l['width_mm'])}×{int(l['height_mm'])} mm",
+            "flute_type": l["flute_type"],
+            "gsm_label": l["gsm_label"],
+            "print_spec": l["print_spec"],
+            "is_die_cut": l["is_die_cut"],
+            "nominal_weight_kg": _s(l["nominal_weight_kg"]),
+            "annual_qty": str(int(Decimal(str(l["annual_qty"])))),
+            "last_year_benchmark_inr": _s(ly.quantize(Decimal("0.01"))) if ly is not None else None,
+            "lowest_all_inr": _s(min(all_prices)) if all_prices else None,
+            "lowest_qualified_inr": _s(min(q_prices)) if q_prices else None,
+            "cells": cells,
+        })
+
+    return {
+        "rfx": {
+            "id": str(rfx["id"]),
+            "rfx_code": rfx["rfx_code"],
+            "title": rfx["title"],
+            "buyer_company": rfx["buyer_company"],
+            "delivery_location": rfx["delivery_location"],
+            "payment_terms": rfx["payment_terms"],
+            "tax_treatment": rfx["tax_treatment"],
+            "fx_rate_usd_inr": _s(rfx["fx_rate_usd_inr"]),
+            "fx_rate_source": rfx["fx_rate_source"],
+            "fx_rate_date": rfx["fx_rate_date"],
+            "rsc_joint_allowance_mm": _s(rfx["rsc_joint_allowance_mm"]),
+            "rsc_trim_mm": _s(rfx["rsc_trim_mm"]),
+            "rsc_flute_takeup": rfx["rsc_flute_takeup_jsonb"],
+            "status": rfx["status"],
+        },
+        "open_issues_count": open_issues_count,
+        "vendors": vendor_payload,
+        "lines": rows_payload,
+        "unmatched_rows": unmatched_rows,
+    }
+
+
+@router.get("/evidence/cell")
+def get_cell_evidence(rfx_id: UUID, line_id: UUID, vendor_id: UUID) -> dict[str, Any]:
+    """Return full 2-click provenance & calculation breakdown for one grid cell."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT nv.*, l.line_number, l.item_code, l.description AS line_description,
+                       l.ply, l.gsm_label, l.print_spec, l.annual_qty, l.nominal_weight_kg,
+                       v.vendor_code, v.name AS vendor_name
+                FROM normalized_values nv
+                JOIN rfx_line_items l ON l.id = nv.rfx_line_item_id
+                JOIN vendors v ON v.id = nv.vendor_id
+                WHERE nv.rfx_id = %s AND nv.rfx_line_item_id = %s AND nv.vendor_id = %s AND nv.is_current = TRUE
+                LIMIT 1
+                """,
+                (rfx_id, line_id, vendor_id),
+            )
+            nv = cur.fetchone()
+            if not nv:
+                raise HTTPException(status_code=404, detail="Normalized cell not found")
+
+            cur.execute(
+                "SELECT step_order, step_name, formula, inputs_jsonb, output_value, output_unit, note FROM conversion_records WHERE normalized_value_id = %s ORDER BY step_order",
+                (nv["id"],),
+            )
+            steps = [{k: _s(v) for k, v in r.items()} for r in cur.fetchall()]
+
+            extracted = None
+            evidence = None
+            doc_info = None
+            versions = []
+
+            if nv["source_extracted_value_id"]:
+                cur.execute("SELECT * FROM extracted_values WHERE id = %s", (nv["source_extracted_value_id"],))
+                er = cur.fetchone()
+                if er:
+                    extracted = {k: _s(v) for k, v in er.items()}
+                    if er["evidence_id"]:
+                        cur.execute("SELECT * FROM evidence WHERE id = %s", (er["evidence_id"],))
+                        ev = cur.fetchone()
+                        if ev:
+                            evidence = {k: _s(v) for k, v in ev.items() if k != "crop_blob"}
+                    cur.execute(
+                        """
+                        SELECT dv.id, dv.document_id, dv.version_num, dv.original_filename, dv.file_format,
+                               dv.mime_type, dv.sha256, dv.byte_size, dv.uploaded_at, d.logical_name
+                        FROM document_versions dv
+                        JOIN documents d ON d.id = dv.document_id
+                        WHERE dv.id = %s
+                        """,
+                        (er["document_version_id"],),
+                    )
+                    dv = cur.fetchone()
+                    if dv:
+                        doc_info = {
+                            **{k: _s(v) for k, v in dv.items()},
+                            "uploaded_at": dv["uploaded_at"].isoformat(),
+                            "download_url": f"/api/documents/{dv['id']}/blob",
+                            "page_preview_url": f"/api/rfx/{rfx_id}/documents/{dv['id']}/page/1" if dv["file_format"] == "pdf" else (
+                                f"/api/documents/{dv['id']}/blob" if dv["file_format"] in ("jpg", "jpeg", "png") else None
+                            ),
+                        }
+                        cur.execute(
+                            "SELECT id, version_num, original_filename, sha256, uploaded_at, is_duplicate_of_version_id FROM document_versions WHERE document_id = %s ORDER BY version_num DESC",
+                            (dv["document_id"],),
+                        )
+                        versions = [
+                            {**{k: _s(v) for k, v in vr.items()}, "uploaded_at": vr["uploaded_at"].isoformat()}
+                            for vr in cur.fetchall()
+                        ]
+
+            st = ValueStatus(nv["status"])
+            return {
+                "line": {
+                    "id": str(nv["rfx_line_item_id"]),
+                    "line_number": nv["line_number"],
+                    "item_code": nv["item_code"],
+                    "description": nv["line_description"],
+                    "ply": nv["ply"],
+                    "gsm_label": nv["gsm_label"],
+                    "print_spec": nv["print_spec"],
+                    "annual_qty": _s(nv["annual_qty"]),
+                    "nominal_weight_kg": _s(nv["nominal_weight_kg"]),
+                },
+                "vendor": {"id": str(nv["vendor_id"]), "vendor_code": nv["vendor_code"], "name": nv["vendor_name"]},
+                "normalized": {
+                    "id": str(nv["id"]),
+                    "base_unit_inr": _s(nv["base_unit_inr"]),
+                    "freight_per_piece_inr": _s(nv["freight_per_piece_inr"]),
+                    "landed_ex_tax_inr": _s(nv["landed_ex_tax_inr"]),
+                    "sensitivity_low_inr": _s(nv["sensitivity_low_inr"]),
+                    "sensitivity_high_inr": _s(nv["sensitivity_high_inr"]),
+                    "annual_line_spend_inr": _s(nv["annual_line_spend_inr"]),
+                    "freight_basis": nv["freight_basis"],
+                    "tax_basis": nv["tax_basis"],
+                    "weight_used_kg": _s(nv["weight_used_kg"]),
+                    "weight_source": nv["weight_source"],
+                    "conversion_formula": nv["conversion_formula"],
+                    "flags": nv["flags_jsonb"] or [],
+                    "status": nv["status"],
+                    "status_label": STATUS_DISPLAY_LABELS[st],
+                },
+                "conversion_steps": steps,
+                "extracted": extracted,
+                "evidence": evidence,
+                "document": doc_info,
+                "versions": versions,
+            }
+
+
+@router.get("/documents/{document_version_id}/page/{page_num}")
+def preview_pdf_page(rfx_id: UUID, document_version_id: UUID, page_num: int = 1) -> Response:
+    """Render one page of a stored PostgreSQL PDF blob to PNG for inline Evidence Drawer preview."""
+    _ = rfx_id
+    try:
+        content, _mime, fname = get_document_blob(document_version_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if not fname.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Page preview is supported for PDF documents only.")
+    pdf = pymupdf.open(stream=content, filetype="pdf")
+    idx = max(0, min(len(pdf) - 1, page_num - 1))
+    pix = pdf[idx].get_pixmap(dpi=140, alpha=False)
+    return Response(content=pix.tobytes("png"), media_type="image/png")
+
+
+@router.post("/recalc")
+def trigger_recalc(rfx_id: UUID) -> dict[str, Any]:
+    """Trigger deterministic recalculation for the given RFx."""
+    try:
+        return run_recalculation(rfx_id, trigger_reason="api_manual_recalc")
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

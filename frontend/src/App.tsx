@@ -1,0 +1,501 @@
+import { useEffect, useMemo, useState } from "react";
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
+import { fetchCellEvidence, fetchComparison, fetchRfxList, triggerRecalc } from "./api/client";
+import { EvidenceDrawer } from "./components/EvidenceDrawer";
+import { StatusBadge } from "./components/StatusBadge";
+import type { CellEvidenceResponse, ComparisonData, ComparisonVendor } from "./types/comparison";
+
+type PriceViewMode = "base" | "landed" | "quoted";
+
+function formatInrCompact(val: string | null): string {
+  if (!val) return "—";
+  const n = Number(val);
+  if (Number.isNaN(n)) return val;
+  if (n >= 10000000) return `₹${(n / 10000000).toFixed(2)} Cr`;
+  if (n >= 100000) return `₹${(n / 100000).toFixed(2)} L`;
+  return `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function formatPc(val: string | null): string {
+  if (!val) return "—";
+  const n = Number(val);
+  if (Number.isNaN(n)) return val;
+  return `₹${n.toFixed(2)}`;
+}
+
+export function App() {
+  const [data, setData] = useState<ComparisonData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<PriceViewMode>("base");
+  const [qualifiedOnly, setQualifiedOnly] = useState(false);
+  const [showYoy, setShowYoy] = useState(true);
+  const [expandQual, setExpandQual] = useState(false);
+  const [recalcing, setRecalcing] = useState(false);
+  const [selectedVendorDocs, setSelectedVendorDocs] = useState<ComparisonVendor | null>(null);
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerLoading, setDrawerLoading] = useState(false);
+  const [drawerData, setDrawerData] = useState<CellEvidenceResponse | null>(null);
+  const [drawerError, setDrawerError] = useState<string | null>(null);
+
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await fetchRfxList();
+      if (list.length === 0) {
+        setError("No RFx found in PostgreSQL. Run scripts/seed_demo.py first.");
+        return;
+      }
+      const comp = await fetchComparison(list[0].id);
+      setData(comp);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load data");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadData();
+  }, []);
+
+  const visibleVendors = useMemo(() => {
+    if (!data) return [];
+    return qualifiedOnly ? data.vendors.filter((v) => v.qualification_status === "qualified") : data.vendors;
+  }, [data, qualifiedOnly]);
+
+  const kpis = useMemo(() => {
+    if (!data) return null;
+    const qualifiedCount = data.vendors.filter((v) => v.qualification_status === "qualified").length;
+    const totalCells = data.lines.length * data.vendors.length;
+    let ambig = 0;
+    let missing = 0;
+    let assumed = 0;
+    let derived = 0;
+    let cheapestQualTotal = 0;
+    let qualCovered = 0;
+    for (const line of data.lines) {
+      const qty = Number(line.annual_qty);
+      if (line.lowest_qualified_inr) {
+        cheapestQualTotal += Number(line.lowest_qualified_inr) * qty;
+        qualCovered += 1;
+      }
+      for (const v of data.vendors) {
+        const c = line.cells[v.vendor_code];
+        if (!c) continue;
+        if (c.status === "ambiguous") ambig++;
+        else if (c.status === "missing") missing++;
+        else if (c.status === "assumed") assumed++;
+        else if (c.status === "derived") derived++;
+      }
+    }
+    return { qualifiedCount, totalCells, ambig, missing, assumed, derived, cheapestQualTotal, qualCovered };
+  }, [data]);
+
+  const openEvidence = async (lineId: string, vendorId: string) => {
+    if (!data) return;
+    setDrawerOpen(true);
+    setDrawerLoading(true);
+    setDrawerData(null);
+    setDrawerError(null);
+    try {
+      const res = await fetchCellEvidence(data.rfx.id, lineId, vendorId);
+      setDrawerData(res);
+    } catch (e) {
+      setDrawerError(e instanceof Error ? e.message : "Failed to load evidence");
+    } finally {
+      setDrawerLoading(false);
+    }
+  };
+
+  const handleRecalc = async () => {
+    if (!data) return;
+    setRecalcing(true);
+    try {
+      await triggerRecalc(data.rfx.id);
+      await loadData();
+    } finally {
+      setRecalcing(false);
+    }
+  };
+
+  return (
+    <div>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <div className="brand-mark">
+            <span className="eyebrow" style={{ color: "#bdbbff" }}>RFQ</span>
+            <span>Kill the Quote Spreadsheet</span>
+          </div>
+          <nav className="nav-tabs" aria-label="Workspace navigation">
+            <button className="nav-tab" disabled title="Phase 6">Co-pilot</button>
+            <button className="nav-tab" disabled title="Phase 6">Comms (Stubbed)</button>
+            <button className="nav-tab active">Comparison Grid</button>
+            <button className="nav-tab" disabled title="Phase 4">Issues ({data?.open_issues_count ?? 0})</button>
+            <button className="nav-tab" disabled title="Phase 5">Analyst</button>
+            <button className="nav-tab" disabled title="Phase 4">Award Memo</button>
+          </nav>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {data && (
+              <span className="badge-dark" title={data.rfx.fx_rate_source}>
+                1 USD = ₹{Number(data.rfx.fx_rate_usd_inr).toFixed(2)} · {data.rfx.fx_rate_date}
+              </span>
+            )}
+            <span className="badge-dark" style={{ color: "#c8f6f9" }}>Simulated Email</span>
+          </div>
+        </div>
+      </header>
+
+      {data && (
+        <section className="hero-band">
+          <div className="hero-ribbon" aria-hidden="true" />
+          <div className="hero-inner">
+            <div className="eyebrow" style={{ color: "#c8f6f9" }}>
+              {data.rfx.rfx_code} · {data.rfx.buyer_company}
+            </div>
+            <h1 className="hero-title">{data.rfx.title}</h1>
+            <p className="hero-sub">
+              Normalized to <strong>INR per piece (ex-GST)</strong> with freight basis shown. Click any cell to inspect verbatim source evidence, original document preview, and exact <code>Decimal</code> calculation steps.
+            </p>
+          </div>
+        </section>
+      )}
+
+      <main className="container">
+        {loading && <div className="section-card mono">Loading comparison matrix from PostgreSQL…</div>}
+        {error && <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>}
+
+        {data && kpis && (
+          <>
+            <div className="kpi-grid">
+              <div className="kpi-tile mint">
+                <div className="eyebrow">Best Qualified Split (Base)</div>
+                <div className="kpi-value mono">{formatInrCompact(String(kpis.cheapestQualTotal))}</div>
+                <div className="kpi-meta">{kpis.qualCovered}/30 lines · ex-freight where unquoted</div>
+              </div>
+              <div className="kpi-tile">
+                <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Qualified Vendors</div>
+                <div className="kpi-value mono">{kpis.qualifiedCount} / {data.vendors.length}</div>
+                <div className="kpi-meta">Mandatory Q1–Q4 + unexpired certs</div>
+              </div>
+              <div className="kpi-tile">
+                <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Cell Audit Breakdown</div>
+                <div className="kpi-value mono">{kpis.derived} Derived</div>
+                <div className="kpi-meta">{kpis.assumed} assumed · {kpis.ambig} ambiguous · {kpis.missing} missing</div>
+              </div>
+              <div className="kpi-tile">
+                <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Open Issues</div>
+                <div className="kpi-value mono">{data.open_issues_count}</div>
+                <div className="kpi-meta">Includes FX, tax, spec &amp; extraction flags</div>
+              </div>
+            </div>
+
+            {/* Vendor Qualification & Certificates Strip */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span className="eyebrow" style={{ color: "var(--body-muted)" }}>
+                Vendor Qualification Gate &amp; Supporting Documents
+              </span>
+              <button className="btn-outline" onClick={() => setExpandQual((p) => !p)}>
+                {expandQual ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                {expandQual ? "Hide questionnaire details" : "Show questionnaire details"}
+              </button>
+            </div>
+            <div className="vendor-strip">
+              {data.vendors.map((v) => {
+                const isQual = v.qualification_status === "qualified";
+                return (
+                  <div key={v.id} className={`vendor-card ${isQual ? "" : "disqualified"}`}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
+                      <div>
+                        <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Vendor {v.vendor_code} · {v.city}</div>
+                        <div style={{ fontWeight: 500, fontSize: 13.5, marginTop: 2 }}>{v.name}</div>
+                      </div>
+                      <span className={`qual-pill ${isQual ? "qualified" : "disqualified"}`}>
+                        {isQual ? <ShieldCheck size={10} /> : <ShieldAlert size={10} />}
+                        {isQual ? "Qualified" : "Disqualified"}
+                      </span>
+                    </div>
+                    <div className="mono" style={{ fontSize: 11, color: "var(--body-muted)" }}>
+                      {v.priced_lines}/30 priced · {formatInrCompact(v.total_base_spend_inr)} base
+                    </div>
+                    <div className="mono" style={{ fontSize: 10.5 }}>
+                      Freight: <strong>{v.freight_basis === "included" ? "Included" : v.freight_basis === "extra_flat" ? `+₹${Number(v.freight_per_piece_inr).toFixed(2)}/pc` : "Extra (unknown)"}</strong>
+                      {" · "}Tax: <strong>{v.tax_basis === "inclusive" ? "GST incl." : "Ex-GST"}</strong>
+                    </div>
+                    {v.conditional_discount && (
+                      <div style={{ fontSize: 10.5, background: "#fff6e0", color: "#854d0e", padding: "3px 6px", borderRadius: 3 }}>
+                        Cond. discount: {v.conditional_discount.pct}% if PO &gt; {v.conditional_discount.currency} {v.conditional_discount.threshold_amount}
+                      </div>
+                    )}
+                    {v.qualification_reasons.failures?.map((f, i) => (
+                      <div key={i} style={{ fontSize: 10.5, color: "#991b1b", display: "flex", gap: 4 }}>
+                        <AlertCircle size={12} style={{ flexShrink: 0, marginTop: 1 }} />
+                        <span>{f}</span>
+                      </div>
+                    ))}
+                    {v.qualification_reasons.warnings?.map((w, i) => (
+                      <div key={i} style={{ fontSize: 10.5, color: "#854d0e" }}>⚠ {w}</div>
+                    ))}
+                    {isQual && !v.qualification_reasons.warnings?.length && (
+                      <div style={{ fontSize: 10.5, color: "#065f46", display: "flex", gap: 4 }}>
+                        <CheckCircle2 size={12} /> Mandatory Q1–Q4 &amp; proofs verified
+                      </div>
+                    )}
+                    <button className="btn-outline" style={{ marginTop: "auto", justifyContent: "center" }} onClick={() => setSelectedVendorDocs(v)}>
+                      <FileText size={11} /> Docs ({v.documents.length}) &amp; Qs ({v.questionnaire.length})
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {expandQual && (
+              <div className="section-card" style={{ marginBottom: 16, overflowX: "auto" }}>
+                <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>
+                  10-Question Quality &amp; Compliance Matrix
+                </div>
+                <table className="comp-grid" style={{ fontSize: 12 }}>
+                  <thead>
+                    <tr>
+                      <th style={{ minWidth: 260 }}>Question</th>
+                      {data.vendors.map((v) => (
+                        <th key={v.id}>Vendor {v.vendor_code}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((qn) => {
+                      const qDef = data.vendors[0]?.questionnaire.find((x) => x.q_num === qn);
+                      return (
+                        <tr key={qn}>
+                          <td>
+                            <span className="mono" style={{ fontWeight: 500 }}>Q{qn}</span>{" "}
+                            {qDef?.is_mandatory && <span className="status-pill missing" style={{ marginRight: 4 }}>Mandatory</span>}
+                            {qDef?.question_text}
+                          </td>
+                          {data.vendors.map((v) => {
+                            const ans = v.questionnaire.find((x) => x.q_num === qn);
+                            return (
+                              <td key={v.id}>
+                                <div style={{ fontSize: 11.5 }}>{ans?.raw_answer || "— blank —"}</div>
+                                {ans && ans.proof_status !== "not_required" && (
+                                  <span
+                                    className="mono"
+                                    style={{
+                                      display: "inline-block",
+                                      marginTop: 4,
+                                      fontSize: 9.5,
+                                      padding: "1px 5px",
+                                      borderRadius: 3,
+                                      background: ans.proof_status === "verified" ? "#e4fbf7" : "#fee2e2",
+                                      color: ans.proof_status === "verified" ? "#065f46" : "#991b1b",
+                                    }}
+                                  >
+                                    {ans.proof_status}
+                                  </span>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Comparison Toolbar */}
+            <div className="toolbar">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                <div className="toggle-rail" role="group" aria-label="Price display mode">
+                  <button className={`toggle-pill ${viewMode === "base" ? "active" : ""}`} onClick={() => setViewMode("base")}>
+                    INR/pc ex-tax
+                  </button>
+                  <button className={`toggle-pill ${viewMode === "landed" ? "active" : ""}`} onClick={() => setViewMode("landed")}>
+                    Landed ex-tax
+                  </button>
+                  <button className={`toggle-pill ${viewMode === "quoted" ? "active" : ""}`} onClick={() => setViewMode("quoted")}>
+                    Original Quoted
+                  </button>
+                </div>
+                <button className="btn-outline" onClick={() => setQualifiedOnly((q) => !q)}>
+                  {qualifiedOnly ? "Showing Qualified Only" : "Filter: Qualified Only"}
+                </button>
+                <button className="btn-outline" onClick={() => setShowYoy((y) => !y)}>
+                  {showYoy ? "Hide Last-Year Benchmark" : "Show Last-Year Benchmark"}
+                </button>
+              </div>
+              <button className="btn-primary" onClick={handleRecalc} disabled={recalcing}>
+                <RefreshCw size={12} /> {recalcing ? "Recalculating…" : "Recalculate"}
+              </button>
+            </div>
+
+            {/* 30 x 5 Comparison Matrix */}
+            <div className="grid-shell">
+              <table className="comp-grid">
+                <thead>
+                  <tr>
+                    <th className="sticky-col">Line / Specification</th>
+                    <th style={{ minWidth: 96 }}>Annual Qty</th>
+                    {showYoy && <th style={{ minWidth: 104 }}>FY25–26 LY</th>}
+                    {visibleVendors.map((v) => (
+                      <th key={v.id} style={{ minWidth: 158 }}>
+                        Vendor {v.vendor_code} · {v.city}
+                        <div style={{ fontSize: 9.5, fontWeight: 400, marginTop: 2, color: v.qualification_status === "qualified" ? "#065f46" : "#991b1b" }}>
+                          {v.qualification_status.toUpperCase()}
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.lines.map((line) => (
+                    <tr key={line.id}>
+                      <td className="sticky-col">
+                        <div style={{ display: "flex", gap: 6, alignItems: "baseline" }}>
+                          <span className="mono" style={{ fontWeight: 500, fontSize: 11 }}>#{line.line_number}</span>
+                          <span style={{ fontWeight: 500 }}>{line.description}</span>
+                        </div>
+                        <div className="mono" style={{ fontSize: 10, color: "var(--body-muted)", marginTop: 2 }}>
+                          {line.ply}P {line.flute_type} · {line.size_label} · {line.gsm_label}
+                          {line.is_die_cut ? " · Die-cut" : ""}
+                        </div>
+                        <div className="mono" style={{ fontSize: 10, color: "var(--body-muted)" }}>
+                          Wt: {line.nominal_weight_kg ? `${Number(line.nominal_weight_kg).toFixed(3)} kg (stated)` : "RSC derived"}
+                        </div>
+                      </td>
+                      <td className="mono" style={{ fontSize: 12 }}>
+                        {Number(line.annual_qty).toLocaleString("en-IN")}
+                      </td>
+                      {showYoy && (
+                        <td className="mono" style={{ fontSize: 12 }}>
+                          {line.last_year_benchmark_inr ? (
+                            formatPc(line.last_year_benchmark_inr)
+                          ) : (
+                            <span style={{ color: "var(--body-muted)", fontSize: 10.5 }}>New SKU</span>
+                          )}
+                        </td>
+                      )}
+                      {visibleVendors.map((v) => {
+                        const c = line.cells[v.vendor_code];
+                        if (!c) {
+                          return <td key={v.id}><StatusBadge status="missing" /></td>;
+                        }
+                        const isBestQual =
+                          v.qualification_status === "qualified" &&
+                          c.base_unit_inr !== null &&
+                          line.lowest_qualified_inr !== null &&
+                          c.base_unit_inr === line.lowest_qualified_inr;
+                        return (
+                          <td key={v.id}>
+                            <button
+                              className={`cell-btn ${isBestQual ? "best-qualified" : ""}`}
+                              onClick={() => void openEvidence(line.id, v.id)}
+                            >
+                              <div className="cell-price">
+                                {viewMode === "base" && formatPc(c.base_unit_inr)}
+                                {viewMode === "landed" && (c.landed_ex_tax_inr ? formatPc(c.landed_ex_tax_inr) : c.base_unit_inr ? "Freight ?" : "—")}
+                                {viewMode === "quoted" && (c.raw_price_str || "—")}
+                              </div>
+                              <div className="cell-sub">
+                                {viewMode === "quoted"
+                                  ? `${c.raw_currency || ""} ${c.raw_unit_basis || ""}`.trim()
+                                  : c.raw_price_str
+                                    ? `${c.raw_price_str} (${c.raw_unit_basis?.replace("per_", "/") || "?"})`
+                                    : c.freight_basis === "extra_unknown" ? "Freight extra" : "Not quoted"}
+                              </div>
+                              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+                                <StatusBadge status={c.status} />
+                                {isBestQual && (
+                                  <span className="mono" style={{ fontSize: 9, color: "#065f46", fontWeight: 500 }}>LOW Q</span>
+                                )}
+                              </div>
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {data.unmatched_rows.length > 0 && (
+              <div className="section-card" style={{ marginTop: 16 }}>
+                <div className="eyebrow" style={{ color: "#9a3412" }}>Unmatched Vendor Rows ({data.unmatched_rows.length})</div>
+                {data.unmatched_rows.map((u) => (
+                  <div key={u.id} className="mono" style={{ fontSize: 11.5, marginTop: 6 }}>
+                    Vendor {u.vendor_code} ({u.original_filename}): {u.raw_item_text} — {u.raw_price_str} ({u.match_reason})
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </main>
+
+      <footer className="wordmark-footer">
+        <div>
+          <div className="eyebrow">Kill the Quote Spreadsheet · Prototype</div>
+          <div style={{ fontSize: 12, marginTop: 4 }}>
+            Email plumbing is simulated. AI extraction, verification, and calculations run on real PostgreSQL data.
+          </div>
+        </div>
+        <div className="wordmark-stencil">aerchain.copilot</div>
+      </footer>
+
+      {drawerOpen && (
+        <EvidenceDrawer
+          loading={drawerLoading}
+          data={drawerData}
+          error={drawerError}
+          onClose={() => setDrawerOpen(false)}
+        />
+      )}
+
+      {selectedVendorDocs && (
+        <div className="drawer-scrim" onClick={() => setSelectedVendorDocs(null)}>
+          <div className="drawer-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="drawer-header">
+              <div>
+                <div className="eyebrow" style={{ color: "#bdbbff" }}>Vendor Packet</div>
+                <h2 style={{ margin: "6px 0 0", fontSize: 18, fontWeight: 500 }}>{selectedVendorDocs.name}</h2>
+              </div>
+              <button className="btn-ghost-dark" onClick={() => setSelectedVendorDocs(null)}>Close</button>
+            </div>
+            <div className="drawer-body">
+              <div className="section-card">
+                <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 8 }}>Stored Documents (PostgreSQL BYTEA)</div>
+                {selectedVendorDocs.documents.map((d) => (
+                  <div key={d.version_id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--hairline)" }}>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 500 }}>{d.original_filename}</div>
+                      <div className="mono" style={{ fontSize: 10.5, color: "var(--body-muted)" }}>
+                        {d.doc_kind}{d.cert_type ? ` · ${d.cert_type}` : ""} · v{d.version_num}
+                        {d.cert_valid_until ? ` · valid until ${d.cert_valid_until}` : ""}
+                      </div>
+                    </div>
+                    <a className="btn-outline" href={d.download_url} target="_blank" rel="noreferrer">Open</a>
+                  </div>
+                ))}
+              </div>
+              <div className="section-card">
+                <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 8 }}>Extracted Commercial Header Terms</div>
+                {selectedVendorDocs.header_terms.map((ht, i) => (
+                  <div key={i} style={{ padding: "6px 0", borderBottom: "1px solid var(--hairline)", fontSize: 12 }}>
+                    <span className="eyebrow" style={{ color: "#2e2689", marginRight: 8 }}>{ht.term_type}</span>
+                    {ht.raw_value}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+export default App;

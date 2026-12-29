@@ -21,5 +21,8 @@
 - `backend/app/tools/openai_client.py` — Isolated OpenAI API client with live `/v1/models` validation, per-task model roles (`extract`, `vision`, `verify`, `copilot`, `analyst`), strict structured outputs, zero tools during extraction.
 - `backend/app/services/` — `ingest_service.py` (immutable SHA-256 versioning + `BYTEA`), `renderers/` (`.xlsx`, `.pdf`, `.docx`, `.jpg/.jpeg/.png` EXIF-only, `.eml`, `.txt`/`.csv`), `injection_guard.py`, `verification.py` (deterministic checks, no LLM self-scores), `extraction_service.py`, `rfx_seed_loader.py`.
 - `backend/app/main.py` — FastAPI app (`/api/health`, `/api/models`, `/api/rfx`, `/api/documents/{id}/blob`, `/api/documents/upload`).
-- `scripts/seed_demo.py` & `scripts/eval.py` — Idempotent seed pipeline (supports `--ingest-only`) and ground-truth evaluation harness.
-- `tests/` — Phase 1 dataset tests + Phase 2 renderer, injection, verification, anti-hardcoding, and PostgreSQL integrity tests.
+- `backend/app/services/normalization.py`, `qualification.py`, `recalc_service.py` — Pure `Decimal` normalization engine, mandatory questionnaire + certificate expiry gate, and deterministic recalculation orchestrator.
+- `backend/app/api/comparison.py` — Comparison matrix, 2-click Evidence Drawer payload, on-demand PDF page PNG preview from PostgreSQL `BYTEA`, and recalc trigger.
+- `frontend/` — React 19 + Vite + TypeScript UI following `DESIGN.md` (Inter + JetBrains Mono, `#010120`/`#ffffff` alternation, `4px` canonical radius, color+icon+text status badges).
+- `scripts/seed_demo.py`, `scripts/eval.py`, `scripts/eval_db_report.py`, `scripts/eval_normalized.py` — Idempotent seeding and ground-truth evaluation harnesses.
+- `tests/` — Phase 1 dataset, Phase 2 backend/PostgreSQL/anti-hardcoding, and Phase 3 pure `Decimal` normalization tests.
