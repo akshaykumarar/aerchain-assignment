@@ -1,0 +1,337 @@
+"""Stubbed Email Outbox/Inbox (explicitly simulated, NO real SMTP) + Live Document Upload & v2 Conflict Detection."""
+
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from pydantic import BaseModel
+
+from backend.app.db.connection import get_conn
+from backend.app.services.extraction_service import (
+    extract_certificate_metadata,
+    extract_questionnaire_document,
+    extract_quote_document,
+)
+from backend.app.services.ingest_service import ingest_document
+from backend.app.services.issue_service import sync_issues_from_state
+from backend.app.services.recalc_service import run_recalculation
+from backend.app.services.renderers import render_eml
+from backend.app.tools.openai_client import call_structured, resolve_models
+
+INVITE_SYSTEM_PROMPT = """You write concise, professional Indian B2B procurement RFx invitation emails.
+Mention the RFx code, line count, key terms (delivery location, freight basis, GST treatment, payment terms), and mandatory questionnaire/certificate requirements.
+Never invent prices or deadlines not supplied in the prompt."""
+
+
+class InviteEmailDraft(BaseModel):
+    subject: str
+    body_text: str
+
+
+def generate_vendor_rfx_emails(rfx_id: UUID, *, force: bool = False) -> list[dict[str, Any]]:
+    """Generate and persist 5 tailored vendor-specific RFx emails in the stubbed Outbox."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM rfx WHERE id = %s", (rfx_id,))
+            rfx = cur.fetchone()
+            if not rfx:
+                raise KeyError("RFx not found")
+            cur.execute("SELECT COUNT(*) AS cnt FROM rfx_line_items WHERE rfx_id = %s AND active = TRUE", (rfx_id,))
+            line_cnt = int(cur.fetchone()["cnt"])
+            cur.execute("SELECT q_num, question_text, required_cert_type FROM questionnaire_questions WHERE rfx_id = %s AND is_mandatory = TRUE ORDER BY q_num", (rfx_id,))
+            mand_qs = list(cur.fetchall())
+            cur.execute(
+                """
+                SELECT v.id, v.vendor_code, v.name, v.contact_name, v.email, v.city
+                FROM rfx_vendors rv JOIN vendors v ON v.id = rv.vendor_id
+                WHERE rv.rfx_id = %s ORDER BY v.vendor_code
+                """,
+                (rfx_id,),
+            )
+            vendors = list(cur.fetchall())
+            cur.execute("SELECT vendor_id FROM emails WHERE rfx_id = %s AND email_type = 'rfx_invite'", (rfx_id,))
+            existing_vids = {r["vendor_id"] for r in cur.fetchall()}
+
+    models = resolve_models()
+    created = []
+    mand_summary = "; ".join(
+        f"Q{q['q_num']}{(' (' + q['required_cert_type'] + ' cert required)') if q['required_cert_type'] else ''}"
+        for q in mand_qs
+    )
+    for v in vendors:
+        if v["id"] in existing_vids and not force:
+            continue
+        prompt = (
+            f"Vendor: {v['name']} ({v['city']}), Contact: {v['contact_name']} <{v['email']}>\n"
+            f"Buyer: {rfx['buyer_contact']} <{rfx['buyer_email']}>, {rfx['buyer_company']}\n"
+            f"RFx: {rfx['rfx_code']} — {rfx['title']} ({line_cnt} corrugated packaging line items)\n"
+            f"Delivery: {rfx['delivery_location']} | Basis: {rfx['incoterm_freight_basis']}\n"
+            f"Tax: {rfx['tax_treatment']} | Payment: {rfx['payment_terms']} | Validity: {rfx['validity_days']} days\n"
+            f"Mandatory Quality Items: {mand_summary}\n"
+            "Note clearly that vendors may reply in any format (Excel, PDF, Word, rate-card photo, or plain email)."
+        )
+        res = call_structured(
+            model_id=models.copilot,
+            system_prompt=INVITE_SYSTEM_PROMPT,
+            user_text=prompt,
+            response_model=InviteEmailDraft,
+        )
+        if res.status == "succeeded" and res.parsed is not None:
+            subj = res.parsed.subject  # type: ignore[attr-defined]
+            body = res.parsed.body_text  # type: ignore[attr-defined]
+        else:
+            subj = f"{rfx['rfx_code']} — Invitation to Quote ({line_cnt} Corrugated Packaging Lines)"
+            body = (
+                f"Dear {v['contact_name'] or v['name']},\n\n"
+                f"You are invited to quote for {rfx['title']} ({line_cnt} lines). "
+                f"Terms: {rfx['incoterm_freight_basis']}, {rfx['tax_treatment']}, {rfx['payment_terms']}.\n"
+                f"Mandatory compliance: {mand_summary}.\nYou may reply in any format.\n\nRegards,\n{rfx['buyer_contact']}"
+            )
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO emails (
+                        rfx_id, vendor_id, direction, email_type, subject, body_text,
+                        from_addr, to_addr, status, is_stubbed, sent_at
+                    )
+                    VALUES (%s, %s, 'outbound', 'rfx_invite', %s, %s, %s, %s, 'sent_stub', TRUE, NOW())
+                    RETURNING id
+                    """,
+                    (rfx_id, v["id"], subj, body, rfx["buyer_email"], v["email"]),
+                )
+                eid = cur.fetchone()["id"]
+                created.append({"id": str(eid), "vendor_code": v["vendor_code"], "subject": subj})
+    return created
+
+
+def list_emails(rfx_id: UUID, direction: str | None = None) -> list[dict[str, Any]]:
+    """Return stubbed Outbox/Inbox emails with linked document attachments."""
+    where = "e.rfx_id = %s"
+    params: list[Any] = [rfx_id]
+    if direction:
+        where += " AND e.direction = %s"
+        params.append(direction)
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"""
+                SELECT e.*, v.vendor_code, v.name AS vendor_name
+                FROM emails e
+                JOIN vendors v ON v.id = e.vendor_id
+                WHERE {where}
+                ORDER BY e.created_at DESC
+                """,
+                params,
+            )
+            emails = list(cur.fetchall())
+            cur.execute(
+                """
+                SELECT dv.id AS version_id, dv.email_id, dv.original_filename, dv.file_format,
+                       dv.version_num, dv.is_duplicate_of_version_id, d.doc_kind
+                FROM document_versions dv
+                JOIN documents d ON d.id = dv.document_id
+                WHERE d.rfx_id = %s AND dv.email_id IS NOT NULL
+                """,
+                (rfx_id,),
+            )
+            att_by_email: dict[UUID, list[dict[str, Any]]] = {}
+            for a in cur.fetchall():
+                att_by_email.setdefault(a["email_id"], []).append({
+                    "version_id": str(a["version_id"]),
+                    "original_filename": a["original_filename"],
+                    "file_format": a["file_format"],
+                    "version_num": a["version_num"],
+                    "doc_kind": a["doc_kind"],
+                    "is_duplicate": a["is_duplicate_of_version_id"] is not None,
+                    "download_url": f"/api/documents/{a['version_id']}/blob",
+                })
+
+    return [
+        {
+            "id": str(e["id"]),
+            "vendor_id": str(e["vendor_id"]),
+            "vendor_code": e["vendor_code"],
+            "vendor_name": e["vendor_name"],
+            "direction": e["direction"],
+            "email_type": e["email_type"],
+            "subject": e["subject"],
+            "body_text": e["body_text"],
+            "from_addr": e["from_addr"],
+            "to_addr": e["to_addr"],
+            "status": e["status"],
+            "is_stubbed": e["is_stubbed"],
+            "created_at": e["created_at"].isoformat(),
+            "attachments": att_by_email.get(e["id"], []),
+        }
+        for e in emails
+    ]
+
+
+def _detect_version_conflicts(rfx_id: UUID, vendor_id: UUID, new_doc_version_id: UUID) -> int:
+    """Compare newly extracted rows against prior active rows for the same vendor & line."""
+    conflicts_created = 0
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT ev.matched_line_item_id, ev.parsed_price, ev.raw_price_str,
+                       l.line_number, l.annual_qty, v.vendor_code
+                FROM extracted_values ev
+                JOIN rfx_line_items l ON l.id = ev.matched_line_item_id
+                JOIN vendors v ON v.id = ev.vendor_id
+                WHERE ev.rfx_id = %s AND ev.vendor_id = %s AND ev.document_version_id = %s
+                  AND ev.is_active = TRUE AND ev.matched_line_item_id IS NOT NULL AND ev.parsed_price IS NOT NULL
+                """,
+                (rfx_id, vendor_id, new_doc_version_id),
+            )
+            new_rows = list(cur.fetchall())
+            for nr in new_rows:
+                cur.execute(
+                    """
+                    SELECT parsed_price, raw_price_str, document_version_id
+                    FROM extracted_values
+                    WHERE rfx_id = %s AND vendor_id = %s AND matched_line_item_id = %s
+                      AND document_version_id <> %s AND is_active = TRUE AND parsed_price IS NOT NULL
+                    ORDER BY created_at DESC LIMIT 1
+                    """,
+                    (rfx_id, vendor_id, nr["matched_line_item_id"], new_doc_version_id),
+                )
+                old = cur.fetchone()
+                if not old:
+                    continue
+                p_new = Decimal(str(nr["parsed_price"]))
+                p_old = Decimal(str(old["parsed_price"]))
+                if p_new != p_old:
+                    delta = abs(p_new - p_old)
+                    # Note: approximate annual impact on raw price diff (recalc produces normalized INR)
+                    impact = delta * Decimal(str(nr["annual_qty"]))
+                    if abs(p_old) > 100:  # likely per 100 pcs
+                        impact = impact / Decimal("100")
+                    cur.execute(
+                        """
+                        INSERT INTO issues (
+                            rfx_id, vendor_id, rfx_line_item_id, document_version_id,
+                            issue_type, severity, title, description, inr_impact, impact_basis, dedup_key
+                        )
+                        VALUES (%s, %s, %s, %s, 'version_conflict', 'blocker', %s, %s, %s, %s, %s)
+                        ON CONFLICT (rfx_id, dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
+                        """,
+                        (
+                            rfx_id, vendor_id, nr["matched_line_item_id"], new_doc_version_id,
+                            f"Version conflict: Vendor {nr['vendor_code']} · Line #{nr['line_number']}",
+                            f"Revised quote changed raw price from {old['raw_price_str']} to {nr['raw_price_str']}. Prior version preserved; buyer must confirm which revision governs.",
+                            impact,
+                            f"|{p_new} - {p_old}| × annual qty",
+                            f"ver_conflict:{vendor_id}:{nr['matched_line_item_id']}:{new_doc_version_id}",
+                        ),
+                    )
+                    conflicts_created += 1
+    return conflicts_created
+
+
+def ingest_vendor_reply_and_extract(
+    *,
+    rfx_id: UUID,
+    vendor_id: UUID,
+    subject: str,
+    body_text: str,
+    filename: str | None,
+    content: bytes | None,
+    mime_type: str | None = None,
+    doc_kind: str = "quote",
+    run_extraction: bool = True,
+) -> dict[str, Any]:
+    """Store an inbound stubbed vendor reply + attachment, extract via OpenAI, check conflicts & recalc."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT email, name, vendor_code FROM vendors WHERE id = %s", (vendor_id,))
+            v = cur.fetchone()
+            if not v:
+                raise KeyError("Vendor not found")
+            cur.execute("SELECT buyer_email FROM rfx WHERE id = %s", (rfx_id,))
+            rfx = cur.fetchone()
+
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO emails (
+                    rfx_id, vendor_id, direction, email_type, subject, body_text,
+                    from_addr, to_addr, status, is_stubbed, sent_at
+                )
+                VALUES (%s, %s, 'inbound', 'vendor_reply', %s, %s, %s, %s, 'received_stub', TRUE, NOW())
+                RETURNING id
+                """,
+                (rfx_id, vendor_id, subject, body_text, v["email"], rfx["buyer_email"] if rfx else ""),
+            )
+            email_id: UUID = cur.fetchone()["id"]
+
+    # Determine binary to ingest: uploaded file OR plain-text body if no file attached
+    attach_name = filename or "reply_body.txt"
+    attach_bytes = content if content is not None else body_text.encode("utf-8")
+    logical_name = f"vendor_{v['vendor_code'].lower()}_{doc_kind}" if doc_kind == "quote" else f"vendor_{v['vendor_code'].lower()}_{doc_kind}_{attach_name}"
+
+    ing = ingest_document(
+        rfx_id=rfx_id,
+        vendor_id=vendor_id,
+        logical_name=logical_name,
+        doc_kind=doc_kind,
+        original_filename=attach_name,
+        content=attach_bytes,
+        mime_type=mime_type,
+        email_id=email_id,
+        uploaded_by="evaluator",
+    )
+
+    if ing.is_duplicate:
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO issues (rfx_id, vendor_id, document_version_id, issue_type, severity, title, description, dedup_key)
+                    VALUES (%s, %s, %s, 'duplicate_upload', 'info', %s, %s, %s)
+                    ON CONFLICT (rfx_id, dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
+                    """,
+                    (
+                        rfx_id, vendor_id, ing.document_version_id,
+                        f"Duplicate file skipped: {attach_name}",
+                        f"SHA-256 ({ing.sha256[:12]}…) matches an already-ingested document version. Original preserved; no double-counting.",
+                        f"dup:{ing.document_version_id}",
+                    ),
+                )
+        return {
+            "email_id": str(email_id),
+            "document_version_id": str(ing.document_version_id),
+            "version_num": ing.version_num,
+            "is_duplicate": True,
+            "conflicts_detected": 0,
+            "extraction": None,
+        }
+
+    ext_res = None
+    conflicts = 0
+    if run_extraction:
+        if doc_kind == "quote":
+            ext_res = extract_quote_document(rfx_id=rfx_id, vendor_id=vendor_id, document_version_id=ing.document_version_id, file_format=ing.file_format)
+            conflicts = _detect_version_conflicts(rfx_id, vendor_id, ing.document_version_id)
+        elif doc_kind in ("certificate", "test_report"):
+            ext_res = extract_certificate_metadata(rfx_id=rfx_id, document_id=ing.document_id, document_version_id=ing.document_version_id, file_format=ing.file_format)
+        elif doc_kind == "questionnaire":
+            ext_res = extract_questionnaire_document(rfx_id=rfx_id, vendor_id=vendor_id, document_version_id=ing.document_version_id, file_format=ing.file_format)
+
+        run_recalculation(rfx_id, trigger_reason=f"live_upload:{attach_name}")
+        sync_issues_from_state(rfx_id)
+
+    return {
+        "email_id": str(email_id),
+        "document_version_id": str(ing.document_version_id),
+        "version_num": ing.version_num,
+        "sha256": ing.sha256,
+        "is_duplicate": False,
+        "conflicts_detected": conflicts,
+        "extraction": ext_res,
+    }

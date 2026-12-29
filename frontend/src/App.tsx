@@ -3,13 +3,15 @@ import { MessageSquare, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileT
 import { fetchCellEvidence, fetchComparison, fetchRfxList, triggerRecalc, updateFxRate } from "./api/client";
 import { AnalystView } from "./components/AnalystView";
 import { AwardMemoView } from "./components/AwardMemoView";
+import { CommsView } from "./components/CommsView";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { IssuesView } from "./components/IssuesView";
+import { RfxCopilotView } from "./components/RfxCopilotView";
 import { StatusBadge } from "./components/StatusBadge";
 import type { CellEvidenceResponse, ComparisonData, ComparisonVendor } from "./types/comparison";
 
 type PriceViewMode = "base" | "landed" | "quoted";
-type ActiveTab = "comparison" | "issues" | "analyst" | "award";
+type ActiveTab = "copilot" | "comms" | "comparison" | "issues" | "analyst" | "award";
 
 function formatInrCompact(val: string | null): string {
   if (!val) return "—";
@@ -142,8 +144,8 @@ export function App() {
             <span>Kill the Quote Spreadsheet</span>
           </div>
           <nav className="nav-tabs" aria-label="Workspace navigation">
-            <button className="nav-tab" disabled title="Phase 6">Co-pilot</button>
-            <button className="nav-tab" disabled title="Phase 6">Comms (Stubbed)</button>
+            <button className={`nav-tab ${activeTab === "copilot" ? "active" : ""}`} onClick={() => setActiveTab("copilot")}>Co-pilot</button>
+            <button className={`nav-tab ${activeTab === "comms" ? "active" : ""}`} onClick={() => setActiveTab("comms")}>Comms (Stubbed)</button>
             <button className={`nav-tab ${activeTab === "comparison" ? "active" : ""}`} onClick={() => setActiveTab("comparison")}>Comparison Grid</button>
             <button className={`nav-tab ${activeTab === "issues" ? "active" : ""}`} onClick={() => setActiveTab("issues")}>Issues ({data?.open_issues_count ?? 0})</button>
             <button className={`nav-tab ${activeTab === "analyst" ? "active" : ""}`} onClick={() => setActiveTab("analyst")}>Analyst</button>
@@ -178,6 +180,14 @@ export function App() {
       <main className="container">
         {loading && <div className="section-card mono">Loading comparison matrix from PostgreSQL…</div>}
         {error && <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>}
+
+        {data && activeTab === "copilot" && (
+          <RfxCopilotView rfxId={data.rfx.id} onApproved={loadData} />
+        )}
+
+        {data && activeTab === "comms" && (
+          <CommsView rfxId={data.rfx.id} vendors={data.vendors} onUploaded={loadData} />
+        )}
 
         {data && activeTab === "issues" && (
           <IssuesView rfxId={data.rfx.id} onMutated={loadData} />

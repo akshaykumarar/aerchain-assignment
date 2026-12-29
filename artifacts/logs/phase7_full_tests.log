@@ -1,0 +1,58 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.3, pytest-9.2.0, pluggy-1.7.0 -- /Users/akshaykumar/code/aerchain-assignment/.venv/bin/python3.15
+cachedir: .pytest_cache
+rootdir: /Users/akshaykumar/code/aerchain-assignment
+plugins: anyio-4.16.0
+collecting ... collected 32 items
+
+tests/test_phase1_dataset.py::test_eval_self_check_passes PASSED         [  3%]
+tests/test_phase1_dataset.py::test_vendor_a_xlsx_has_two_sheets_merged_headers_and_hidden_row PASSED [  6%]
+tests/test_phase1_dataset.py::test_vendor_c_docx_omits_exactly_three_lines PASSED [  9%]
+tests/test_phase1_dataset.py::test_vendor_e_eml_has_expected_text_and_attachments PASSED [ 12%]
+tests/test_phase1_dataset.py::test_last_year_prices_has_vendor_e_3_of_4_seven_ply PASSED [ 15%]
+tests/test_phase1_dataset.py::test_eval_detects_silent_error PASSED      [ 18%]
+tests/test_phase1_dataset.py::test_annual_spend_is_near_4_crore PASSED   [ 21%]
+tests/test_phase2_backend.py::test_render_xlsx_notes_merged_and_hidden_row PASSED [ 25%]
+tests/test_phase2_backend.py::test_render_pdf_produces_text_and_images PASSED [ 28%]
+tests/test_phase2_backend.py::test_render_docx_preserves_prose_and_table PASSED [ 31%]
+tests/test_phase2_backend.py::test_render_image_exif_preserves_bytes_and_rotates PASSED [ 34%]
+tests/test_phase2_backend.py::test_render_eml_extracts_body_and_attachments PASSED [ 37%]
+tests/test_phase2_backend.py::test_prompt_injection_detector_flags_adversarial_sample PASSED [ 40%]
+tests/test_phase2_backend.py::test_verification_checks_never_silently_trust_bad_values PASSED [ 43%]
+tests/test_phase2_backend.py::test_no_hardcoded_vendor_names_or_ground_truth_in_backend PASSED [ 46%]
+tests/test_phase2_backend.py::test_file_format_validation PASSED         [ 50%]
+tests/test_phase2_backend.py::test_postgres_seed_blob_roundtrip_and_immutable_decisions PASSED [ 53%]
+tests/test_phase3_normalization.py::test_per_100_pieces_conversion PASSED [ 56%]
+tests/test_phase3_normalization.py::test_usd_fx_conversion_and_freight_unknown PASSED [ 59%]
+tests/test_phase3_normalization.py::test_bundle_stated_vs_unstated PASSED [ 62%]
+tests/test_phase3_normalization.py::test_per_kg_nominal_and_rsc_derived_with_die_cut PASSED [ 65%]
+tests/test_phase3_normalization.py::test_tax_inclusive_without_rate_is_ambiguous PASSED [ 68%]
+tests/test_phase3_normalization.py::test_same_as_last_year_hit_and_miss PASSED [ 71%]
+tests/test_phase3_normalization.py::test_sibling_inferred_currency_unit_marked_assumed PASSED [ 75%]
+tests/test_phase4_award.py::test_conditional_discount_triggers_above_threshold_and_vanishes_in_split PASSED [ 78%]
+tests/test_phase5_analyst.py::test_validate_readonly_sql_allows_select_and_blocks_mutations PASSED [ 81%]
+tests/test_phase5_analyst.py::test_verify_prose_numbers_catches_hallucinated_figures PASSED [ 84%]
+tests/test_phase7_hardening.py::test_full_codebase_no_hardcoded_vendor_line_or_ground_truth PASSED [ 87%]
+tests/test_phase7_hardening.py::test_adversarial_prompt_injection_all_patterns_flagged PASSED [ 90%]
+tests/test_phase7_hardening.py::test_adversarial_v2_excel_changes_exactly_three_lines PASSED [ 93%]
+tests/test_phase7_hardening.py::test_openai_timeout_and_invalid_output_fail_honestly PASSED [ 96%]
+tests/test_phase7_hardening.py::test_normalization_edge_cases_never_guess_silently PASSED [100%]
+
+=============================== warnings summary ===============================
+<frozen importlib._bootstrap>:496
+<frozen importlib._bootstrap>:496
+  <frozen importlib._bootstrap>:496: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+<frozen importlib._bootstrap>:496
+<frozen importlib._bootstrap>:496
+  <frozen importlib._bootstrap>:496: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+<frozen importlib._bootstrap>:496
+  <frozen importlib._bootstrap>:496: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+
+.venv/lib/python3.15/site-packages/pymupdf/__init__.py:470
+  /Users/akshaykumar/code/aerchain-assignment/.venv/lib/python3.15/site-packages/pymupdf/__init__.py:470: DeprecationWarning: 'typing.ByteString' and 'collections.abc.ByteString' are deprecated and slated for removal in Python 3.17
+    ByteString = typing.ByteString
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 32 passed, 6 warnings in 4.35s ========================

@@ -13,16 +13,15 @@
 4. `data/ground_truth/` is read strictly by `scripts/eval.py` and never imported by application code.
 5. Vendor documents are untrusted data; extraction calls carry zero tools; prompt-injection attempts are ignored and flagged.
 
-## Current Implemented Structure (Phase 2)
-- `data/generators/`, `data/generated/`, `data/ground_truth/` — Phase 1 dataset, printable Vendor D card, adversarial files, and eval-only ground truth.
-- `backend/app/config.py` — Pydantic `BaseSettings` reading `.env` safely with `SecretStr`.
-- `backend/app/db/` — Auto-schema creation (`DB_SCHEMA=aerchain`), `schema.sql` (20+ tables, `NUMERIC(20,6)`, `document_blobs BYTEA`, immutable `decisions` trigger, 6 read-only analytical views), `migrate.py`.
-- `backend/app/models/` — Canonical `ValueStatus` enum + strict Pydantic JSON schemas for extraction, matching, certificates, and questionnaires.
-- `backend/app/tools/openai_client.py` — Isolated OpenAI API client with live `/v1/models` validation, per-task model roles (`extract`, `vision`, `verify`, `copilot`, `analyst`), strict structured outputs, zero tools during extraction.
-- `backend/app/services/` — `ingest_service.py` (immutable SHA-256 versioning + `BYTEA`), `renderers/` (`.xlsx`, `.pdf`, `.docx`, `.jpg/.jpeg/.png` EXIF-only, `.eml`, `.txt`/`.csv`), `injection_guard.py`, `verification.py` (deterministic checks, no LLM self-scores), `extraction_service.py`, `rfx_seed_loader.py`.
-- `backend/app/main.py` — FastAPI app (`/api/health`, `/api/models`, `/api/rfx`, `/api/documents/{id}/blob`, `/api/documents/upload`).
-- `backend/app/services/normalization.py`, `qualification.py`, `recalc_service.py` — Pure `Decimal` normalization engine, mandatory questionnaire + certificate expiry gate, and deterministic recalculation orchestrator.
-- `backend/app/api/comparison.py` — Comparison matrix, 2-click Evidence Drawer payload, on-demand PDF page PNG preview from PostgreSQL `BYTEA`, and recalc trigger.
-- `frontend/` — React 19 + Vite + TypeScript UI following `DESIGN.md` (Inter + JetBrains Mono, `#010120`/`#ffffff` alternation, `4px` canonical radius, color+icon+text status badges).
-- `scripts/seed_demo.py`, `scripts/eval.py`, `scripts/eval_db_report.py`, `scripts/eval_normalized.py` — Idempotent seeding and ground-truth evaluation harnesses.
-- `tests/` — Phase 1 dataset, Phase 2 backend/PostgreSQL/anti-hardcoding, and Phase 3 pure `Decimal` normalization tests.
+## Implemented Structure (Complete — Phases 0–7)
+- `data/generators/`, `data/generated/`, `data/ground_truth/` — 30-line corrugated packaging RFx, FY25–26 price history, 10-Q questionnaire, 5 vendor quotation packets, certificates, adversarial fixtures (`v2` Excel + prompt-injection text), and eval-only ground truth.
+- `backend/app/config.py` — Pydantic `BaseSettings` prioritizing `.env` over stale shell env vars, storing secrets in `SecretStr`.
+- `backend/app/db/` — Auto-schema creation (`DB_SCHEMA=aerchain`), `schema.sql` (`NUMERIC(20,6)`, `document_blobs BYTEA`, immutable `decisions` trigger, 6 read-only analytical views), `migrate.py`.
+- `backend/app/models/` — Canonical `ValueStatus` enum + strict Pydantic structured-output schemas.
+- `backend/app/tools/openai_client.py` — OpenAI-only API wrapper with live `/v1/models` validation, benchmarked per-task roles (`extract=gpt-5.4-mini`, `vision=gpt-4.1-mini`, `verify=gpt-6-luna`, `copilot=gpt-6.2-sol`, `analyst=gpt-5.4-mini`), timeout/refusal handling, zero tools during extraction.
+- `backend/app/services/` — `ingest_service`, `renderers/` (`.xlsx`/`.pdf`/`.docx`/`.jpg/.jpeg/.png`/`.eml`/`.txt`), `injection_guard`, `verification`, `extraction_service`, `normalization` (pure `Decimal`), `qualification`, `recalc_service`, `issue_service`, `award_service` (exact subset solver), `analyst_service` (plain tool-calling loop + SQL guard + prose-number verifier), `export_service` (`XLSX`/`CSV`/`PDF`), `rfx_copilot_service`, `comms_service` (stubbed email + `v2` conflict detection).
+- `backend/app/api/` — FastAPI routers (`comparison`, `issues_and_award`, `analyst`, `copilot_and_comms`).
+- `frontend/src/` — React 19 + Vite + TypeScript UI following `DESIGN.md` with all 6 live tabs (`RfxCopilotView`, `CommsView`, Comparison Grid + `EvidenceDrawer`, `IssuesView`, `AnalystView` + floating circular orb, `AwardMemoView`).
+- `docs/` — `BRIEF.pdf`, `DECISIONS.md`, `NOTE.md` (1 page), `DEMO_SCRIPT.md`.
+- `scripts/` — `seed_demo.py`, `eval.py`, `eval_db_report.py`, `eval_normalized.py`.
+- `tests/` — 32 automated tests across Phases 1–7.

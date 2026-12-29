@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.analyst import router as analyst_router
 from backend.app.api.comparison import router as comparison_router
+from backend.app.api.copilot_and_comms import router as copilot_comms_router
 from backend.app.api.issues_and_award import router as issues_award_router
 from backend.app.config import get_settings
 from backend.app.db.connection import get_conn
@@ -44,6 +45,7 @@ app.add_middleware(
 app.include_router(comparison_router)
 app.include_router(issues_award_router)
 app.include_router(analyst_router)
+app.include_router(copilot_comms_router)
 
 
 @app.get("/api/health")

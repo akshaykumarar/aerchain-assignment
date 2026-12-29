@@ -1,0 +1,321 @@
+import { useEffect, useState } from "react";
+import { CheckCircle2, Lock, Send, Sparkles } from "lucide-react";
+
+interface RfxFull {
+  rfx: {
+    id: string;
+    rfx_code: string;
+    title: string;
+    status: string;
+    current_version_num: number;
+    delivery_location: string;
+    incoterm_freight_basis: string;
+    tax_treatment: string;
+    payment_terms: string;
+    validity_days: number;
+    contract_duration_months: number;
+  };
+  lines: {
+    id: string;
+    line_number: number;
+    item_code: string;
+    description: string;
+    ply: number;
+    length_mm: string;
+    width_mm: string;
+    height_mm: string;
+    flute_type: string;
+    gsm_label: string;
+    print_spec: string;
+    nominal_weight_kg: string | null;
+    annual_qty: string;
+  }[];
+  questions: {
+    id: string;
+    q_num: number;
+    category: string;
+    question_text: string;
+    is_mandatory: boolean;
+    requires_attachment: boolean;
+    required_cert_type: string | null;
+  }[];
+  versions: { version_num: number; change_note: string; approved_at: string | null }[];
+}
+
+interface ChatTurn {
+  role: "user" | "assistant";
+  text: string;
+  questions?: { topic: string; question: string; why_material: string }[];
+  ready?: boolean;
+  model_id?: string;
+}
+
+export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApproved: () => Promise<void> }) {
+  const [full, setFull] = useState<RfxFull | null>(null);
+  const [rightTab, setRightTab] = useState<"terms" | "lines" | "questions">("terms");
+  const [termsDraft, setTermsDraft] = useState<Record<string, string>>({});
+  const [chat, setChat] = useState<ChatTurn[]>([
+    {
+      role: "assistant",
+      text: "Describe your packaging requirement or ask me to audit the current RFx for missing information that materially affects vendor quote comparability (GSM, box weights, delivery location, freight basis, GST treatment, payment terms).",
+    },
+  ]);
+  const [msgInput, setMsgInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
+
+  const load = async () => {
+    const res = await fetch(`/api/rfx/${rfxId}/full`);
+    const data: RfxFull = await res.json();
+    setFull(data);
+    setTermsDraft({
+      title: data.rfx.title,
+      delivery_location: data.rfx.delivery_location,
+      incoterm_freight_basis: data.rfx.incoterm_freight_basis,
+      tax_treatment: data.rfx.tax_treatment,
+      payment_terms: data.rfx.payment_terms,
+    });
+  };
+
+  useEffect(() => {
+    void load();
+  }, [rfxId]);
+
+  const sendChat = async (text: string) => {
+    if (!text.trim() || busy) return;
+    setChat((prev) => [...prev, { role: "user", text }]);
+    setMsgInput("");
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/rfx/${rfxId}/copilot/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+      const out = await res.json();
+      setChat((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          text: out.assistant_reply,
+          questions: out.material_missing_questions,
+          ready: out.ready_to_approve,
+          model_id: out.model_id,
+        },
+      ]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveTerms = async () => {
+    await fetch(`/api/rfx/${rfxId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(termsDraft),
+    });
+    setSaveNote("Commercial terms saved to PostgreSQL.");
+    await load();
+  };
+
+  const toggleQuestion = async (qid: string, field: "is_mandatory" | "requires_attachment", nextVal: boolean) => {
+    await fetch(`/api/rfx/${rfxId}/questions/${qid}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ [field]: nextVal }),
+    });
+    await load();
+  };
+
+  const handleApprove = async () => {
+    const res = await fetch(`/api/rfx/${rfxId}/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ change_note: "Approved via RFx Co-pilot" }),
+    });
+    const out = await res.json();
+    setSaveNote(`RFx approved & locked as version v${out.version_num} (immutable decision ${out.decision_id.slice(0, 8)}…).`);
+    await load();
+    await onApproved();
+  };
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(340px, 0.95fr) minmax(420px, 1.35fr)", gap: 14, alignItems: "start" }}>
+      {/* Left: Conversational RFx Co-pilot */}
+      <div className="section-card" style={{ display: "flex", flexDirection: "column", gap: 12, minHeight: "68vh" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span className="eyebrow" style={{ color: "#2e2689" }}>
+            <Sparkles size={11} style={{ marginRight: 4, verticalAlign: "-1px" }} />
+            RFx Co-pilot (OpenAI)
+          </span>
+          <button
+            className="btn-outline"
+            onClick={() => void sendChat("Audit this RFx for any missing specs or terms that materially affect quote comparability.")}
+            disabled={busy}
+          >
+            Audit Missing Info
+          </button>
+        </div>
+
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10, maxHeight: "52vh", overflowY: "auto" }}>
+          {chat.map((t, i) => (
+            <div
+              key={i}
+              style={{
+                background: t.role === "user" ? "#f4f4f5" : "#f8fafc",
+                borderLeft: t.role === "user" ? "3px solid #000000" : "3px solid #bdbbff",
+                padding: "10px 12px",
+                borderRadius: 4,
+                fontSize: 13,
+              }}
+            >
+              <div className="eyebrow" style={{ fontSize: 9.5, color: "var(--body-muted)", marginBottom: 4 }}>
+                {t.role === "user" ? "Buyer" : `Co-pilot${t.model_id ? ` · ${t.model_id}` : ""}`}
+              </div>
+              <div>{t.text}</div>
+              {t.questions && t.questions.length > 0 && (
+                <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+                  {t.questions.map((q, qi) => (
+                    <div key={qi} style={{ background: "#fff6e0", border: "1px solid #fcd34d", padding: "6px 8px", borderRadius: 4, fontSize: 12 }}>
+                      <strong className="mono" style={{ fontSize: 10.5, color: "#854d0e" }}>{q.topic}:</strong>{" "}
+                      {q.question}
+                      <div style={{ fontSize: 11, color: "#78350f", marginTop: 2 }}>Why material: {q.why_material}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {t.ready && (
+                <div className="status-pill buyer_confirmed" style={{ marginTop: 8 }}>
+                  <CheckCircle2 size={10} /> Ready for buyer approval
+                </div>
+              )}
+            </div>
+          ))}
+          {busy && <div className="mono" style={{ fontSize: 11.5, color: "var(--body-muted)" }}>Checking comparability gaps…</div>}
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void sendChat(msgInput);
+          }}
+          style={{ display: "flex", gap: 8 }}
+        >
+          <input
+            type="text"
+            value={msgInput}
+            onChange={(e) => setMsgInput(e.target.value)}
+            placeholder="Describe requirement or ask a scoping question…"
+            style={{ flex: 1, border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "8px 10px", fontSize: 13 }}
+          />
+          <button className="btn-primary" type="submit" disabled={busy || !msgInput.trim()}>
+            <Send size={12} /> Send
+          </button>
+        </form>
+      </div>
+
+      {/* Right: Editable Structured RFx */}
+      <div className="section-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div>
+            <div className="eyebrow" style={{ color: "var(--body-muted)" }}>
+              {full?.rfx.rfx_code} · v{full?.rfx.current_version_num ?? 1} · {full?.rfx.status.toUpperCase()}
+            </div>
+            <div style={{ fontWeight: 500, fontSize: 16 }}>Editable Structured RFx</div>
+          </div>
+          <button className="btn-primary" onClick={() => void handleApprove()}>
+            <Lock size={12} /> Approve &amp; Snapshot RFx
+          </button>
+        </div>
+
+        {saveNote && <div className="mono" style={{ fontSize: 11, color: "#065f46", background: "#e4fbf7", padding: "6px 8px", borderRadius: 4 }}>{saveNote}</div>}
+
+        <div className="toggle-rail" style={{ alignSelf: "flex-start" }}>
+          <button className={`toggle-pill ${rightTab === "terms" ? "active" : ""}`} onClick={() => setRightTab("terms")}>Commercial Terms</button>
+          <button className={`toggle-pill ${rightTab === "lines" ? "active" : ""}`} onClick={() => setRightTab("lines")}>30 Line Items ({full?.lines.length ?? 0})</button>
+          <button className={`toggle-pill ${rightTab === "questions" ? "active" : ""}`} onClick={() => setRightTab("questions")}>Questionnaire ({full?.questions.length ?? 0})</button>
+        </div>
+
+        {full && rightTab === "terms" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {[
+              ["title", "RFx Title"],
+              ["delivery_location", "Delivery Location"],
+              ["incoterm_freight_basis", "Freight / Incoterm Basis"],
+              ["tax_treatment", "Tax / GST Treatment"],
+              ["payment_terms", "Payment Terms"],
+            ].map(([key, label]) => (
+              <label key={key} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <span className="eyebrow" style={{ color: "var(--body-muted)" }}>{label}</span>
+                <input
+                  type="text"
+                  value={termsDraft[key] || ""}
+                  onChange={(e) => setTermsDraft((prev) => ({ ...prev, [key]: e.target.value }))}
+                  style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "8px 10px", fontSize: 13 }}
+                />
+              </label>
+            ))}
+            <button className="btn-outline" style={{ alignSelf: "flex-start" }} onClick={() => void saveTerms()}>
+              Save Commercial Terms
+            </button>
+            {full.versions.length > 0 && (
+              <div className="mono" style={{ fontSize: 10.5, color: "var(--body-muted)", marginTop: 6 }}>
+                Snapshots: {full.versions.map((v) => `v${v.version_num}`).join(" · ")}
+              </div>
+            )}
+          </div>
+        )}
+
+        {full && rightTab === "lines" && (
+          <div className="grid-shell" style={{ maxHeight: "55vh", overflowY: "auto" }}>
+            <table className="comp-grid" style={{ fontSize: 11.5 }}>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Description</th>
+                  <th>Spec</th>
+                  <th>Wt (kg)</th>
+                  <th>Annual Qty</th>
+                </tr>
+              </thead>
+              <tbody>
+                {full.lines.map((l) => (
+                  <tr key={l.id}>
+                    <td className="mono">{l.line_number}</td>
+                    <td><strong>{l.description}</strong></td>
+                    <td className="mono" style={{ fontSize: 10 }}>{l.ply}P {l.flute_type} · {Number(l.length_mm)}×{Number(l.width_mm)}×{Number(l.height_mm)} · {l.gsm_label}</td>
+                    <td className="mono">{l.nominal_weight_kg ?? <span style={{ color: "#9a3412" }}>RSC est.</span>}</td>
+                    <td className="mono">{Number(l.annual_qty).toLocaleString("en-IN")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {full && rightTab === "questions" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: "55vh", overflowY: "auto" }}>
+            {full.questions.map((q) => (
+              <div key={q.id} style={{ border: "1px solid var(--hairline)", borderRadius: 4, padding: 10, display: "flex", justifyContent: "space-between", gap: 10 }}>
+                <div>
+                  <div className="mono" style={{ fontSize: 10.5, color: "#2e2689" }}>Q{q.q_num} · {q.category}</div>
+                  <div style={{ fontSize: 12.5, marginTop: 2 }}>{q.question_text}</div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, flexShrink: 0, fontSize: 11 }}>
+                  <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                    <input type="checkbox" checked={q.is_mandatory} onChange={(e) => void toggleQuestion(q.id, "is_mandatory", e.target.checked)} />
+                    Mandatory
+                  </label>
+                  <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                    <input type="checkbox" checked={q.requires_attachment} onChange={(e) => void toggleQuestion(q.id, "requires_attachment", e.target.checked)} />
+                    Proof doc
+                  </label>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

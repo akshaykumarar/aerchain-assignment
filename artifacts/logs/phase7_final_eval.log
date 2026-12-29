@@ -1,0 +1,19 @@
+Vendor A: priced match (±₹0.05) = 30/30
+Vendor B: priced match (±₹0.05) = 30/30
+Vendor C: priced match (±₹0.05) = 25/25
+Vendor D: priced match (±₹0.05) = 30/30
+Vendor E: priced match (±₹0.05) = 29/29
+
+=== QUALIFICATION GATE ===
+  Vendor A: qualified    (expected qualified   ) OK | []
+  Vendor B: disqualified (expected disqualified) OK | ['Q1 (ISO_9001): attached certificate expired (2025-11-30)', 'Q3 (ECT_TEST): claimed but proof document missing']
+  Vendor C: qualified    (expected qualified   ) OK | ['Optional Q7 (FSC): attached certificate expired (2026-01-15)']
+  Vendor D: qualified    (expected qualified   ) OK | []
+  Vendor E: disqualified (expected disqualified) OK | ['Q3 (Quality Test): missing or non-compliant answer']
+
+=== PHASE 3 NORMALIZED EVALUATION ===
+Normalized INR/pc accuracy (±₹0.05): 144/144 (100.0%)
+Missing lines accurately null:       4/4
+Ambiguous lines accurately flagged:  2/2
+Qualification accuracy:              5/5
+SILENT ERRORS:                       0 (target: 0)

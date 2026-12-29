@@ -1,23 +1,18 @@
 # AI Context — Kill the Quote Spreadsheet
 
 ## Source of Truth
-- `AGENTS.md`, `.agents/rules/rule.md`, `.agents/skills/*/SKILL.md`, `DESIGN.md`, `docs/BRIEF.pdf`, `docs/DECISIONS.md`.
-- `.env` contains PostgreSQL (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_MODE`, `DB_SCHEMA=aerchain`) and `OPENAI_API_KEY`. Never print, log, or overwrite `.env`.
+- `AGENTS.md`, `.agents/rules/rule.md`, `.agents/skills/*/SKILL.md`, `DESIGN.md`, `docs/BRIEF.pdf`, `docs/DECISIONS.md`, `docs/NOTE.md`, `docs/DEMO_SCRIPT.md`.
+- `.env` contains PostgreSQL (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_MODE`, `DB_SCHEMA=aerchain`) and `OPENAI_API_KEY`. `Settings.settings_customise_sources()` prioritizes project `.env` over stale shell env vars. Never print, log, or overwrite `.env`.
 
-## Environment
-- Active venv: `.venv` on **Python 3.15.3** (`/opt/homebrew/bin/python3`).
-- Installed packages: `openpyxl`, `python-docx`, `reportlab`, `Pillow`, `pymupdf`, `pydantic`, `pytest`.
-- Node `v24.24.0`, npm `11.21.3`.
+## Environment & Models
+- Python **3.15.3** (`.venv`), Node `v24.24.0`, npm `11.21.3`.
+- PostgreSQL (Neon, schema `aerchain`, `BYTEA` binaries in `document_blobs`, immutable `decisions` trigger, 6 read-only analytical views).
+- Verified live OpenAI task roles: `extract=gpt-5.4-mini-2026-03-17`, `vision=gpt-4.1-mini-2025-04-14`, `verify=gpt-6-luna`, `copilot=gpt-6.2-sol`, `analyst=gpt-5.4-mini-2026-03-17`.
 
-## Current Progress
-- **Phase 0:** Complete and approved.
-- **Phase 1:** Complete (7/7 tests passing).
-- **Phase 2:** Complete & Verified (24/24 live OpenAI calls succeeded, 0 silent errors).
-- **Phase 3:** **Complete & Verified** (24/24 tests passing, **`144/144` (100.0%)** normalized INR/pc match within ±₹0.05, `4/4` missing null, `2/2` ambiguous flagged, `5/5` qualification outcomes exact, **0 silent errors**, `frontend` TypeScript + Vite build clean).
-  - Backend running on `http://127.0.0.1:8000`; Frontend running on `http://127.0.0.1:5173`.
-  - Vendor D real angled phone photo remains noted as a pending demo asset (currently extracted from clean printable PDF).
-
-## Next Phase (Phase 4 — await user approval)
-- INR-impact-ranked Issue Queue (missing lines, unstated bundles, spec deviation, freight unknown, USD FX, conditional discount, expired/missing certs, hidden row, prompt-injection alerts).
-- 4 buyer resolution actions (`Confirm`, `Correct`, `Set Assumption`, `Draft Clarification Email`) creating immutable `decisions` rows + `buyer_overrides` + automatic deterministic recalculation.
-- Exact deterministic award scenario solver (subset enumeration over 5 vendors evaluating conditional 4.5% discount > USD 380k, qualified-only, max-N vendors, exclusions) + **Award Memo** with **PROVISIONAL** gate and comparable-only YoY savings (`26/30` lines).
+## Final Status (Phases 0–7 Complete & Verified)
+- `32/32` automated tests passing (incl. live PostgreSQL & full codebase anti-hardcoding audit).
+- `144/144` (100.0%) normalized INR/pc accuracy (±₹0.05), `4/4` missing null, `2/2` ambiguous flagged, `5/5` qualification exact, **`0` silent errors**.
+- Live NL Analyst verified (`10/10` figures verified, exact `₹38,139,660.00` qualified split, Recharts chart, `XLSX`/`CSV`/`PDF` exports).
+- All 6 `DESIGN.md` tabs live (`Co-pilot`, `Comms (Stubbed)`, `Comparison Grid`, `Issues`, `Analyst`, `Award Memo`) + floating circular `#000000` orb; zero browser console/HTTP errors.
+- Running daemons: FastAPI `:8000` and Vite `:5173`.
+- Honest pending asset: physical angled phone photo for Vendor D (`data/generated/vendor_d/vendor_d_rate_card_photo.jpg`).

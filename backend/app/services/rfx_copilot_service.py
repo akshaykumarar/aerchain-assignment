@@ -1,0 +1,188 @@
+"""RFx Co-pilot conversational drafting, missing-info questioning, editing & approval lock."""
+
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+from backend.app.db.connection import get_conn
+from backend.app.tools.openai_client import call_structured, resolve_models
+
+COPILOT_SYSTEM_PROMPT = """You are an expert Indian FMCG procurement co-pilot helping a category buyer draft and finalize a corrugated packaging RFx.
+Review the buyer's message and the current structured RFx snapshot.
+Rules:
+- Ask ONLY questions about missing or unclear information that materially affects quote comparability (e.g., GSM breakdown, box weight, dimensions, flute type, delivery location, freight basis/incoterms, tax/GST treatment, payment terms, validity, mandatory compliance proofs). Never ask fluffy generic questions.
+- Never invent prices or vendor quotes.
+- Return concise, practical guidance in assistant_reply and up to 4 sharp clarifying questions in material_missing_questions.
+- If the RFx already defines enough to go out cleanly, say so and set ready_to_approve=true.
+"""
+
+
+class CopilotQuestion(BaseModel):
+    topic: str
+    question: str
+    why_material: str
+
+
+class CopilotReplyPayload(BaseModel):
+    assistant_reply: str
+    material_missing_questions: list[CopilotQuestion] = Field(default_factory=list)
+    suggested_scope_note: str | None = None
+    ready_to_approve: bool = False
+
+
+def _dec_str(v: Any) -> Any:
+    if isinstance(v, Decimal):
+        return str(v.normalize()) if v != 0 else "0"
+    if isinstance(v, UUID):
+        return str(v)
+    if hasattr(v, "isoformat"):
+        return v.isoformat()
+    return v
+
+
+def get_rfx_full(rfx_id: UUID) -> dict[str, Any]:
+    """Fetch complete editable RFx (header, 30 lines, 10 questions, versions)."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM rfx WHERE id = %s", (rfx_id,))
+            rfx = cur.fetchone()
+            if not rfx:
+                raise KeyError("RFx not found")
+            cur.execute("SELECT * FROM rfx_line_items WHERE rfx_id = %s AND active = TRUE ORDER BY line_number", (rfx_id,))
+            lines = list(cur.fetchall())
+            cur.execute("SELECT * FROM questionnaire_questions WHERE rfx_id = %s ORDER BY q_num", (rfx_id,))
+            questions = list(cur.fetchall())
+            cur.execute("SELECT version_num, change_note, approved_at, created_at FROM rfx_versions WHERE rfx_id = %s ORDER BY version_num DESC LIMIT 5", (rfx_id,))
+            versions = list(cur.fetchall())
+
+    return {
+        "rfx": {k: _dec_str(v) for k, v in rfx.items()},
+        "lines": [{k: _dec_str(v) for k, v in l.items()} for l in lines],
+        "questions": [{k: _dec_str(v) for k, v in q.items()} for q in questions],
+        "versions": [{k: _dec_str(v) for k, v in vrow.items()} for vrow in versions],
+    }
+
+
+def update_rfx_header(rfx_id: UUID, patch: dict[str, Any]) -> dict[str, Any]:
+    """Edit RFx header commercial terms and scope."""
+    allowed = {
+        "title", "description", "delivery_location", "incoterm_freight_basis",
+        "tax_treatment", "payment_terms", "validity_days", "contract_duration_months",
+    }
+    updates = {k: v for k, v in patch.items() if k in allowed and v is not None}
+    if not updates:
+        return {"updated": False}
+    set_clause = ", ".join(f"{k} = %s" for k in updates)
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"UPDATE rfx SET {set_clause}, updated_at = NOW() WHERE id = %s RETURNING id",
+                [*updates.values(), rfx_id],
+            )
+            if not cur.fetchone():
+                raise KeyError("RFx not found")
+    return {"updated": True, "fields": list(updates.keys())}
+
+
+def update_rfx_line(rfx_id: UUID, line_id: UUID, patch: dict[str, Any]) -> dict[str, Any]:
+    """Edit one RFx line item specification."""
+    allowed = {"description", "gsm_label", "print_spec", "nominal_weight_kg", "annual_qty", "notes"}
+    updates = {k: v for k, v in patch.items() if k in allowed}
+    if not updates:
+        return {"updated": False}
+    set_clause = ", ".join(f"{k} = %s" for k in updates)
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"UPDATE rfx_line_items SET {set_clause} WHERE id = %s AND rfx_id = %s RETURNING id",
+                [*updates.values(), line_id, rfx_id],
+            )
+            if not cur.fetchone():
+                raise KeyError("RFx line not found")
+    return {"updated": True, "fields": list(updates.keys())}
+
+
+def update_question(rfx_id: UUID, question_id: UUID, patch: dict[str, Any]) -> dict[str, Any]:
+    """Edit questionnaire text, mandatory gate, or attachment requirement."""
+    allowed = {"question_text", "is_mandatory", "requires_attachment"}
+    updates = {k: v for k, v in patch.items() if k in allowed and v is not None}
+    if not updates:
+        return {"updated": False}
+    set_clause = ", ".join(f"{k} = %s" for k in updates)
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"UPDATE questionnaire_questions SET {set_clause} WHERE id = %s AND rfx_id = %s RETURNING id",
+                [*updates.values(), question_id, rfx_id],
+            )
+            if not cur.fetchone():
+                raise KeyError("Question not found")
+    return {"updated": True}
+
+
+def approve_rfx(rfx_id: UUID, change_note: str = "Approved by category buyer") -> dict[str, Any]:
+    """Snapshot RFx into immutable rfx_versions and log approval in decisions."""
+    full = get_rfx_full(rfx_id)
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            next_ver = int(full["rfx"]["current_version_num"]) + 1
+            cur.execute(
+                """
+                INSERT INTO rfx_versions (rfx_id, version_num, snapshot_jsonb, change_note, approved_at)
+                VALUES (%s, %s, %s::jsonb, %s, NOW())
+                RETURNING id
+                """,
+                (rfx_id, next_ver, json.dumps(full), change_note),
+            )
+            ver_id = cur.fetchone()["id"]
+            cur.execute(
+                "UPDATE rfx SET status = 'approved', current_version_num = %s, approved_at = NOW(), updated_at = NOW() WHERE id = %s",
+                (next_ver, rfx_id),
+            )
+            cur.execute(
+                """
+                INSERT INTO decisions (rfx_id, action_type, target_table, target_id, new_value_jsonb, rationale)
+                VALUES (%s, 'approve_rfx', 'rfx', %s, %s::jsonb, %s)
+                RETURNING id
+                """,
+                (rfx_id, str(rfx_id), json.dumps({"version_num": next_ver, "rfx_version_id": str(ver_id)}), change_note),
+            )
+            dec_id = cur.fetchone()["id"]
+    return {"version_num": next_ver, "decision_id": str(dec_id), "status": "approved"}
+
+
+def chat_rfx_copilot(rfx_id: UUID, buyer_message: str) -> dict[str, Any]:
+    """Generate dynamic comparability-critical missing-info questions using live OpenAI."""
+    full = get_rfx_full(rfx_id)
+    missing_weights = [l["line_number"] for l in full["lines"] if l["nominal_weight_kg"] is None]
+    compact_ctx = (
+        f"RFx: {full['rfx']['rfx_code']} — {full['rfx']['title']}\n"
+        f"Delivery: {full['rfx']['delivery_location'] or '[MISSING]'}\n"
+        f"Freight/Incoterm: {full['rfx']['incoterm_freight_basis'] or '[MISSING]'}\n"
+        f"Tax: {full['rfx']['tax_treatment'] or '[MISSING]'}\n"
+        f"Payment: {full['rfx']['payment_terms'] or '[MISSING]'}\n"
+        f"Validity: {full['rfx']['validity_days']} days | Duration: {full['rfx']['contract_duration_months']} months\n"
+        f"Total Lines: {len(full['lines'])} | Lines MISSING nominal weight: {missing_weights}\n"
+        f"Mandatory Questionnaire Items: {sum(1 for q in full['questions'] if q['is_mandatory'])} of {len(full['questions'])}\n"
+        f"Buyer message: {buyer_message}"
+    )
+    models = resolve_models()
+    res = call_structured(
+        model_id=models.copilot,
+        system_prompt=COPILOT_SYSTEM_PROMPT,
+        user_text=compact_ctx,
+        response_model=CopilotReplyPayload,
+    )
+    if res.status != "succeeded" or res.parsed is None:
+        return {
+            "assistant_reply": f"OpenAI co-pilot unavailable: {res.error_message}",
+            "material_missing_questions": [],
+            "ready_to_approve": False,
+            "model_id": res.model_id,
+        }
+    return {**res.parsed.model_dump(), "model_id": res.model_id}

@@ -72,3 +72,7 @@ Append-only log of material choices, why they were made, and what was rejected.
 - **Choice:** All SQL executes against 6 read-only analytical views inside `SET LOCAL TRANSACTION READ ONLY` + `5s statement_timeout` after strict AST/keyword validation (`SELECT`/`WITH` only, single statement).
 - **Choice:** Every table, chart (`recharts`), and `XLSX`/`CSV`/`PDF` export binds strictly to a persisted PostgreSQL `query_result_id`; deterministic `verify_prose_numbers()` checks every substantive figure in prose against tool outputs returned in that turn.
 - **Live Verification:** VP split question returned `₹38,139,660.00` (exact match with Award Memo), `₹1,221,930.00` YoY savings, exact split (`A: 1`, `C: 2`, `D: 27`), `B` & `E` excluded with exact cert reasons, **`10/10` figures verified**, 1 chart, 2 tables, and real XLSX/CSV/PDF exports.
+
+## 2026-12-29 — Phase 6: RFx Co-pilot & Stubbed Email Communication
+- **Choice:** `rfx_copilot_service.py` uses `copilot=gpt-6.2-sol` (strict structured JSON) to surface **only** comparability-critical missing questions (GSM, weights, dimensions, freight, GST, payment, proofs); buyer explicitly edits and locks immutable `rfx_versions` snapshots.
+- **Choice:** Stubbed email (`is_stubbed=TRUE`) prominently labelled `SIMULATED / STUBBED EMAIL PLUMBING (NO REAL SMTP)` in UI & README; live evaluator uploads run full real OpenAI extraction, SHA-256 duplicate detection, and `v1` vs `v2` `version_conflict` issue creation + automatic recalculation.
