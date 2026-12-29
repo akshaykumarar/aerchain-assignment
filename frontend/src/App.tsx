@@ -478,7 +478,6 @@ export function App() {
             Email plumbing is simulated. AI extraction, verification, and calculations run on real PostgreSQL data.
           </div>
         </div>
-        <div className="wordmark-stencil">aerchain.copilot</div>
       </footer>
 
       {drawerOpen && (
