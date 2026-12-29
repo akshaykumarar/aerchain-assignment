@@ -1,34 +1,131 @@
-# Kill the Quote Spreadsheet — Procurement Co-pilot
+# Kill the Quote Spreadsheet
 
-End-to-end AI-powered procurement prototype for Indian FMCG corrugated packaging (**~₹4 crore/year**, 30 line items, 5 vendors).
+An AI-powered procurement co-pilot that turns messy multi-format vendor quotes into an auditable, normalized, apples-to-apples commercial comparison and award memo.
 
-> **Note:** Email outbox/inbox is **stubbed / simulated** (no real SMTP). AI extraction, matching, verification, co-pilot, clarification drafting, and natural-language analysis are **real** and powered by **OpenAI**. All financial math runs deterministically in Python `Decimal` backed by PostgreSQL `NUMERIC(20,6)`.
+> **Key Principle:** Models read and interpret; deterministic code calculates. Every number keeps its source evidence, conversion chain, and explicit uncertainty status. Missing prices are never treated as zero, averaged, or guessed silently.
 
-## Status: All Phases (0–7) Complete & Verified
-- **`32 / 32` automated tests passing** (live Neon PostgreSQL `BYTEA` round-trip, immutable `decisions` trigger, full `backend/` + `frontend/src/` anti-hardcoding audit, conditional-discount solver, read-only SQL guard, prose-number verifier, timeout/refusal handling, prompt-injection patterns, `v2` revision diff).
-- **`144 / 144` (100.0%)** normalized INR/pc match (±₹0.05), **`4/4`** missing lines null, **`2/2`** ambiguous lines flagged, **`5/5`** qualification outcomes exact, **`0` silent errors**.
-- **All 6 UI tabs live (`DESIGN.md`):** `Co-pilot`, `Comms (Stubbed)`, `Comparison Grid` (+ 2-click **Evidence Drawer**), `Issues (37)` (+ immutable **Decision Log**), `Analyst` (`10/10` prose figures verified + Recharts + `XLSX`/`CSV`/`PDF` exports), `Award Memo` (`PROVISIONAL` gate + 5 exact scenarios).
+---
 
-## Quick Start
-```bash
-# Terminal 1 — FastAPI backend (auto-creates DB_SCHEMA=aerchain on Neon)
-.venv/bin/uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+## Core Capabilities
 
-# Terminal 2 — React + Vite UI (http://127.0.0.1:5173)
-npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173
+- **Multi-Format Document Ingestion** — Upload vendor quotes, certificates, test reports, and questionnaires in `.xlsx`, `.pdf`, `.docx`, `.jpg`/`.jpeg`/`.png`, `.eml`, or `.txt`. Original binaries are stored immutably in PostgreSQL (`document_blobs`) with SHA-256 deduplication and full version history (`v1`, `v2`, ...).
+- **Evidence-Backed AI Extraction** — Uses OpenAI structured outputs to interpret vendor documents with zero tool access during extraction. Every extracted value records its file, page/sheet/cell/region, and verbatim source text.
+- **Deterministic Normalization & Math** — All currency conversions, unit/pack normalizations, weight derivations, GST handling, freight adjustments, conditional volume rebates, totals, and rankings run strictly in Python `Decimal` backed by PostgreSQL `NUMERIC(20,6)`.
+- **Honest Uncertainty Tracking** — Every value carries one of six explicit statuses displayed with both color and label: `Quoted` (`stated`), `Derived` (`derived`), `Assumed` (`assumed`), `Ambiguous` (`ambiguous`), `Missing` (`missing`), or `Confirmed` (`buyer_confirmed`).
+- **Comparison Grid & 2-Click Evidence Drawer** — Compare vendors side by side with line-level variance, qualification flags, and an Evidence Drawer showing the original verbatim text and full conversion math.
+- **Issues & Immutable Decision Log** — Track discrepancies, missing documents, ambiguities, conditional terms, and potential prompt-injection flags. Buyer decisions and overrides are logged in an append-only table protected by a PostgreSQL trigger that blocks updates and deletes.
+- **Exact Award Scenario Solver & Memo** — Evaluates every valid vendor subset (standalone and split awards), automatically re-evaluating conditional volume rebates per scenario, and surfaces a `PROVISIONAL` gate whenever blocking issues remain open.
+- **Grounded Natural-Language Analyst** — Ask commercial questions in plain English. Queries run through a read-only PostgreSQL loop (`SET LOCAL TRANSACTION READ ONLY` with timeouts), verify substantive numbers in prose against tool outputs, render interactive charts, and export persisted results to `XLSX`, `CSV`, or `PDF`.
+- **RFx Co-pilot & Vendor Communications** — Draft RFx clarifications and vendor follow-ups directly from open issues. Note: the email outbox/inbox is **stubbed/simulated** (no real SMTP) and is clearly labelled in the UI.
 
-# Verification commands
-.venv/bin/pytest tests/ -v
-.venv/bin/python scripts/eval.py --self-check
-.venv/bin/python scripts/eval_normalized.py
+---
+
+## Architecture Overview
+
+| Layer | Technology |
+| --- | --- |
+| **Backend API** | Python + FastAPI + Pydantic v2 + `psycopg` |
+| **Database** | PostgreSQL (schema auto-created from `DB_SCHEMA`, `NUMERIC(20,6)` financials, `BYTEA` document storage, immutable `decisions` trigger, read-only analytical views) |
+| **AI Provider** | OpenAI API (`OPENAI_API_KEY`) with per-task model routing (`extract`, `vision`, `verify`, `copilot`, `analyst`) validated live against `/v1/models` |
+| **Document Parsing** | `openpyxl` (`.xlsx`), `pymupdf` (`.pdf`), `python-docx` (`.docx`), `Pillow` (EXIF auto-rotate for images), Python stdlib `email` |
+| **Frontend UI** | React + Vite + TypeScript + Recharts + Lucide icons |
+
+---
+
+## Prerequisites
+
+- Python `3.12+` with a virtual environment at `.venv`
+- Node.js & npm (with `frontend/node_modules` installed)
+- PostgreSQL database (connection configured via `.env`)
+- OpenAI API key (`OPENAI_API_KEY`)
+
+---
+
+## Configuration
+
+Copy `.env.example` to `.env` and fill in your credentials:
+
+```env
+DB_HOST=your_host
+DB_PORT=5432
+DB_NAME=your_db
+DB_USER=your_user
+DB_PASSWORD=your_password
+DB_SSL_MODE=require
+DB_SCHEMA=aerchain
+
+OPENAI_API_KEY=your_openai_api_key
 ```
 
-## Key Deliverables
-- **[docs/NOTE.md](docs/NOTE.md)** — One-page note on product decisions, trade-offs, deliberate omissions, and limitations.
-- **[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)** — Reproducible evaluator-driven live demo walkthrough.
-- **[docs/DECISIONS.md](docs/DECISIONS.md)** — Append-only architecture & judgment log.
-- **[architecture.md](architecture.md)** — System architecture as built.
-- **[DESIGN.md](DESIGN.md)** — Primary UI design specification.
+Optional environment variables:
 
-## Vendor D Physical Phone Photo Note
-Clean printable rate card is at `data/generated/vendor_d/rate_card_printable.pdf` (and `.html`). We do not fabricate a synthetic phone photo; place a real angled phone photo at `data/generated/vendor_d/vendor_d_rate_card_photo.jpg` (or `.png`) to test real mobile photography live.
+| Variable | Description |
+| --- | --- |
+| `OPENAI_MODEL_EXTRACT` | Override model for document extraction |
+| `OPENAI_MODEL_VISION` | Override model for image/rate-card vision extraction |
+| `OPENAI_MODEL_VERIFY` | Override model for independent cross-verification |
+| `OPENAI_MODEL_COPILOT` | Override model for RFx co-pilot & clarification drafting |
+| `OPENAI_MODEL_ANALYST` | Override model for natural-language SQL analyst |
+| `OPENAI_TIMEOUT_SECONDS` | API timeout in seconds (default: `120`) |
+| `OPENAI_MAX_RETRIES` | Retry count for transient API errors (default: `2`) |
+| `CORS_ORIGINS` | Allowed frontend origins (default: `http://localhost:5173,http://127.0.0.1:5173`) |
+
+---
+
+## Quick Start
+
+Start both the FastAPI backend and the React + Vite frontend with a single script:
+
+```bash
+./start.sh
+```
+
+Once started:
+
+- **Web UI:** `http://127.0.0.1:5173`
+- **Backend API:** `http://127.0.0.1:8000`
+- **Health Check:** `http://127.0.0.1:8000/api/health`
+
+Press `Ctrl+C` to stop both services cleanly.
+
+### Startup Script Options
+
+```bash
+./start.sh --backend-only   # Start only the FastAPI backend
+./start.sh --frontend-only  # Start only the React + Vite frontend
+./start.sh --help           # Show usage options
+
+# Override default host/ports if needed
+HOST=127.0.0.1 BACKEND_PORT=8001 FRONTEND_PORT=5174 ./start.sh
+```
+
+---
+
+## Application Views
+
+| Tab | Purpose |
+| --- | --- |
+| **Co-pilot** | RFx overview, upload/version documents, and AI-assisted guidance |
+| **Comms (Stubbed)** | Simulated vendor email outbox/inbox, clarification drafts, and revision conflict detection |
+| **Comparison Grid** | Side-by-side normalized vendor quote matrix with status badges and the Evidence Drawer |
+| **Issues** | Open ambiguities, missing data, conditional terms, injection flags, and immutable Decision Log |
+| **Analyst** | Plain-English Q&A over read-only PostgreSQL views with verified figures, charts, and `XLSX`/`CSV`/`PDF` exports |
+| **Award Memo** | Standalone and split award scenarios, conditional rebate impact, and `PROVISIONAL` sign-off gate |
+
+---
+
+## Security & Trust Model
+
+- **Untrusted Vendor Input:** All vendor files and emails are treated as untrusted data, wrapped in isolation boundaries, parsed with zero tool access during extraction, and scanned for prompt-injection instructions. Any detected instructions are ignored and surfaced as issues.
+- **Read-Only Analytics:** Natural-language analyst queries execute strictly inside read-only PostgreSQL transactions with timeouts.
+- **No Secret Exposure:** Credentials are loaded from `.env` via Pydantic `SecretStr` and are never logged, serialized, or stored in database tables.
+- **Stubbed Integrations:** Email send/receive is simulated locally with no external SMTP traffic and is labelled as stubbed throughout the UI.
+
+---
+
+## Further Documentation
+
+- **[architecture.md](architecture.md)** — System architecture and module layout
+- **[DESIGN.md](DESIGN.md)** — Visual language, typography, color system, and component patterns
+- **[docs/DECISIONS.md](docs/DECISIONS.md)** — Architectural and product decision log
+- **[docs/NOTE.md](docs/NOTE.md)** — Product thesis, trade-offs, and known limitations
