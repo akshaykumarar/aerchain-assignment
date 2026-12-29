@@ -1,0 +1,73 @@
+{
+  "mandatory_questions": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "attachment_required_questions": {
+    "1": "ISO_9001",
+    "3": "ECT_TEST",
+    "7": "FSC"
+  },
+  "evaluation_date": "2026-10-25",
+  "vendors": {
+    "A": {
+      "expected_qualified": true,
+      "iso_9001": "valid",
+      "ect_test": "valid",
+      "fsc": "not_claimed",
+      "unanswered_questions": [],
+      "reasons": [
+        "All mandatory Q1\u2013Q4 met with valid ISO 9001 (2028-03-31) and NABL ECT report (2027-08-13)."
+      ]
+    },
+    "B": {
+      "expected_qualified": false,
+      "iso_9001": "expired",
+      "ect_test": "missing_doc",
+      "fsc": "not_claimed",
+      "unanswered_questions": [],
+      "reasons": [
+        "Q1 mandatory fail: ISO 9001 certificate expired 2025-11-30.",
+        "Q3 mandatory fail: ECT report promised in response ('attached herewith') but absent."
+      ]
+    },
+    "C": {
+      "expected_qualified": true,
+      "iso_9001": "valid",
+      "ect_test": "valid",
+      "fsc": "expired_optional",
+      "unanswered_questions": [],
+      "reasons": [
+        "All mandatory Q1\u2013Q4 met with valid ISO 9001 (2027-09-14) and NABL ECT report (2027-06-19).",
+        "Info warning: optional Q7 FSC certificate expired 2026-01-15."
+      ]
+    },
+    "D": {
+      "expected_qualified": true,
+      "iso_9001": "valid",
+      "ect_test": "valid",
+      "fsc": "not_claimed",
+      "unanswered_questions": [],
+      "reasons": [
+        "All mandatory Q1\u2013Q4 met with valid ISO 9001 (2028-06-30) and NABL ECT report (2027-09-04)."
+      ]
+    },
+    "E": {
+      "expected_qualified": false,
+      "iso_9001": "valid",
+      "ect_test": "missing_doc",
+      "fsc": "not_claimed",
+      "unanswered_questions": [
+        6,
+        9,
+        10
+      ],
+      "reasons": [
+        "Q3 mandatory fail: ECT report promised 'next week', not attached.",
+        "Optional Q6, Q9, Q10 unanswered."
+      ]
+    }
+  }
+}

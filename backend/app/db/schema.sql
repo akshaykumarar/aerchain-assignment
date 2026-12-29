@@ -1,0 +1,610 @@
+-- PostgreSQL schema for Kill the Quote Spreadsheet (applied inside DB_SCHEMA)
+-- All financial, quantity, weight, FX, tax, discount, and total values use NUMERIC(20,6).
+-- Canonical statuses: stated | derived | assumed | ambiguous | missing | buyer_confirmed.
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- 1. RFx Root & Immutable Version Snapshots
+CREATE TABLE IF NOT EXISTS rfx (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_code                    TEXT NOT NULL UNIQUE,
+    title                       TEXT NOT NULL,
+    buyer_company               TEXT NOT NULL,
+    buyer_contact               TEXT NOT NULL DEFAULT '',
+    buyer_email                 TEXT NOT NULL DEFAULT '',
+    category                    TEXT NOT NULL DEFAULT 'Corrugated Packaging',
+    description                 TEXT NOT NULL DEFAULT '',
+    status                      TEXT NOT NULL DEFAULT 'draft'
+                                CHECK (status IN ('draft', 'approved', 'closed')),
+    current_version_num         INTEGER NOT NULL DEFAULT 1,
+    currency_base               TEXT NOT NULL DEFAULT 'INR',
+    delivery_location           TEXT NOT NULL DEFAULT '',
+    incoterm_freight_basis      TEXT NOT NULL DEFAULT '',
+    tax_treatment               TEXT NOT NULL DEFAULT '',
+    payment_terms               TEXT NOT NULL DEFAULT '',
+    validity_days               INTEGER,
+    contract_duration_months    INTEGER,
+    fx_rate_usd_inr             NUMERIC(20,6) NOT NULL DEFAULT 86.500000,
+    fx_rate_source              TEXT NOT NULL DEFAULT 'Reference rate (editable buyer assumption)',
+    fx_rate_date                TEXT NOT NULL DEFAULT '2026-10-15',
+    rsc_joint_allowance_mm      NUMERIC(20,6) NOT NULL DEFAULT 35.000000,
+    rsc_trim_mm                 NUMERIC(20,6) NOT NULL DEFAULT 15.000000,
+    rsc_flute_takeup_jsonb      JSONB NOT NULL DEFAULT '{"E":"1.27","B":"1.36","C":"1.43","BC":"1.40","BCE":"1.45"}'::jsonb,
+    gst_default_rate_pct        NUMERIC(20,6) NOT NULL DEFAULT 12.000000,
+    approved_at                 TIMESTAMPTZ,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS rfx_versions (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id          UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    version_num     INTEGER NOT NULL,
+    snapshot_jsonb  JSONB NOT NULL,
+    change_note     TEXT NOT NULL DEFAULT '',
+    approved_at     TIMESTAMPTZ,
+    created_by      TEXT NOT NULL DEFAULT 'buyer',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (rfx_id, version_num)
+);
+
+-- 2. RFx Line Items (30 lines)
+CREATE TABLE IF NOT EXISTS rfx_line_items (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id              UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    line_number         INTEGER NOT NULL,
+    item_code           TEXT NOT NULL,
+    description         TEXT NOT NULL,
+    ply                 INTEGER NOT NULL CHECK (ply IN (3, 5, 7)),
+    length_mm           NUMERIC(20,6) NOT NULL,
+    width_mm            NUMERIC(20,6) NOT NULL,
+    height_mm           NUMERIC(20,6) NOT NULL,
+    flute_type          TEXT NOT NULL,
+    gsm_spec_jsonb      JSONB NOT NULL DEFAULT '{}'::jsonb,
+    gsm_label           TEXT NOT NULL DEFAULT '',
+    print_spec          TEXT NOT NULL DEFAULT '',
+    is_printed          BOOLEAN NOT NULL DEFAULT FALSE,
+    is_die_cut          BOOLEAN NOT NULL DEFAULT FALSE,
+    nominal_weight_kg   NUMERIC(20,6),
+    annual_qty          NUMERIC(20,6) NOT NULL,
+    uom                 TEXT NOT NULL DEFAULT 'piece',
+    notes               TEXT NOT NULL DEFAULT '',
+    active              BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (rfx_id, line_number),
+    UNIQUE (rfx_id, item_code)
+);
+
+-- 3. Vendors & RFx Participation
+CREATE TABLE IF NOT EXISTS vendors (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    vendor_code     TEXT NOT NULL UNIQUE,
+    name            TEXT NOT NULL,
+    city            TEXT NOT NULL DEFAULT '',
+    state           TEXT NOT NULL DEFAULT '',
+    contact_name    TEXT NOT NULL DEFAULT '',
+    email           TEXT NOT NULL DEFAULT '',
+    gstin           TEXT NOT NULL DEFAULT '',
+    notes           TEXT NOT NULL DEFAULT '',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS rfx_vendors (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                      UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    vendor_id                   UUID NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+    invited_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    response_status             TEXT NOT NULL DEFAULT 'pending'
+                                CHECK (response_status IN ('pending', 'partial', 'received', 'clarified', 'disqualified')),
+    qualification_status        TEXT NOT NULL DEFAULT 'pending_review'
+                                CHECK (qualification_status IN ('qualified', 'disqualified', 'pending_review')),
+    qualification_reasons_jsonb JSONB NOT NULL DEFAULT '[]'::jsonb,
+    updated_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (rfx_id, vendor_id)
+);
+
+-- 4. Stubbed Email Outbox / Inbox (explicitly simulated)
+CREATE TABLE IF NOT EXISTS emails (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id              UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    vendor_id           UUID NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+    direction           TEXT NOT NULL CHECK (direction IN ('outbound', 'inbound')),
+    email_type          TEXT NOT NULL CHECK (email_type IN ('rfx_invite', 'vendor_reply', 'clarification_request', 'clarification_reply')),
+    subject             TEXT NOT NULL,
+    body_text           TEXT NOT NULL,
+    from_addr           TEXT NOT NULL DEFAULT '',
+    to_addr             TEXT NOT NULL DEFAULT '',
+    status              TEXT NOT NULL CHECK (status IN ('draft', 'sent_stub', 'received_stub')),
+    in_reply_to_id      UUID REFERENCES emails(id) ON DELETE SET NULL,
+    is_stubbed          BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    sent_at             TIMESTAMPTZ
+);
+
+-- 5. Documents, Immutable Versions & Isolated BYTEA Blob Storage
+CREATE TABLE IF NOT EXISTS documents (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                  UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    vendor_id               UUID REFERENCES vendors(id) ON DELETE SET NULL,
+    logical_name            TEXT NOT NULL,
+    doc_kind                TEXT NOT NULL CHECK (doc_kind IN ('quote', 'certificate', 'test_report', 'questionnaire', 'price_history', 'other')),
+    cert_type               TEXT,
+    current_version_num     INTEGER NOT NULL DEFAULT 0,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (rfx_id, vendor_id, logical_name)
+);
+
+CREATE TABLE IF NOT EXISTS document_versions (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    document_id                 UUID NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    email_id                    UUID REFERENCES emails(id) ON DELETE SET NULL,
+    version_num                 INTEGER NOT NULL,
+    original_filename           TEXT NOT NULL,
+    file_format                 TEXT NOT NULL CHECK (file_format IN ('xlsx', 'pdf', 'docx', 'jpg', 'jpeg', 'png', 'eml', 'txt', 'csv')),
+    mime_type                   TEXT NOT NULL,
+    sha256                      TEXT NOT NULL,
+    byte_size                   BIGINT NOT NULL,
+    is_duplicate_of_version_id  UUID REFERENCES document_versions(id) ON DELETE SET NULL,
+    cert_valid_from             TEXT,
+    cert_valid_until            TEXT,
+    cert_issuer                 TEXT,
+    cert_number                 TEXT,
+    uploaded_by                 TEXT NOT NULL DEFAULT 'seed',
+    ingestion_notes_jsonb       JSONB NOT NULL DEFAULT '{}'::jsonb,
+    uploaded_at                 TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (document_id, version_num)
+);
+CREATE INDEX IF NOT EXISTS idx_doc_versions_sha256 ON document_versions(sha256);
+
+CREATE TABLE IF NOT EXISTS document_blobs (
+    document_version_id     UUID PRIMARY KEY REFERENCES document_versions(id) ON DELETE CASCADE,
+    content                 BYTEA NOT NULL
+);
+
+-- 6. Evidence Locators & Optional Visual Crops
+CREATE TABLE IF NOT EXISTS evidence (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    document_version_id     UUID NOT NULL REFERENCES document_versions(id) ON DELETE CASCADE,
+    source_type             TEXT NOT NULL CHECK (source_type IN (
+                                'xlsx_cell', 'pdf_text', 'pdf_region', 'docx_paragraph',
+                                'docx_table_cell', 'image_region', 'email_span', 'computed_ref', 'historical_ref'
+                            )),
+    page_num                INTEGER,
+    sheet_name              TEXT,
+    cell_ref                TEXT,
+    paragraph_idx           INTEGER,
+    bbox_jsonb              JSONB,
+    verbatim_text           TEXT NOT NULL,
+    crop_blob               BYTEA,
+    crop_mime_type          TEXT,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 7. OpenAI Model Execution Audit Runs (never stores secrets)
+CREATE TABLE IF NOT EXISTS model_execution_runs (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                  UUID REFERENCES rfx(id) ON DELETE SET NULL,
+    document_version_id     UUID REFERENCES document_versions(id) ON DELETE SET NULL,
+    purpose                 TEXT NOT NULL CHECK (purpose IN (
+                                'extract', 'vision', 'verify', 'match', 'cert_extract',
+                                'questionnaire_extract', 'copilot', 'analyst', 'clarification'
+                            )),
+    model_id                TEXT NOT NULL,
+    prompt_version          TEXT NOT NULL DEFAULT 'v1',
+    schema_version          TEXT NOT NULL DEFAULT 'v1',
+    status                  TEXT NOT NULL CHECK (status IN ('running', 'succeeded', 'failed', 'timed_out')),
+    latency_ms              INTEGER,
+    token_usage_jsonb       JSONB,
+    raw_output_jsonb        JSONB,
+    validation_errors_jsonb JSONB NOT NULL DEFAULT '[]'::jsonb,
+    injection_flags_jsonb   JSONB NOT NULL DEFAULT '[]'::jsonb,
+    error_message           TEXT,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 8. Historical Last-Year Prices
+CREATE TABLE IF NOT EXISTS historical_prices (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                      UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    rfx_line_item_id            UUID NOT NULL REFERENCES rfx_line_items(id) ON DELETE CASCADE,
+    vendor_id                   UUID REFERENCES vendors(id) ON DELETE SET NULL,
+    price_inr_per_piece         NUMERIC(20,6) NOT NULL,
+    original_price              NUMERIC(20,6) NOT NULL,
+    original_unit               TEXT NOT NULL DEFAULT 'per_piece',
+    period_label                TEXT NOT NULL DEFAULT 'FY2025-26',
+    source_document_version_id  UUID REFERENCES document_versions(id) ON DELETE SET NULL,
+    evidence_id                 UUID REFERENCES evidence(id) ON DELETE SET NULL,
+    notes                       TEXT NOT NULL DEFAULT '',
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_hist_prices_line_vendor ON historical_prices(rfx_id, rfx_line_item_id, vendor_id);
+
+-- 9. Extracted Values (append-only, never overwritten)
+CREATE TABLE IF NOT EXISTS extracted_values (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    execution_run_id        UUID REFERENCES model_execution_runs(id) ON DELETE SET NULL,
+    document_version_id     UUID NOT NULL REFERENCES document_versions(id) ON DELETE CASCADE,
+    rfx_id                  UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    vendor_id               UUID NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+    matched_line_item_id    UUID REFERENCES rfx_line_items(id) ON DELETE SET NULL,
+    match_status            TEXT NOT NULL DEFAULT 'unmatched'
+                            CHECK (match_status IN ('matched', 'ambiguous', 'unmatched', 'rate_card_rule')),
+    match_candidates_jsonb  JSONB NOT NULL DEFAULT '[]'::jsonb,
+    match_reason            TEXT NOT NULL DEFAULT '',
+    raw_item_text           TEXT NOT NULL,
+    raw_price_str           TEXT NOT NULL,
+    parsed_price            NUMERIC(20,6),
+    raw_currency            TEXT,
+    raw_unit_basis          TEXT,
+    pack_size               NUMERIC(20,6),
+    tax_basis_raw           TEXT,
+    tax_rate_pct_raw        NUMERIC(20,6),
+    freight_basis_raw       TEXT,
+    ply_scope               INTEGER,
+    print_scope             TEXT,
+    spec_deviation_note     TEXT,
+    alt_reading_group_id    UUID,
+    evidence_id             UUID REFERENCES evidence(id) ON DELETE SET NULL,
+    verification_checks_jsonb JSONB NOT NULL DEFAULT '{}'::jsonb,
+    status                  TEXT NOT NULL CHECK (status IN ('stated', 'derived', 'assumed', 'ambiguous', 'missing', 'buyer_confirmed')),
+    is_active               BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_extracted_values_lookup ON extracted_values(rfx_id, vendor_id, matched_line_item_id, is_active);
+
+-- 10. Extracted Header Terms (discounts, freight, tax, validity, payment, lead time, MOQ, references)
+CREATE TABLE IF NOT EXISTS extracted_header_terms (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    execution_run_id        UUID REFERENCES model_execution_runs(id) ON DELETE SET NULL,
+    document_version_id     UUID NOT NULL REFERENCES document_versions(id) ON DELETE CASCADE,
+    rfx_id                  UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    vendor_id               UUID NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+    term_type               TEXT NOT NULL CHECK (term_type IN (
+                                'discount', 'freight', 'tax', 'validity', 'payment_terms',
+                                'lead_time', 'moq', 'surcharge', 'price_basis_ref', 'other'
+                            )),
+    raw_value               TEXT NOT NULL,
+    structured_jsonb        JSONB NOT NULL DEFAULT '{}'::jsonb,
+    evidence_id             UUID REFERENCES evidence(id) ON DELETE SET NULL,
+    status                  TEXT NOT NULL CHECK (status IN ('stated', 'derived', 'assumed', 'ambiguous', 'missing', 'buyer_confirmed')),
+    is_active               BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 11. Quality Questionnaire & Responses
+CREATE TABLE IF NOT EXISTS questionnaire_questions (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                  UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    q_num                   INTEGER NOT NULL,
+    category                TEXT NOT NULL DEFAULT '',
+    question_text           TEXT NOT NULL,
+    is_mandatory            BOOLEAN NOT NULL DEFAULT FALSE,
+    requires_attachment     BOOLEAN NOT NULL DEFAULT FALSE,
+    required_cert_type      TEXT,
+    expected_answer_type    TEXT NOT NULL DEFAULT 'yes_no',
+    UNIQUE (rfx_id, q_num)
+);
+
+CREATE TABLE IF NOT EXISTS questionnaire_responses (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    execution_run_id            UUID REFERENCES model_execution_runs(id) ON DELETE SET NULL,
+    rfx_id                      UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    vendor_id                   UUID NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+    question_id                 UUID NOT NULL REFERENCES questionnaire_questions(id) ON DELETE CASCADE,
+    document_version_id         UUID REFERENCES document_versions(id) ON DELETE SET NULL,
+    raw_answer                  TEXT,
+    normalized_answer           TEXT,
+    linked_certificate_doc_id   UUID REFERENCES documents(id) ON DELETE SET NULL,
+    proof_status                TEXT NOT NULL DEFAULT 'unverified'
+                                CHECK (proof_status IN ('verified', 'missing_doc', 'expired_doc', 'claimed_only', 'not_required', 'unverified')),
+    evidence_id                 UUID REFERENCES evidence(id) ON DELETE SET NULL,
+    status                      TEXT NOT NULL CHECK (status IN ('stated', 'derived', 'assumed', 'ambiguous', 'missing', 'buyer_confirmed')),
+    is_active                   BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 12. Deterministic Recalc Runs, Normalized Values & Conversion Records
+CREATE TABLE IF NOT EXISTS recalc_runs (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id          UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    trigger_reason  TEXT NOT NULL,
+    summary_jsonb   JSONB NOT NULL DEFAULT '{}'::jsonb,
+    started_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at    TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS normalized_values (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    recalc_run_id               UUID NOT NULL REFERENCES recalc_runs(id) ON DELETE CASCADE,
+    rfx_id                      UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    rfx_line_item_id            UUID NOT NULL REFERENCES rfx_line_items(id) ON DELETE CASCADE,
+    vendor_id                   UUID NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+    source_extracted_value_id   UUID REFERENCES extracted_values(id) ON DELETE SET NULL,
+    source_doc_version_id       UUID REFERENCES document_versions(id) ON DELETE SET NULL,
+    base_unit_inr               NUMERIC(20,6),
+    freight_per_piece_inr       NUMERIC(20,6),
+    landed_ex_tax_inr           NUMERIC(20,6),
+    sensitivity_low_inr         NUMERIC(20,6),
+    sensitivity_high_inr        NUMERIC(20,6),
+    annual_line_spend_inr       NUMERIC(20,6),
+    freight_basis               TEXT NOT NULL DEFAULT 'unknown',
+    tax_basis                   TEXT NOT NULL DEFAULT 'ex_tax',
+    weight_used_kg              NUMERIC(20,6),
+    weight_source               TEXT,
+    conversion_formula          TEXT NOT NULL DEFAULT '',
+    flags_jsonb                 JSONB NOT NULL DEFAULT '[]'::jsonb,
+    status                      TEXT NOT NULL CHECK (status IN ('stated', 'derived', 'assumed', 'ambiguous', 'missing', 'buyer_confirmed')),
+    is_current                  BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_norm_current ON normalized_values(rfx_id, rfx_line_item_id, vendor_id, is_current);
+
+CREATE TABLE IF NOT EXISTS conversion_records (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    normalized_value_id     UUID NOT NULL REFERENCES normalized_values(id) ON DELETE CASCADE,
+    step_order              INTEGER NOT NULL,
+    step_name               TEXT NOT NULL,
+    formula                 TEXT NOT NULL,
+    inputs_jsonb            JSONB NOT NULL DEFAULT '{}'::jsonb,
+    output_value            NUMERIC(20,6),
+    output_unit             TEXT NOT NULL DEFAULT '',
+    note                    TEXT NOT NULL DEFAULT ''
+);
+
+-- 13. Issues & Immutable Buyer Decisions
+CREATE TABLE IF NOT EXISTS issues (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                  UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    vendor_id               UUID REFERENCES vendors(id) ON DELETE SET NULL,
+    rfx_line_item_id        UUID REFERENCES rfx_line_items(id) ON DELETE SET NULL,
+    document_version_id     UUID REFERENCES document_versions(id) ON DELETE SET NULL,
+    issue_type              TEXT NOT NULL,
+    severity                TEXT NOT NULL CHECK (severity IN ('blocker', 'material', 'info')),
+    title                   TEXT NOT NULL,
+    description             TEXT NOT NULL,
+    inr_impact              NUMERIC(20,6),
+    impact_basis            TEXT NOT NULL DEFAULT '',
+    evidence_ids_jsonb      JSONB NOT NULL DEFAULT '[]'::jsonb,
+    dedup_key               TEXT,
+    status                  TEXT NOT NULL DEFAULT 'open'
+                            CHECK (status IN ('open', 'confirmed', 'corrected', 'assumed', 'clarification_sent', 'dismissed')),
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    resolved_at             TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_issues_dedup ON issues(rfx_id, dedup_key) WHERE dedup_key IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS decisions (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                  UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    issue_id                UUID REFERENCES issues(id) ON DELETE SET NULL,
+    action_type             TEXT NOT NULL CHECK (action_type IN (
+                                'confirm', 'correct', 'set_assumption', 'draft_clarification',
+                                'override_fx', 'override_freight', 'override_weight',
+                                'resolve_conflict', 'approve_rfx', 'approve_award', 'map_unmatched_row'
+                            )),
+    target_table            TEXT NOT NULL,
+    target_id               TEXT NOT NULL,
+    previous_value_jsonb    JSONB,
+    new_value_jsonb         JSONB NOT NULL,
+    rationale               TEXT NOT NULL,
+    actor                   TEXT NOT NULL DEFAULT 'buyer',
+    clarification_email_id  UUID REFERENCES emails(id) ON DELETE SET NULL,
+    recalc_run_id           UUID REFERENCES recalc_runs(id) ON DELETE SET NULL,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Enforce immutability of decisions log at PostgreSQL layer
+CREATE OR REPLACE FUNCTION prevent_decision_mutation()
+RETURNS TRIGGER AS $$
+BEGIN
+    RAISE EXCEPTION 'Decision log records are immutable and cannot be modified or deleted.';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_decisions_immutable_update ON decisions;
+CREATE TRIGGER trg_decisions_immutable_update
+    BEFORE UPDATE OR DELETE ON decisions
+    FOR EACH ROW EXECUTE FUNCTION prevent_decision_mutation();
+
+-- Buyer-confirmed overrides & assumptions (authoritative input to recalc)
+CREATE TABLE IF NOT EXISTS buyer_overrides (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id              UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    vendor_id           UUID REFERENCES vendors(id) ON DELETE CASCADE,
+    rfx_line_item_id    UUID REFERENCES rfx_line_items(id) ON DELETE CASCADE,
+    override_type       TEXT NOT NULL CHECK (override_type IN (
+                            'unit_price_inr_pc', 'pack_size', 'freight_per_piece_inr',
+                            'weight_kg', 'spec_accepted', 'discount_applied', 'line_excluded'
+                        )),
+    override_value_dec  NUMERIC(20,6),
+    override_value_text TEXT,
+    status_label        TEXT NOT NULL CHECK (status_label IN ('buyer_confirmed', 'assumed')),
+    decision_id         UUID REFERENCES decisions(id) ON DELETE RESTRICT,
+    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 14. Award Scenarios & Allocations
+CREATE TABLE IF NOT EXISTS award_scenarios (
+    id                              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                          UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    recalc_run_id                   UUID REFERENCES recalc_runs(id) ON DELETE SET NULL,
+    name                            TEXT NOT NULL,
+    constraints_jsonb               JSONB NOT NULL,
+    total_cost_inr                  NUMERIC(20,6),
+    covered_lines_count             INTEGER NOT NULL DEFAULT 0,
+    total_lines_count               INTEGER NOT NULL DEFAULT 30,
+    comparable_yoy_savings_inr      NUMERIC(20,6),
+    comparable_yoy_lines_count      INTEGER NOT NULL DEFAULT 0,
+    is_provisional                  BOOLEAN NOT NULL DEFAULT TRUE,
+    provisional_reasons_jsonb       JSONB NOT NULL DEFAULT '[]'::jsonb,
+    exclusions_jsonb                JSONB NOT NULL DEFAULT '[]'::jsonb,
+    assumptions_jsonb               JSONB NOT NULL DEFAULT '[]'::jsonb,
+    open_blocker_issue_ids_jsonb    JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at                      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS award_allocations (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    scenario_id             UUID NOT NULL REFERENCES award_scenarios(id) ON DELETE CASCADE,
+    rfx_line_item_id        UUID NOT NULL REFERENCES rfx_line_items(id) ON DELETE CASCADE,
+    vendor_id               UUID REFERENCES vendors(id) ON DELETE SET NULL,
+    allocated_qty           NUMERIC(20,6) NOT NULL,
+    effective_unit_inr      NUMERIC(20,6),
+    freight_inr             NUMERIC(20,6),
+    discount_applied_jsonb  JSONB,
+    line_total_inr          NUMERIC(20,6),
+    status                  TEXT NOT NULL CHECK (status IN ('stated', 'derived', 'assumed', 'ambiguous', 'missing', 'buyer_confirmed')),
+    selection_reason        TEXT NOT NULL DEFAULT ''
+);
+
+-- 15. Natural Language Analyst Sessions, Messages & Result-Bound Query Results
+CREATE TABLE IF NOT EXISTS analyst_sessions (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id      UUID NOT NULL REFERENCES rfx(id) ON DELETE CASCADE,
+    title       TEXT NOT NULL DEFAULT 'Analyst Session',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS query_results (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id          UUID NOT NULL REFERENCES analyst_sessions(id) ON DELETE CASCADE,
+    tool_name           TEXT NOT NULL,
+    query_or_params_jsonb JSONB NOT NULL,
+    columns_jsonb       JSONB NOT NULL,
+    rows_jsonb          JSONB NOT NULL,
+    row_count           INTEGER NOT NULL,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS analyst_messages (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id              UUID NOT NULL REFERENCES analyst_sessions(id) ON DELETE CASCADE,
+    role                    TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    content                 TEXT NOT NULL,
+    tool_calls_jsonb        JSONB NOT NULL DEFAULT '[]'::jsonb,
+    chart_specs_jsonb       JSONB NOT NULL DEFAULT '[]'::jsonb,
+    query_result_ids_jsonb  JSONB NOT NULL DEFAULT '[]'::jsonb,
+    basis_jsonb             JSONB NOT NULL DEFAULT '{}'::jsonb,
+    verified_numbers_jsonb  JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 16. Read-Only Analytical Views (for NL Analyst SQL tool)
+CREATE OR REPLACE VIEW v_comparison_grid AS
+SELECT
+    l.rfx_id,
+    l.line_number,
+    l.item_code,
+    l.description,
+    l.ply,
+    l.flute_type,
+    l.gsm_label,
+    l.annual_qty,
+    l.nominal_weight_kg,
+    v.vendor_code,
+    v.name AS vendor_name,
+    rv.qualification_status,
+    nv.base_unit_inr,
+    nv.freight_per_piece_inr,
+    nv.landed_ex_tax_inr,
+    nv.annual_line_spend_inr,
+    nv.freight_basis,
+    nv.tax_basis,
+    nv.weight_used_kg,
+    nv.weight_source,
+    nv.status,
+    nv.conversion_formula,
+    ev.raw_price_str,
+    ev.raw_currency,
+    ev.raw_unit_basis
+FROM rfx_line_items l
+CROSS JOIN vendors v
+JOIN rfx_vendors rv ON rv.rfx_id = l.rfx_id AND rv.vendor_id = v.id
+LEFT JOIN normalized_values nv
+    ON nv.rfx_id = l.rfx_id AND nv.rfx_line_item_id = l.id AND nv.vendor_id = v.id AND nv.is_current = TRUE
+LEFT JOIN extracted_values ev ON ev.id = nv.source_extracted_value_id;
+
+CREATE OR REPLACE VIEW v_vendor_summary AS
+SELECT
+    rv.rfx_id,
+    v.vendor_code,
+    v.name AS vendor_name,
+    v.city,
+    rv.response_status,
+    rv.qualification_status,
+    COUNT(nv.id) FILTER (WHERE nv.base_unit_inr IS NOT NULL) AS priced_lines,
+    COUNT(nv.id) FILTER (WHERE nv.status = 'missing') AS missing_lines,
+    COUNT(nv.id) FILTER (WHERE nv.status = 'ambiguous') AS ambiguous_lines,
+    SUM(nv.annual_line_spend_inr) FILTER (WHERE nv.base_unit_inr IS NOT NULL) AS total_base_spend_inr
+FROM rfx_vendors rv
+JOIN vendors v ON v.id = rv.vendor_id
+LEFT JOIN normalized_values nv
+    ON nv.rfx_id = rv.rfx_id AND nv.vendor_id = v.id AND nv.is_current = TRUE
+GROUP BY rv.rfx_id, v.vendor_code, v.name, v.city, rv.response_status, rv.qualification_status;
+
+CREATE OR REPLACE VIEW v_questionnaire_status AS
+SELECT
+    qr.rfx_id,
+    v.vendor_code,
+    v.name AS vendor_name,
+    qq.q_num,
+    qq.category,
+    qq.question_text,
+    qq.is_mandatory,
+    qq.requires_attachment,
+    qq.required_cert_type,
+    qr.raw_answer,
+    qr.normalized_answer,
+    qr.proof_status,
+    qr.status
+FROM questionnaire_responses qr
+JOIN vendors v ON v.id = qr.vendor_id
+JOIN questionnaire_questions qq ON qq.id = qr.question_id
+WHERE qr.is_active = TRUE;
+
+CREATE OR REPLACE VIEW v_open_issues AS
+SELECT
+    i.rfx_id,
+    i.id AS issue_id,
+    v.vendor_code,
+    v.name AS vendor_name,
+    l.line_number,
+    l.item_code,
+    i.issue_type,
+    i.severity,
+    i.title,
+    i.description,
+    i.inr_impact,
+    i.impact_basis,
+    i.status
+FROM issues i
+LEFT JOIN vendors v ON v.id = i.vendor_id
+LEFT JOIN rfx_line_items l ON l.id = i.rfx_line_item_id
+WHERE i.status = 'open';
+
+CREATE OR REPLACE VIEW v_historical_comparison AS
+SELECT
+    l.rfx_id,
+    l.line_number,
+    l.item_code,
+    l.description,
+    l.annual_qty,
+    hp.price_inr_per_piece AS last_year_benchmark_inr,
+    hp.period_label
+FROM rfx_line_items l
+LEFT JOIN historical_prices hp
+    ON hp.rfx_id = l.rfx_id AND hp.rfx_line_item_id = l.id AND hp.vendor_id IS NULL;
+
+CREATE OR REPLACE VIEW v_header_terms AS
+SELECT
+    ht.rfx_id,
+    v.vendor_code,
+    v.name AS vendor_name,
+    ht.term_type,
+    ht.raw_value,
+    ht.structured_jsonb,
+    ht.status
+FROM extracted_header_terms ht
+JOIN vendors v ON v.id = ht.vendor_id
+WHERE ht.is_active = TRUE;

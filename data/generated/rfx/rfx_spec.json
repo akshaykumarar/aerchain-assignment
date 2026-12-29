@@ -1,0 +1,1074 @@
+{
+  "rfx_code": "RFX-2026-CORR-01",
+  "title": "Annual Rate Contract \u2014 Corrugated Packaging (FY 2026\u201327)",
+  "buyer_company": "Sahyadri Foods & Home Care Pvt. Ltd.",
+  "buyer_contact": "Priya Kulkarni",
+  "buyer_email": "priya.kulkarni@sahyadrifoods.example.com",
+  "category": "Corrugated Packaging (3/5/7-Ply Cartons)",
+  "delivery_location": "Chakan MIDC Plant, Pune, Maharashtra 410501",
+  "incoterm_freight_basis": "FOR Destination \u2014 Chakan MIDC Plant, Pune",
+  "tax_treatment": "Ex-GST (HSN 48191010, GST @ 12% extra as applicable)",
+  "payment_terms": "Net 45 days from GRN",
+  "validity_days": 90,
+  "contract_duration_months": 12,
+  "currency_base": "INR",
+  "fx_rate_usd_inr": "86.50",
+  "fx_rate_source": "Reference rate (FY26 Q3 illustrative) \u2014 editable buyer assumption",
+  "fx_rate_date": "2026-10-15",
+  "rsc_joint_allowance_mm": "35",
+  "rsc_trim_mm": "15",
+  "rsc_flute_takeup": {
+    "E": "1.27",
+    "B": "1.36",
+    "C": "1.43",
+    "BC": "1.40",
+    "BCE": "1.45"
+  },
+  "lines": [
+    {
+      "line_number": 1,
+      "item_code": "COR-3P-001",
+      "description": "Bath Soap Inner Caddy 100g x 24",
+      "ply": 3,
+      "length_mm": "280",
+      "width_mm": "190",
+      "height_mm": "120",
+      "flute_type": "E",
+      "liner_gsms": [
+        120,
+        120
+      ],
+      "flute_gsms": [
+        100
+      ],
+      "flute_codes": [
+        "E"
+      ],
+      "gsm_label": "120/100/120",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 135000,
+      "nominal_weight_kg": "0.1200",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 2,
+      "item_code": "COR-3P-002",
+      "description": "Biscuit Family Pack Tray 200g x 12",
+      "ply": 3,
+      "length_mm": "310",
+      "width_mm": "220",
+      "height_mm": "110",
+      "flute_type": "E",
+      "liner_gsms": [
+        120,
+        120
+      ],
+      "flute_gsms": [
+        100
+      ],
+      "flute_codes": [
+        "E"
+      ],
+      "gsm_label": "120/100/120",
+      "print_spec": "Unprinted",
+      "is_printed": false,
+      "is_die_cut": false,
+      "annual_qty": 115000,
+      "nominal_weight_kg": "0.1320",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 3,
+      "item_code": "COR-3P-003",
+      "description": "Toothpaste Inner Display Box 150g x 24",
+      "ply": 3,
+      "length_mm": "260",
+      "width_mm": "180",
+      "height_mm": "130",
+      "flute_type": "B",
+      "liner_gsms": [
+        120,
+        120
+      ],
+      "flute_gsms": [
+        100
+      ],
+      "flute_codes": [
+        "B"
+      ],
+      "gsm_label": "120/100/120",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 120000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 4,
+      "item_code": "COR-3P-004",
+      "description": "Tea Pouch Shelf Tray 250g x 16",
+      "ply": 3,
+      "length_mm": "340",
+      "width_mm": "230",
+      "height_mm": "140",
+      "flute_type": "B",
+      "liner_gsms": [
+        140,
+        120
+      ],
+      "flute_gsms": [
+        100
+      ],
+      "flute_codes": [
+        "B"
+      ],
+      "gsm_label": "140/100/120",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 90000,
+      "nominal_weight_kg": "0.1800",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 5,
+      "item_code": "COR-3P-005",
+      "description": "Face Wash Mono Shipper 100ml x 24",
+      "ply": 3,
+      "length_mm": "300",
+      "width_mm": "210",
+      "height_mm": "150",
+      "flute_type": "B",
+      "liner_gsms": [
+        120,
+        120
+      ],
+      "flute_gsms": [
+        120
+      ],
+      "flute_codes": [
+        "B"
+      ],
+      "gsm_label": "120/120/120",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 78000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 6,
+      "item_code": "COR-3P-006",
+      "description": "Masala Sachet Dispenser Box",
+      "ply": 3,
+      "length_mm": "240",
+      "width_mm": "160",
+      "height_mm": "145",
+      "flute_type": "E",
+      "liner_gsms": [
+        120,
+        120
+      ],
+      "flute_gsms": [
+        100
+      ],
+      "flute_codes": [
+        "E"
+      ],
+      "gsm_label": "120/100/120",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 150000,
+      "nominal_weight_kg": "0.1050",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 7,
+      "item_code": "COR-3P-007",
+      "description": "Instant Coffee Jar Inner Divider Box",
+      "ply": 3,
+      "length_mm": "290",
+      "width_mm": "200",
+      "height_mm": "160",
+      "flute_type": "C",
+      "liner_gsms": [
+        140,
+        120
+      ],
+      "flute_gsms": [
+        120
+      ],
+      "flute_codes": [
+        "C"
+      ],
+      "gsm_label": "140/120/120",
+      "print_spec": "Unprinted",
+      "is_printed": false,
+      "is_die_cut": true,
+      "annual_qty": 72000,
+      "nominal_weight_kg": "0.1850",
+      "uom": "piece",
+      "notes": "Includes 6-cell partition"
+    },
+    {
+      "line_number": 8,
+      "item_code": "COR-3P-008",
+      "description": "Hair Oil Bottle 200ml Inner Tray x 12",
+      "ply": 3,
+      "length_mm": "320",
+      "width_mm": "240",
+      "height_mm": "130",
+      "flute_type": "B",
+      "liner_gsms": [
+        140,
+        140
+      ],
+      "flute_gsms": [
+        120
+      ],
+      "flute_codes": [
+        "B"
+      ],
+      "gsm_label": "140/120/140",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 86000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 9,
+      "item_code": "COR-3P-009",
+      "description": "Handwash Refill Pouch Outer 750ml x 8",
+      "ply": 3,
+      "length_mm": "350",
+      "width_mm": "240",
+      "height_mm": "175",
+      "flute_type": "C",
+      "liner_gsms": [
+        140,
+        140
+      ],
+      "flute_gsms": [
+        120
+      ],
+      "flute_codes": [
+        "C"
+      ],
+      "gsm_label": "140/120/140",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 82000,
+      "nominal_weight_kg": "0.2400",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 10,
+      "item_code": "COR-3P-010",
+      "description": "Noodle Cup Retail Tray x 12",
+      "ply": 3,
+      "length_mm": "360",
+      "width_mm": "250",
+      "height_mm": "120",
+      "flute_type": "B",
+      "liner_gsms": [
+        120,
+        120
+      ],
+      "flute_gsms": [
+        100
+      ],
+      "flute_codes": [
+        "B"
+      ],
+      "gsm_label": "120/100/120",
+      "print_spec": "Unprinted",
+      "is_printed": false,
+      "is_die_cut": false,
+      "annual_qty": 98000,
+      "nominal_weight_kg": "0.1820",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 11,
+      "item_code": "COR-3P-011",
+      "description": "Muesli Standy Pouch Caddy 400g x 8",
+      "ply": 3,
+      "length_mm": "330",
+      "width_mm": "215",
+      "height_mm": "190",
+      "flute_type": "C",
+      "liner_gsms": [
+        150,
+        120
+      ],
+      "flute_gsms": [
+        120
+      ],
+      "flute_codes": [
+        "C"
+      ],
+      "gsm_label": "150/120/120",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 58000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": "New SKU FY26-27"
+    },
+    {
+      "line_number": 12,
+      "item_code": "COR-3P-012",
+      "description": "Ayurvedic Balm Tin Inner Box x 48",
+      "ply": 3,
+      "length_mm": "250",
+      "width_mm": "175",
+      "height_mm": "110",
+      "flute_type": "E",
+      "liner_gsms": [
+        120,
+        120
+      ],
+      "flute_gsms": [
+        100
+      ],
+      "flute_codes": [
+        "E"
+      ],
+      "gsm_label": "120/100/120",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 90000,
+      "nominal_weight_kg": "0.1020",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 13,
+      "item_code": "COR-5P-013",
+      "description": "Edible Oil Bottle Master 1L x 12",
+      "ply": 5,
+      "length_mm": "410",
+      "width_mm": "310",
+      "height_mm": "285",
+      "flute_type": "BC",
+      "liner_gsms": [
+        150,
+        120,
+        150
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "150/120/120/120/150",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 72000,
+      "nominal_weight_kg": "0.6950",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 14,
+      "item_code": "COR-5P-014",
+      "description": "Detergent Powder Master 1kg x 20",
+      "ply": 5,
+      "length_mm": "460",
+      "width_mm": "340",
+      "height_mm": "300",
+      "flute_type": "BC",
+      "liner_gsms": [
+        180,
+        120,
+        150
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "180/120/120/120/150",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 58000,
+      "nominal_weight_kg": "0.8650",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 15,
+      "item_code": "COR-5P-015",
+      "description": "Whole Wheat Atta Bag Shipper 5kg x 6",
+      "ply": 5,
+      "length_mm": "520",
+      "width_mm": "380",
+      "height_mm": "260",
+      "flute_type": "BC",
+      "liner_gsms": [
+        180,
+        140,
+        180
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "180/120/140/120/180",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 46000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 16,
+      "item_code": "COR-5P-016",
+      "description": "Tomato Ketchup Bottle Shipper 500g x 24",
+      "ply": 5,
+      "length_mm": "430",
+      "width_mm": "300",
+      "height_mm": "255",
+      "flute_type": "BC",
+      "liner_gsms": [
+        150,
+        120,
+        150
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "150/120/120/120/150",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 56000,
+      "nominal_weight_kg": "0.6650",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 17,
+      "item_code": "COR-5P-017",
+      "description": "Mango Juice Tetra Master 1L x 12",
+      "ply": 5,
+      "length_mm": "400",
+      "width_mm": "290",
+      "height_mm": "240",
+      "flute_type": "BC",
+      "liner_gsms": [
+        150,
+        120,
+        150
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "150/120/120/120/150",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 66000,
+      "nominal_weight_kg": "0.5850",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 18,
+      "item_code": "COR-5P-018",
+      "description": "Dishwash Gel Bottle Master 500ml x 24",
+      "ply": 5,
+      "length_mm": "420",
+      "width_mm": "315",
+      "height_mm": "250",
+      "flute_type": "BC",
+      "liner_gsms": [
+        150,
+        120,
+        150
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "150/120/120/120/150",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 52000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": "Standard 150/120/120/120/150 kraft"
+    },
+    {
+      "line_number": 19,
+      "item_code": "COR-5P-019",
+      "description": "Instant Noodles Carton 70g x 96",
+      "ply": 5,
+      "length_mm": "480",
+      "width_mm": "350",
+      "height_mm": "270",
+      "flute_type": "BC",
+      "liner_gsms": [
+        150,
+        120,
+        140
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "150/120/120/120/140",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 64000,
+      "nominal_weight_kg": "0.7550",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 20,
+      "item_code": "COR-5P-020",
+      "description": "Oats Jar Master Carton 1kg x 12",
+      "ply": 5,
+      "length_mm": "440",
+      "width_mm": "320",
+      "height_mm": "260",
+      "flute_type": "BC",
+      "liner_gsms": [
+        180,
+        120,
+        150
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "180/120/120/120/150",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 36000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": "New SKU FY26-27"
+    },
+    {
+      "line_number": 21,
+      "item_code": "COR-5P-021",
+      "description": "Ghee Pet Jar Shipper 500ml x 20",
+      "ply": 5,
+      "length_mm": "415",
+      "width_mm": "305",
+      "height_mm": "275",
+      "flute_type": "BC",
+      "liner_gsms": [
+        180,
+        140,
+        150
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "180/120/140/120/150",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 42000,
+      "nominal_weight_kg": "0.7150",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 22,
+      "item_code": "COR-5P-022",
+      "description": "Shampoo Bottle Master 340ml x 24",
+      "ply": 5,
+      "length_mm": "405",
+      "width_mm": "295",
+      "height_mm": "265",
+      "flute_type": "BC",
+      "liner_gsms": [
+        150,
+        120,
+        150
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "150/120/120/120/150",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 46000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 23,
+      "item_code": "COR-5P-023",
+      "description": "Biscuit Master Carton (48 packs)",
+      "ply": 5,
+      "length_mm": "490",
+      "width_mm": "330",
+      "height_mm": "290",
+      "flute_type": "BC",
+      "liner_gsms": [
+        150,
+        120,
+        150
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "150/120/120/120/150",
+      "print_spec": "Unprinted",
+      "is_printed": false,
+      "is_die_cut": false,
+      "annual_qty": 58000,
+      "nominal_weight_kg": "0.7900",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 24,
+      "item_code": "COR-5P-024",
+      "description": "Pickle Glass Jar Master 400g x 12",
+      "ply": 5,
+      "length_mm": "385",
+      "width_mm": "285",
+      "height_mm": "215",
+      "flute_type": "BC",
+      "liner_gsms": [
+        180,
+        120,
+        180
+      ],
+      "flute_gsms": [
+        140,
+        140
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "180/140/120/140/180",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": true,
+      "annual_qty": 38000,
+      "nominal_weight_kg": "0.6500",
+      "uom": "piece",
+      "notes": "Heavy glass insert compatible"
+    },
+    {
+      "line_number": 25,
+      "item_code": "COR-5P-025",
+      "description": "Liquid Detergent Jerry Can 2L x 6",
+      "ply": 5,
+      "length_mm": "450",
+      "width_mm": "325",
+      "height_mm": "310",
+      "flute_type": "BC",
+      "liner_gsms": [
+        180,
+        140,
+        180
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "180/120/140/120/180",
+      "print_spec": "Unprinted",
+      "is_printed": false,
+      "is_die_cut": false,
+      "annual_qty": 34000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 26,
+      "item_code": "COR-5P-026",
+      "description": "Cold Coffee Can Master 240ml x 24",
+      "ply": 5,
+      "length_mm": "395",
+      "width_mm": "275",
+      "height_mm": "205",
+      "flute_type": "BC",
+      "liner_gsms": [
+        150,
+        120,
+        150
+      ],
+      "flute_gsms": [
+        120,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C"
+      ],
+      "gsm_label": "150/120/120/120/150",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 40000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": "New SKU FY26-27"
+    },
+    {
+      "line_number": 27,
+      "item_code": "COR-7P-027",
+      "description": "Bulk Ghee Tin Export Shipper 15kg",
+      "ply": 7,
+      "length_mm": "510",
+      "width_mm": "380",
+      "height_mm": "360",
+      "flute_type": "BCE",
+      "liner_gsms": [
+        180,
+        150,
+        150,
+        180
+      ],
+      "flute_gsms": [
+        140,
+        140,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C",
+        "E"
+      ],
+      "gsm_label": "180/140/150/140/150/120/180",
+      "print_spec": "1-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 16000,
+      "nominal_weight_kg": "1.5900",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 28,
+      "item_code": "COR-7P-028",
+      "description": "Spice Drum Bulk Outer Carton 20kg",
+      "ply": 7,
+      "length_mm": "550",
+      "width_mm": "410",
+      "height_mm": "390",
+      "flute_type": "BCE",
+      "liner_gsms": [
+        200,
+        150,
+        150,
+        180
+      ],
+      "flute_gsms": [
+        140,
+        140,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C",
+        "E"
+      ],
+      "gsm_label": "200/140/150/140/150/120/180",
+      "print_spec": "Unprinted",
+      "is_printed": false,
+      "is_die_cut": false,
+      "annual_qty": 12000,
+      "nominal_weight_kg": "1.8700",
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 29,
+      "item_code": "COR-7P-029",
+      "description": "Detergent Bulk Sack Shipper 25kg",
+      "ply": 7,
+      "length_mm": "580",
+      "width_mm": "420",
+      "height_mm": "370",
+      "flute_type": "BCE",
+      "liner_gsms": [
+        200,
+        150,
+        150,
+        200
+      ],
+      "flute_gsms": [
+        140,
+        140,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C",
+        "E"
+      ],
+      "gsm_label": "200/140/150/140/150/120/200",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 11000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": ""
+    },
+    {
+      "line_number": 30,
+      "item_code": "COR-7P-030",
+      "description": "Glass Honey Jar Export Pallet Box x 36",
+      "ply": 7,
+      "length_mm": "540",
+      "width_mm": "400",
+      "height_mm": "340",
+      "flute_type": "BCE",
+      "liner_gsms": [
+        180,
+        150,
+        150,
+        180
+      ],
+      "flute_gsms": [
+        140,
+        140,
+        120
+      ],
+      "flute_codes": [
+        "B",
+        "C",
+        "E"
+      ],
+      "gsm_label": "180/140/150/140/150/120/180",
+      "print_spec": "2-Color Flexo",
+      "is_printed": true,
+      "is_die_cut": false,
+      "annual_qty": 9000,
+      "nominal_weight_kg": null,
+      "uom": "piece",
+      "notes": "New export SKU FY26-27 \u2014 no history"
+    }
+  ],
+  "questions": [
+    {
+      "q_num": 1,
+      "question_text": "Do you hold a valid ISO 9001:2015 certification?",
+      "category": "Quality System",
+      "is_mandatory": true,
+      "requires_attachment": true,
+      "required_cert_type": "ISO_9001",
+      "expected_answer_type": "yes_no"
+    },
+    {
+      "q_num": 2,
+      "question_text": "Do you guarantee Bursting Strength (BF) compliance per IS 2771 Part 1 for all quoted lines?",
+      "category": "Quality Spec",
+      "is_mandatory": true,
+      "requires_attachment": false,
+      "required_cert_type": null,
+      "expected_answer_type": "yes_no"
+    },
+    {
+      "q_num": 3,
+      "question_text": "Can you provide NABL-accredited Edge Crush Test (ECT) lab reports issued within the last 12 months?",
+      "category": "Quality Test",
+      "is_mandatory": true,
+      "requires_attachment": true,
+      "required_cert_type": "ECT_TEST",
+      "expected_answer_type": "yes_no"
+    },
+    {
+      "q_num": 4,
+      "question_text": "Do all printing inks comply with food-grade, RoHS, and low-odor FMCG packaging norms?",
+      "category": "Food Safety",
+      "is_mandatory": true,
+      "requires_attachment": false,
+      "required_cert_type": null,
+      "expected_answer_type": "yes_no"
+    },
+    {
+      "q_num": 5,
+      "question_text": "Maximum manufacturing lead time for urgent replenishment orders (target <= 7 working days)?",
+      "category": "Delivery",
+      "is_mandatory": false,
+      "requires_attachment": false,
+      "required_cert_type": null,
+      "expected_answer_type": "numeric"
+    },
+    {
+      "q_num": 6,
+      "question_text": "Monthly spare production capacity available for this contract (MT/month)?",
+      "category": "Capacity",
+      "is_mandatory": false,
+      "requires_attachment": false,
+      "required_cert_type": null,
+      "expected_answer_type": "numeric"
+    },
+    {
+      "q_num": 7,
+      "question_text": "Do you hold valid FSC Chain-of-Custody certification for kraft paper sourcing?",
+      "category": "Sustainability",
+      "is_mandatory": false,
+      "requires_attachment": true,
+      "required_cert_type": "FSC",
+      "expected_answer_type": "yes_no"
+    },
+    {
+      "q_num": 8,
+      "question_text": "Do you hold a valid Factory License and Fire Safety NOC at the supplying plant?",
+      "category": "Compliance",
+      "is_mandatory": false,
+      "requires_attachment": false,
+      "required_cert_type": null,
+      "expected_answer_type": "yes_no"
+    },
+    {
+      "q_num": 9,
+      "question_text": "What was your customer rejection rate over the last 12 months (target < 0.5%)?",
+      "category": "Quality Track Record",
+      "is_mandatory": false,
+      "requires_attachment": false,
+      "required_cert_type": null,
+      "expected_answer_type": "text"
+    },
+    {
+      "q_num": 10,
+      "question_text": "Do you agree to hold 30-day buffer stock within 60 km of Chakan MIDC, Pune?",
+      "category": "Supply Chain",
+      "is_mandatory": false,
+      "requires_attachment": false,
+      "required_cert_type": null,
+      "expected_answer_type": "yes_no"
+    }
+  ],
+  "vendors": [
+    {
+      "code": "A",
+      "name": "Sahyadri Packwell Industries",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "contact_name": "Nitin Deshmukh",
+      "email": "sales@sahyadripackwell.example.com",
+      "gstin": "27AABCS4821M1Z5"
+    },
+    {
+      "code": "B",
+      "name": "Apex Corrugators Export Pvt. Ltd.",
+      "city": "Ahmedabad",
+      "state": "Gujarat",
+      "contact_name": "Meera Shah",
+      "email": "exports@apexcorrugators.example.com",
+      "gstin": "24AAACA9134K1Z9"
+    },
+    {
+      "code": "C",
+      "name": "Deccan Boxcraft LLP",
+      "city": "Nashik",
+      "state": "Maharashtra",
+      "contact_name": "Sandeep Joshi",
+      "email": "quotes@deccanboxcraft.example.com",
+      "gstin": "27AAFFD6720R1Z2"
+    },
+    {
+      "code": "D",
+      "name": "Shree Ganesh Kraft & Cartons",
+      "city": "Pune (Bhosari)",
+      "state": "Maharashtra",
+      "contact_name": "Vikram Patil",
+      "email": "ganeshkraft@example.com",
+      "gstin": "27ACJFS2390B1Z8"
+    },
+    {
+      "code": "E",
+      "name": "Western Paper Packaging Co.",
+      "city": "Vapi",
+      "state": "Gujarat",
+      "contact_name": "Rajesh Mehta",
+      "email": "rajesh@westernpaper.example.com",
+      "gstin": "24AABFW8812N1Z1"
+    }
+  ]
+}

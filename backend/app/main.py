@@ -1,0 +1,148 @@
+"""FastAPI application entrypoint (Phase 2 backend foundation)."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from uuid import UUID
+
+from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+
+from backend.app.config import get_settings
+from backend.app.db.connection import get_conn
+from backend.app.db.migrate import apply_schema
+from backend.app.services.extraction_service import (
+    extract_certificate_metadata,
+    extract_questionnaire_document,
+    extract_quote_document,
+)
+from backend.app.services.ingest_service import get_document_blob, ingest_document
+from backend.app.tools.openai_client import resolve_models
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Ensure DB_SCHEMA exists and migrations are applied on startup."""
+    apply_schema()
+    yield
+
+
+app = FastAPI(title="Kill the Quote Spreadsheet API", version="0.2.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+def health() -> dict[str, object]:
+    """Check API and PostgreSQL schema connectivity."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT current_schema() AS schema_name, COUNT(*) AS tables FROM information_schema.tables WHERE table_schema = current_schema()")
+            info = cur.fetchone()
+    return {"status": "ok", "db_schema": info["schema_name"], "table_count": info["tables"]}
+
+
+@app.get("/api/models")
+def models_status() -> dict[str, object]:
+    """Validate and return resolved live OpenAI model assignments."""
+    try:
+        sel = resolve_models()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"OpenAI model validation failed: {exc}") from exc
+    return {
+        "provider": "openai",
+        "available_models_count": sel.available_count,
+        "roles": {
+            "extract": sel.extract,
+            "vision": sel.vision,
+            "verify": sel.verify,
+            "copilot": sel.copilot,
+            "analyst": sel.analyst,
+        },
+    }
+
+
+@app.get("/api/rfx")
+def list_rfx() -> list[dict[str, object]]:
+    """List RFx headers stored in PostgreSQL."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, rfx_code, title, buyer_company, status, fx_rate_usd_inr, fx_rate_source, fx_rate_date FROM rfx ORDER BY created_at DESC"
+            )
+            return list(cur.fetchall())
+
+
+@app.get("/api/documents/{document_version_id}/blob")
+def download_document_blob(document_version_id: UUID) -> Response:
+    """Serve immutable original binary stored in PostgreSQL document_blobs."""
+    try:
+        content, mime, filename = get_document_blob(document_version_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return Response(
+        content=content,
+        media_type=mime,
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )
+
+
+@app.post("/api/documents/upload")
+async def upload_and_extract(
+    rfx_id: UUID = Form(...),
+    vendor_id: UUID = Form(...),
+    doc_kind: str = Form("quote"),
+    logical_name: str | None = Form(None),
+    run_extraction: bool = Form(True),
+    file: UploadFile = File(...),
+) -> dict[str, object]:
+    """Ingest a vendor document into PostgreSQL BYTEA and optionally run real OpenAI extraction."""
+    raw = await file.read()
+    fname = file.filename or "upload.bin"
+    ing = ingest_document(
+        rfx_id=rfx_id,
+        vendor_id=vendor_id,
+        logical_name=logical_name or f"{doc_kind}:{fname}",
+        doc_kind=doc_kind,
+        original_filename=fname,
+        content=raw,
+        mime_type=file.content_type,
+        uploaded_by="evaluator",
+    )
+    extraction_result: dict[str, object] | None = None
+    if run_extraction and not ing.is_duplicate:
+        if doc_kind == "quote":
+            extraction_result = extract_quote_document(
+                rfx_id=rfx_id,
+                vendor_id=vendor_id,
+                document_version_id=ing.document_version_id,
+                file_format=ing.file_format,
+            )
+        elif doc_kind in ("certificate", "test_report"):
+            extraction_result = extract_certificate_metadata(
+                rfx_id=rfx_id,
+                document_id=ing.document_id,
+                document_version_id=ing.document_version_id,
+                file_format=ing.file_format,
+            )
+        elif doc_kind == "questionnaire":
+            extraction_result = extract_questionnaire_document(
+                rfx_id=rfx_id,
+                vendor_id=vendor_id,
+                document_version_id=ing.document_version_id,
+                file_format=ing.file_format,
+            )
+    return {
+        "document_id": str(ing.document_id),
+        "document_version_id": str(ing.document_version_id),
+        "version_num": ing.version_num,
+        "sha256": ing.sha256,
+        "is_duplicate": ing.is_duplicate,
+        "extraction": extraction_result,
+    }

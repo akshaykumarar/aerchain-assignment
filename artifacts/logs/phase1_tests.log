@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.3, pytest-9.2.0, pluggy-1.7.0 -- /Users/akshaykumar/code/aerchain-assignment/.venv/bin/python3.15
+cachedir: .pytest_cache
+rootdir: /Users/akshaykumar/code/aerchain-assignment
+collecting ... collected 7 items
+
+tests/test_phase1_dataset.py::test_eval_self_check_passes PASSED         [ 14%]
+tests/test_phase1_dataset.py::test_vendor_a_xlsx_has_two_sheets_merged_headers_and_hidden_row PASSED [ 28%]
+tests/test_phase1_dataset.py::test_vendor_c_docx_omits_exactly_three_lines PASSED [ 42%]
+tests/test_phase1_dataset.py::test_vendor_e_eml_has_expected_text_and_attachments PASSED [ 57%]
+tests/test_phase1_dataset.py::test_last_year_prices_has_vendor_e_3_of_4_seven_ply PASSED [ 71%]
+tests/test_phase1_dataset.py::test_eval_detects_silent_error PASSED      [ 85%]
+tests/test_phase1_dataset.py::test_annual_spend_is_near_4_crore PASSED   [100%]
+
+============================== 7 passed in 0.18s ===============================

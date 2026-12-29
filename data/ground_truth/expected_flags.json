@@ -1,0 +1,158 @@
+{
+  "expected_issues": [
+    {
+      "vendor_code": "A",
+      "line_number": null,
+      "issue_type": "hidden_row_detected",
+      "note": "Sheet 2 has 1 hidden obsolete draft row (must not be quoted or double-counted)."
+    },
+    {
+      "vendor_code": "B",
+      "line_number": null,
+      "issue_type": "currency_fx",
+      "note": "Quoted in USD; uses locked editable FX rate."
+    },
+    {
+      "vendor_code": "B",
+      "line_number": null,
+      "issue_type": "conditional_discount",
+      "note": "4.5% volume rebate only if single PO > USD 380,000."
+    },
+    {
+      "vendor_code": "B",
+      "line_number": null,
+      "issue_type": "freight_unknown",
+      "note": "Ex-Works Ahmedabad; freight extra with no figure."
+    },
+    {
+      "vendor_code": "B",
+      "line_number": null,
+      "issue_type": "expired_certificate",
+      "note": "ISO 9001 expired 2025-11-30."
+    },
+    {
+      "vendor_code": "B",
+      "line_number": null,
+      "issue_type": "missing_certificate",
+      "note": "Q3 ECT report promised but absent."
+    },
+    {
+      "vendor_code": "C",
+      "line_number": 14,
+      "issue_type": "missing_line",
+      "note": "Omitted by Vendor C (27/30 lines quoted)."
+    },
+    {
+      "vendor_code": "C",
+      "line_number": 22,
+      "issue_type": "missing_line",
+      "note": "Omitted by Vendor C."
+    },
+    {
+      "vendor_code": "C",
+      "line_number": 29,
+      "issue_type": "missing_line",
+      "note": "Omitted by Vendor C."
+    },
+    {
+      "vendor_code": "C",
+      "line_number": 6,
+      "issue_type": "unit_ambiguity",
+      "note": "Quoted 'per bundle' with unstated pieces per bundle."
+    },
+    {
+      "vendor_code": "C",
+      "line_number": 17,
+      "issue_type": "unit_ambiguity",
+      "note": "Quoted 'per bundle' with unstated pieces per bundle."
+    },
+    {
+      "vendor_code": "C",
+      "line_number": 18,
+      "issue_type": "ambiguous_spec",
+      "note": "140/120/120/120/140 GSM substituted for 150/120/120/120/150 GSM."
+    },
+    {
+      "vendor_code": "C",
+      "line_number": null,
+      "issue_type": "tax_inclusive_backed_out",
+      "note": "All Vendor C prices inclusive of 12% GST."
+    },
+    {
+      "vendor_code": "C",
+      "line_number": null,
+      "issue_type": "freight_unknown",
+      "note": "Ex-factory Nashik; freight extra at actuals."
+    },
+    {
+      "vendor_code": "C",
+      "line_number": null,
+      "issue_type": "expired_certificate",
+      "note": "Optional FSC cert expired 2026-01-15 (warning, does not disqualify)."
+    },
+    {
+      "vendor_code": "D",
+      "line_number": null,
+      "issue_type": "weight_estimated_rsc",
+      "note": "12 lines lack RFx nominal weight; RSC derived + sensitivity range."
+    },
+    {
+      "vendor_code": "E",
+      "line_number": 30,
+      "issue_type": "missing_line",
+      "note": "'same as last year' with no Vendor E history for new SKU line 30."
+    },
+    {
+      "vendor_code": "E",
+      "line_number": null,
+      "issue_type": "freight_unknown",
+      "note": "Ex-works Vapi; freight extra with no figure."
+    },
+    {
+      "vendor_code": "E",
+      "line_number": null,
+      "issue_type": "missing_certificate",
+      "note": "Q3 ECT report promised 'next week' but absent."
+    },
+    {
+      "vendor_code": "E",
+      "line_number": null,
+      "issue_type": "missing_questionnaire",
+      "note": "Q6, Q9, Q10 unanswered."
+    }
+  ],
+  "comparable_yoy_lines_expected": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    21,
+    22,
+    23,
+    24,
+    25,
+    27,
+    28,
+    29
+  ],
+  "new_sku_no_yoy_lines": [
+    11,
+    20,
+    26,
+    30
+  ]
+}
