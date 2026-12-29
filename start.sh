@@ -63,6 +63,22 @@ if $RUN_BACKEND; then
 fi
 
 if $RUN_FRONTEND; then
+  # Ensure nvm- or user-installed Node.js is available in non-interactive shells
+  if ! command -v npm >/dev/null 2>&1; then
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    if [[ -s "$NVM_DIR/nvm.sh" ]]; then
+      # shellcheck source=/dev/null
+      . "$NVM_DIR/nvm.sh"
+    elif [[ -d "$HOME/.volta/bin" ]]; then
+      export PATH="$HOME/.volta/bin:$PATH"
+    fi
+  fi
+  if ! command -v npm >/dev/null 2>&1; then
+    echo "Error: 'npm' is not installed or not on PATH." >&2
+    echo "Install Node.js/npm (e.g. via nvm or 'sudo apt-get install -y nodejs npm')," >&2
+    echo "or start just the API with: ./start.sh --backend-only" >&2
+    exit 1
+  fi
   if [[ ! -d "$ROOT_DIR/frontend/node_modules" ]]; then
     echo "Error: Frontend dependencies not installed ($ROOT_DIR/frontend/node_modules missing)." >&2
     echo "Run: npm --prefix frontend install" >&2
