@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
-import { fetchCellEvidence, fetchComparison, fetchRfxList, triggerRecalc } from "./api/client";
+import { MessageSquare, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
+import { fetchCellEvidence, fetchComparison, fetchRfxList, triggerRecalc, updateFxRate } from "./api/client";
+import { AnalystView } from "./components/AnalystView";
+import { AwardMemoView } from "./components/AwardMemoView";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
+import { IssuesView } from "./components/IssuesView";
 import { StatusBadge } from "./components/StatusBadge";
 import type { CellEvidenceResponse, ComparisonData, ComparisonVendor } from "./types/comparison";
 
 type PriceViewMode = "base" | "landed" | "quoted";
+type ActiveTab = "comparison" | "issues" | "analyst" | "award";
 
 function formatInrCompact(val: string | null): string {
   if (!val) return "—";
@@ -34,6 +38,12 @@ export function App() {
   const [recalcing, setRecalcing] = useState(false);
   const [selectedVendorDocs, setSelectedVendorDocs] = useState<ComparisonVendor | null>(null);
 
+  const [activeTab, setActiveTab] = useState<ActiveTab>("comparison");
+  const [fxModalOpen, setFxModalOpen] = useState(false);
+  const [fxInput, setFxInput] = useState("86.50");
+  const [fxDate, setFxDate] = useState("2026-10-15");
+  const [fxRationale, setFxRationale] = useState("");
+  const [fxBusy, setFxBusy] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [drawerData, setDrawerData] = useState<CellEvidenceResponse | null>(null);
@@ -50,6 +60,8 @@ export function App() {
       }
       const comp = await fetchComparison(list[0].id);
       setData(comp);
+      setFxInput(comp.rfx.fx_rate_usd_inr);
+      setFxDate(comp.rfx.fx_rate_date);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load data");
     } finally {
@@ -132,16 +144,16 @@ export function App() {
           <nav className="nav-tabs" aria-label="Workspace navigation">
             <button className="nav-tab" disabled title="Phase 6">Co-pilot</button>
             <button className="nav-tab" disabled title="Phase 6">Comms (Stubbed)</button>
-            <button className="nav-tab active">Comparison Grid</button>
-            <button className="nav-tab" disabled title="Phase 4">Issues ({data?.open_issues_count ?? 0})</button>
-            <button className="nav-tab" disabled title="Phase 5">Analyst</button>
-            <button className="nav-tab" disabled title="Phase 4">Award Memo</button>
+            <button className={`nav-tab ${activeTab === "comparison" ? "active" : ""}`} onClick={() => setActiveTab("comparison")}>Comparison Grid</button>
+            <button className={`nav-tab ${activeTab === "issues" ? "active" : ""}`} onClick={() => setActiveTab("issues")}>Issues ({data?.open_issues_count ?? 0})</button>
+            <button className={`nav-tab ${activeTab === "analyst" ? "active" : ""}`} onClick={() => setActiveTab("analyst")}>Analyst</button>
+            <button className={`nav-tab ${activeTab === "award" ? "active" : ""}`} onClick={() => setActiveTab("award")}>Award Memo</button>
           </nav>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {data && (
-              <span className="badge-dark" title={data.rfx.fx_rate_source}>
-                1 USD = ₹{Number(data.rfx.fx_rate_usd_inr).toFixed(2)} · {data.rfx.fx_rate_date}
-              </span>
+              <button className="badge-dark" style={{ cursor: "pointer" }} onClick={() => setFxModalOpen(true)} title={`${data.rfx.fx_rate_source} — click to edit`}>
+                1 USD = ₹{Number(data.rfx.fx_rate_usd_inr).toFixed(2)} · Edit FX
+              </button>
             )}
             <span className="badge-dark" style={{ color: "#c8f6f9" }}>Simulated Email</span>
           </div>
@@ -167,7 +179,19 @@ export function App() {
         {loading && <div className="section-card mono">Loading comparison matrix from PostgreSQL…</div>}
         {error && <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>}
 
-        {data && kpis && (
+        {data && activeTab === "issues" && (
+          <IssuesView rfxId={data.rfx.id} onMutated={loadData} />
+        )}
+
+        {data && activeTab === "analyst" && (
+          <AnalystView rfxId={data.rfx.id} />
+        )}
+
+        {data && activeTab === "award" && (
+          <AwardMemoView rfxId={data.rfx.id} />
+        )}
+
+        {data && kpis && activeTab === "comparison" && (
           <>
             <div className="kpi-grid">
               <div className="kpi-tile mint">
@@ -209,7 +233,7 @@ export function App() {
                   <div key={v.id} className={`vendor-card ${isQual ? "" : "disqualified"}`}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
                       <div>
-                        <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Vendor {v.vendor_code} · {v.city}</div>
+                        <div className="eyebrow" style={{ color: "var(--body-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 165 }}>Vendor {v.vendor_code} · {v.city}</div>
                         <div style={{ fontWeight: 500, fontSize: 13.5, marginTop: 2 }}>{v.name}</div>
                       </div>
                       <span className={`qual-pill ${isQual ? "qualified" : "disqualified"}`}>
@@ -456,6 +480,40 @@ export function App() {
         />
       )}
 
+      {fxModalOpen && data && (
+        <div className="drawer-scrim" onClick={() => setFxModalOpen(false)}>
+          <div className="section-card" style={{ width: 420, margin: "auto", background: "#ffffff", boxShadow: "var(--shadow-float)" }} onClick={(e) => e.stopPropagation()}>
+            <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Editable Locked Reference FX Rate</div>
+            <h3 style={{ margin: "6px 0 12px", fontSize: 18, fontWeight: 500 }}>USD → INR Conversion Rate</h3>
+            <div style={{ display: "grid", gap: 10 }}>
+              <input type="number" step="0.01" value={fxInput} onChange={(e) => setFxInput(e.target.value)} style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontFamily: "var(--font-mono)" }} />
+              <input type="date" value={fxDate} onChange={(e) => setFxDate(e.target.value)} style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontFamily: "var(--font-mono)" }} />
+              <input type="text" placeholder="Rationale (e.g. Updated RBI reference rate)" value={fxRationale} onChange={(e) => setFxRationale(e.target.value)} style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }} />
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                <button className="btn-outline" onClick={() => setFxModalOpen(false)}>Cancel</button>
+                <button
+                  className="btn-primary"
+                  disabled={fxBusy || fxRationale.trim().length < 3}
+                  onClick={async () => {
+                    setFxBusy(true);
+                    try {
+                      await updateFxRate(data.rfx.id, { fx_rate_usd_inr: fxInput, fx_rate_source: "Buyer updated reference rate", fx_rate_date: fxDate, rationale: fxRationale.trim() });
+                      setFxModalOpen(false);
+                      setFxRationale("");
+                      await loadData();
+                    } finally {
+                      setFxBusy(false);
+                    }
+                  }}
+                >
+                  {fxBusy ? "Recalculating…" : "Update & Recalculate"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {selectedVendorDocs && (
         <div className="drawer-scrim" onClick={() => setSelectedVendorDocs(null)}>
           <div className="drawer-panel" onClick={(e) => e.stopPropagation()}>
@@ -494,6 +552,33 @@ export function App() {
             </div>
           </div>
         </div>
+      )}
+      {/* DESIGN.md canonical circular floating orb (only rounded-full element) */}
+      {data && activeTab !== "analyst" && (
+        <button
+          onClick={() => setActiveTab("analyst")}
+          title="Open Natural-Language Analyst"
+          aria-label="Open Natural-Language Analyst"
+          style={{
+            position: "fixed",
+            right: 24,
+            bottom: 24,
+            width: 52,
+            height: 52,
+            borderRadius: "9999px",
+            background: "#000000",
+            color: "#ffffff",
+            border: "1px solid #313641",
+            boxShadow: "var(--shadow-float)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            zIndex: 60,
+          }}
+        >
+          <MessageSquare size={20} />
+        </button>
       )}
     </div>
   );

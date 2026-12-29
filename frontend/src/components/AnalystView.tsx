@@ -1,0 +1,333 @@
+import { useEffect, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { AlertTriangle, CheckCircle2, Download, Send, Sparkles, Terminal } from "lucide-react";
+
+interface AnalystTable {
+  query_result_id: string;
+  title: string;
+  columns: string[];
+  rows: Record<string, unknown>[];
+}
+
+interface AnalystChart {
+  query_result_id: string;
+  chart_type: "bar" | "line";
+  title: string;
+  x_key: string;
+  y_keys: string[];
+  data: Record<string, unknown>[];
+}
+
+interface AnalystMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  tool_calls?: { tool: string; args: Record<string, unknown> }[];
+  charts?: AnalystChart[];
+  tables?: AnalystTable[];
+  basis?: {
+    disqualified_vendors?: string[];
+    open_blocker_material_issues?: number;
+    is_provisional?: boolean;
+    model_id?: string;
+  };
+  verified_numbers?: {
+    total_checked?: number;
+    verified_count?: number;
+    unverified_numbers?: string[];
+    all_verified?: boolean;
+  };
+}
+
+const STARTER_PROMPTS = [
+  "What if we split cheapest per line, only among vendors who cleared the quality questionnaire? Include a chart.",
+  "Compare total annual spend across all 5 vendors, showing who is qualified and missing lines.",
+  "Which lines have the biggest gap between Vendor A and Vendor D, and why?",
+  "What happens to Vendor B's total if we give them all 30 lines vs only half?",
+];
+
+const CHART_COLORS = ["#010120", "#fc4c02", "#ef2cc1", "#5b52d6", "#0d9488"];
+
+function renderInlineMarkdown(line: string) {
+  const tokens = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((tok, i) => {
+    if (tok.startsWith("**") && tok.endsWith("**")) {
+      return <strong key={i}>{tok.slice(2, -2)}</strong>;
+    }
+    if (tok.startsWith("`") && tok.endsWith("`")) {
+      return <code key={i} className="mono" style={{ background: "#f4f4f5", padding: "1px 4px", borderRadius: 3, fontSize: "0.9em" }}>{tok.slice(1, -1)}</code>;
+    }
+    return tok;
+  });
+}
+
+function FormattedProse({ text }: { text: string }) {
+  return (
+    <div style={{ fontSize: 13.5, lineHeight: 1.55, display: "flex", flexDirection: "column", gap: 4 }}>
+      {text.split("\n").map((raw, idx) => {
+        const line = raw.trimEnd();
+        if (!line.trim()) return <div key={idx} style={{ height: 4 }} />;
+        if (line.startsWith("### ")) {
+          return <h4 key={idx} style={{ margin: "6px 0 2px", fontSize: 14, fontWeight: 500 }}>{renderInlineMarkdown(line.slice(4))}</h4>;
+        }
+        if (line.trimStart().startsWith("- ")) {
+          const indent = line.length - line.trimStart().length;
+          return (
+            <div key={idx} style={{ paddingLeft: 12 + indent * 4, display: "flex", gap: 6 }}>
+              <span>•</span>
+              <span>{renderInlineMarkdown(line.trimStart().slice(2))}</span>
+            </div>
+          );
+        }
+        return <div key={idx}>{renderInlineMarkdown(line)}</div>;
+      })}
+    </div>
+  );
+}
+
+export function AnalystView({ rfxId }: { rfxId: string }) {
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<AnalystMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const init = async () => {
+      try {
+        const res = await fetch(`/api/rfx/${rfxId}/analyst/sessions`);
+        const sessions = await res.json();
+        if (sessions.length > 0) {
+          setSessionId(sessions[0].id);
+          const mr = await fetch(`/api/analyst/sessions/${sessions[0].id}/messages`);
+          setMessages(await mr.json());
+        } else {
+          const cr = await fetch(`/api/rfx/${rfxId}/analyst/sessions`, { method: "POST" });
+          const created = await cr.json();
+          setSessionId(created.id);
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Failed to initialize analyst session");
+      }
+    };
+    void init();
+  }, [rfxId]);
+
+  const sendQuestion = async (q: string) => {
+    const trimmed = q.trim();
+    if (!trimmed || !sessionId || busy) return;
+    setError(null);
+    setInput("");
+    setMessages((prev) => [...prev, { id: `tmp-${Date.now()}`, role: "user", content: trimmed }]);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/analyst/sessions/${sessionId}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: trimmed }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const reply: AnalystMessage = await res.json();
+      setMessages((prev) => [...prev, reply]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Analyst call failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="section-card" style={{ background: "#010120", color: "#ffffff", borderColor: "var(--hairline-dark)" }}>
+        <div className="eyebrow" style={{ color: "#c8f6f9" }}>Grounded Tool-Calling Analyst · Live PostgreSQL Read-Only Views</div>
+        <div style={{ fontSize: 14, color: "rgba(255,255,255,0.8)", marginTop: 4 }}>
+          Every table, chart, and export renders strictly from persisted <code>query_results</code>. Prose numbers are verified deterministically against tool outputs.
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+          {STARTER_PROMPTS.map((p) => (
+            <button
+              key={p}
+              className="btn-ghost-dark"
+              style={{ textTransform: "none", fontFamily: "var(--font-sans)", fontSize: 12 }}
+              disabled={busy}
+              onClick={() => void sendQuestion(p)}
+            >
+              <Sparkles size={12} color="#bdbbff" /> {p}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {error && <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {messages.length === 0 && (
+          <div className="section-card" style={{ color: "var(--body-muted)", textAlign: "center", padding: 36 }}>
+            Ask any procurement question below — or click one of the starter prompts above to run real SQL &amp; deterministic scenario analysis.
+          </div>
+        )}
+        {messages.map((m) => (
+          <div
+            key={m.id}
+            className="section-card"
+            style={{
+              background: m.role === "user" ? "#f4f4f5" : "#ffffff",
+              borderLeft: m.role === "user" ? "3px solid #000000" : "3px solid #bdbbff",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
+              <span className="eyebrow" style={{ color: "var(--body-muted)" }}>
+                {m.role === "user" ? "Category Buyer" : `Grounded Analyst (${m.basis?.model_id || "OpenAI"})`}
+              </span>
+              {m.role === "assistant" && m.verified_numbers && (
+                <span className={`status-pill ${m.verified_numbers.all_verified ? "buyer_confirmed" : "ambiguous"}`}>
+                  {m.verified_numbers.all_verified ? <CheckCircle2 size={10} /> : <AlertTriangle size={10} />}
+                  {m.verified_numbers.verified_count}/{m.verified_numbers.total_checked} figures verified
+                </span>
+              )}
+            </div>
+
+            <FormattedProse text={m.content} />
+
+            {m.verified_numbers && !m.verified_numbers.all_verified && m.verified_numbers.unverified_numbers?.length ? (
+              <div className="mono" style={{ fontSize: 10.5, color: "#9a3412", background: "#fff0e6", padding: "6px 8px", borderRadius: 4, marginTop: 8 }}>
+                Unmatched figures flagged for buyer review: {m.verified_numbers.unverified_numbers.join(", ")}
+              </div>
+            ) : null}
+
+            {/* Result-bound Charts */}
+            {m.charts?.map((ch, idx) => (
+              <div key={idx} className="section-card" style={{ marginTop: 12, background: "#fafafa" }}>
+                <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>
+                  {ch.title} · Bound to query {ch.query_result_id.slice(0, 8)}
+                </div>
+                <div style={{ width: "100%", height: 270 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    {ch.chart_type === "line" ? (
+                      <LineChart data={ch.data}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
+                        <XAxis dataKey={ch.x_key} tick={{ fontSize: 11 }} />
+                        <YAxis tick={{ fontSize: 11 }} />
+                        <Tooltip />
+                        {ch.y_keys.map((yk, i) => (
+                          <Line key={yk} type="monotone" dataKey={yk} stroke={CHART_COLORS[i % CHART_COLORS.length]} strokeWidth={2} isAnimationActive={false} />
+                        ))}
+                      </LineChart>
+                    ) : (
+                      <BarChart data={ch.data}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
+                        <XAxis dataKey={ch.x_key} tick={{ fontSize: 11 }} />
+                        <YAxis tick={{ fontSize: 11 }} />
+                        <Tooltip />
+                        {ch.y_keys.map((yk, i) => (
+                          <Bar key={yk} dataKey={yk} fill={CHART_COLORS[i % CHART_COLORS.length]} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                        ))}
+                      </BarChart>
+                    )}
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            ))}
+
+            {/* Result-bound Tables + Real Exports */}
+            {m.tables?.map((tbl) => (
+              <div key={tbl.query_result_id} style={{ marginTop: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, flexWrap: "wrap", gap: 8 }}>
+                  <span className="eyebrow" style={{ color: "var(--body-muted)" }}>
+                    {tbl.title} ({tbl.rows.length} rows)
+                  </span>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {(["xlsx", "csv", "pdf"] as const).map((fmt) => (
+                      <a
+                        key={fmt}
+                        className="btn-outline"
+                        href={`/api/analyst/exports/${tbl.query_result_id}?fmt=${fmt}`}
+                        download
+                      >
+                        <Download size={11} /> {fmt.toUpperCase()}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid-shell" style={{ maxHeight: 280, overflowY: "auto" }}>
+                  <table className="comp-grid" style={{ fontSize: 11.5 }}>
+                    <thead>
+                      <tr>
+                        {tbl.columns.slice(0, 10).map((col) => <th key={col}>{col}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tbl.rows.slice(0, 35).map((r, rIdx) => (
+                        <tr key={rIdx}>
+                          {tbl.columns.slice(0, 10).map((col) => (
+                            <td key={col} className="mono">
+                              {r[col] === null || r[col] === undefined ? "—" : String(r[col])}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+
+            {/* Basis & Caveats */}
+            {m.role === "assistant" && m.basis && (
+              <div style={{ marginTop: 10, padding: "8px 10px", background: "#f8fafc", border: "1px solid var(--hairline)", borderRadius: 4, fontSize: 11.5, color: "#3f3f46" }}>
+                <strong>Basis &amp; Caveats:</strong>{" "}
+                Disqualified vendors: {m.basis.disqualified_vendors?.length ? m.basis.disqualified_vendors.join(", ") : "None"} ·{" "}
+                Open blocker/material issues: {m.basis.open_blocker_material_issues ?? 0}{" "}
+                {m.basis.is_provisional ? "(results PROVISIONAL)" : ""}
+              </div>
+            )}
+
+            {/* Collapsible Tool Trace */}
+            {m.tool_calls && m.tool_calls.length > 0 && (
+              <details style={{ marginTop: 8 }}>
+                <summary className="mono" style={{ fontSize: 10.5, color: "var(--body-muted)", cursor: "pointer" }}>
+                  <Terminal size={11} style={{ verticalAlign: "-2px", marginRight: 4 }} />
+                  Tool Trace ({m.tool_calls.length} real call{m.tool_calls.length > 1 ? "s" : ""})
+                </summary>
+                <pre className="mono" style={{ background: "#010120", color: "#e2e8f0", padding: 10, borderRadius: 4, fontSize: 10.5, overflowX: "auto", marginTop: 6 }}>
+                  {JSON.stringify(m.tool_calls, null, 2)}
+                </pre>
+              </details>
+            )}
+          </div>
+        ))}
+        {busy && <div className="section-card mono">Querying PostgreSQL views &amp; verifying numbers…</div>}
+      </div>
+
+      {/* Prompt Input Bar */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void sendQuestion(input);
+        }}
+        style={{ display: "flex", gap: 8, position: "sticky", bottom: 12, background: "#ffffff", padding: 10, border: "1px solid var(--hairline-strong)", borderRadius: 4, boxShadow: "var(--shadow-float)" }}
+      >
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask any question across all 30 lines, 5 vendors, certificates, issues, or award scenarios…"
+          style={{ flex: 1, border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "10px 12px", fontSize: 13.5 }}
+        />
+        <button className="btn-primary" type="submit" disabled={busy || !input.trim()}>
+          <Send size={13} /> Ask
+        </button>
+      </form>
+    </div>
+  );
+}

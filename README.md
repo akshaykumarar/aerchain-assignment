@@ -13,7 +13,14 @@ End-to-end AI-powered procurement prototype for Indian FMCG corrugated packaging
   - **Results:** Vendor A `30/30`, Vendor B `30/30` (USD + 4.5% conditional rebate > USD 380k), Vendor C `27/27` (`3/3` missing lines + GST 12% incl. + Line 18 GSM deviation), Vendor D `6/6` rate-card rules + `Rs. 3.50/kg` die-cut surcharge + `Rs. 0.85/pc` freight, Vendor E `3/3` email rules (`42/kg`, `38`, `same as last year`), `9/9` certificates w/ exact expiry dates, `50/50` questionnaire rows, **0 silent errors**.
   - FastAPI server: `backend/app/main.py` (`/api/health`, `/api/models`, `/api/rfx`, `/api/documents/{id}/blob`, `/api/documents/upload`).
 
-- **Phase 3 (complete — 144/144 normalized INR/pc exact, 5/5 qualification, 0 silent errors):**
+- **Phase 5 (complete — plain tool-calling NL Analyst, 10/10 prose numbers verified, result-bound charts & XLSX/CSV/PDF exports):**
+  - `backend/app/services/analyst_service.py`: readable tool-calling loop (`describe_data`, `run_readonly_sql`, `run_award_scenario`, `get_evidence`, `list_open_issues`, `make_chart`, `prepare_export`) over read-only PostgreSQL views + `verify_prose_numbers()` gate.
+  - `backend/app/services/export_service.py`: real `XLSX` (with `Provenance` sheet), `CSV`, and `PDF` downloads bound strictly to `query_result_id`.
+  - `frontend/src/components/AnalystView.tsx` + floating circular `#000000` orb (`DESIGN.md`).
+- **Phase 4 (complete — 37 ₹-ranked issues, immutable Decision Log, 5 exact award scenarios, PROVISIONAL gate):**
+  - INR-impact-ranked Issue Queue (`backend/app/services/issue_service.py`) with 4 buyer actions (`Confirm`, `Correct`, `Set Assumption`, `Draft Clarification Email` via live OpenAI) + `Dismiss`, all writing immutable rows to PostgreSQL `decisions` and triggering deterministic recalculation.
+  - Exact subset-enumeration award solver (`backend/app/services/award_service.py`) re-evaluating conditional volume discounts per scenario (Vendor B's 4.5% rebate activates at ₹3.42 Cr standalone and vanishes in split awards!).
+  - Editable locked FX rate modal in top bar + full **Award Memo** screen with **PROVISIONAL** gate and comparable-only YoY savings (`26/30` lines).
   - Pure `Decimal` normalization engine (`backend/app/services/normalization.py`) + unit tests covering per-100/1000, stated/unstated bundles, per-kg (nominal vs RSC blank weight ±7% sensitivity), USD × FX, GST 12% back-out, die-cut surcharge, and last-year lookup.
   - Rule-based qualification linker (`backend/app/services/qualification.py`) validating mandatory Q1–Q4 + unexpired proof documents (`ISO_9001`, `ECT_TEST`, optional `FSC`).
   - `DESIGN.md`-aligned React + Vite + TypeScript UI (`frontend/`): 30×5 sticky Comparison Grid, canonical status pills (color + icon + text), vendor qualification strip, 10-Q matrix, unmatched rows panel, and 2-click **Evidence Drawer** with inline PDF preview and `Decimal` conversion steps.

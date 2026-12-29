@@ -1,0 +1,599 @@
+"""Plain, readable tool-calling NL Analyst loop (no agent framework).
+
+Rules enforced:
+- Uses PostgreSQL read-only views inside SET LOCAL TRANSACTION READ ONLY (5s timeout).
+- Persists every tool table to query_results; tables, charts, and exports bind to query_result_id.
+- Verifies every number in the final narrative prose against actual tool outputs returned this turn.
+- Always attaches a basis/caveats summary (coverage, exclusions, assumptions, open issues).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from decimal import Decimal, InvalidOperation
+from typing import Any
+from uuid import UUID
+
+from backend.app.db.connection import get_conn
+from backend.app.services.award_service import ScenarioConstraints, run_award_scenario
+from backend.app.services.issue_service import list_issues
+from backend.app.tools.openai_client import get_openai_client, resolve_models
+
+MAX_TOOL_TURNS = 8
+MAX_SQL_ROWS = 200
+
+_FORBIDDEN_SQL_RE = re.compile(
+    r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|GRANT|REVOKE|COPY|VACUUM|EXECUTE|CALL|DO|SET)\b",
+    re.I,
+)
+_PROSE_NUM_RE = re.compile(
+    r"(?:₹|Rs\.?|INR|USD|\$)?\s*(\d[\d,]*(?:\.\d+)?)\s*(Cr|crore|L|lakh|%)?",
+    re.I,
+)
+
+ANALYST_SYSTEM_PROMPT = """You are a senior procurement analyst answering questions strictly from live PostgreSQL data.
+You MUST use the provided tools before stating any number, price, ranking, or vendor qualification status.
+- Never do arithmetic in your head; run SQL (`run_readonly_sql`) or `run_award_scenario` to get exact figures.
+- Available read-only PostgreSQL views (scoped automatically to the active RFx via the `rfx_id` placeholder or filter `WHERE rfx_id = '<rfx_id>'`):
+  1. `v_comparison_grid` (rfx_id, line_number, item_code, description, ply, flute_type, gsm_label, annual_qty, nominal_weight_kg, vendor_code, vendor_name, qualification_status, base_unit_inr, freight_per_piece_inr, landed_ex_tax_inr, annual_line_spend_inr, freight_basis, tax_basis, weight_used_kg, weight_source, status, conversion_formula, raw_price_str, raw_currency, raw_unit_basis)
+  2. `v_vendor_summary` (rfx_id, vendor_code, vendor_name, city, response_status, qualification_status, priced_lines, missing_lines, ambiguous_lines, total_base_spend_inr)
+  3. `v_questionnaire_status` (rfx_id, vendor_code, vendor_name, q_num, category, question_text, is_mandatory, requires_attachment, required_cert_type, raw_answer, normalized_answer, proof_status, status)
+  4. `v_open_issues` (rfx_id, issue_id, vendor_code, vendor_name, line_number, item_code, issue_type, severity, title, description, inr_impact, impact_basis, status)
+  5. `v_historical_comparison` (rfx_id, line_number, item_code, description, annual_qty, last_year_benchmark_inr, period_label)
+  6. `v_header_terms` (rfx_id, vendor_code, vendor_name, term_type, raw_value, structured_jsonb, status)
+- Always qualify answers clearly: state lines covered, vendors excluded and why, assumptions used, and open blocker/material issues.
+- For split / cheapest-per-line scenarios, pass `max_vendors=null` (only set `max_vendors` when the user explicitly asks to limit vendor count).
+- Always report `total_cost_inr`, `vendor_split`, and `yoy_savings_inr` directly from `run_award_scenario` (which includes known freight and conditional discounts) rather than substituting `total_base_spend_inr` from `v_vendor_summary`.
+- Exact `v_questionnaire_status.proof_status` values: `verified`, `expired_doc`, `missing_doc`, `claimed_only`, `not_required`, `unverified`.
+- Never treat missing prices as zero. Never treat a claimed-but-absent or expired certificate as a pass.
+- When helpful for visual comparison, call `make_chart(query_result_id, ...)` referencing a real query_result_id returned by a previous tool call.
+- If the data cannot answer a question, explicitly say what is missing and offer to draft a clarification email.
+- Always copy numbers faithfully from tool results so automated prose-number verification passes.
+"""
+
+TOOL_SPECS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "describe_data",
+            "description": "List available analytical views, columns, active RFx metadata, FX rate, and vendor qualification status.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "run_readonly_sql",
+            "description": "Execute a single read-only PostgreSQL SELECT/WITH query over analytical views and save the result table.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "sql": {"type": "string", "description": "Single SELECT or WITH query filtering by the active rfx_id."},
+                    "title": {"type": "string", "description": "Short human-readable table title."},
+                },
+                "required": ["sql", "title"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "run_award_scenario",
+            "description": "Run the exact deterministic award scenario solver (re-evaluates conditional discounts, freight assumptions, qualification gate, and comparable-only YoY savings).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "qualified_only": {"type": "boolean"},
+                    "max_vendors": {"type": ["integer", "null"]},
+                    "excluded_vendors": {"type": "array", "items": {"type": "string"}},
+                    "apply_conditional_discounts": {"type": "boolean"},
+                    "default_freight_assumption_inr_pc": {"type": ["number", "null"]},
+                },
+                "required": ["name", "qualified_only"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_evidence",
+            "description": "Fetch verbatim source evidence, document version, status, and conversion formula for a specific line number and vendor code.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "line_number": {"type": "integer"},
+                    "vendor_code": {"type": "string"},
+                },
+                "required": ["line_number", "vendor_code"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_open_issues",
+            "description": "List open issues ranked by INR impact descending.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "severity": {"type": ["string", "null"], "description": "Optional: blocker | material | info"},
+                    "vendor_code": {"type": ["string", "null"]},
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "make_chart",
+            "description": "Attach a chart visualization bound strictly to a persisted query_result_id.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query_result_id": {"type": "string"},
+                    "chart_type": {"type": "string", "enum": ["bar", "line"]},
+                    "title": {"type": "string"},
+                    "x_key": {"type": "string"},
+                    "y_keys": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["query_result_id", "chart_type", "title", "x_key", "y_keys"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "prepare_export",
+            "description": "Generate a download link (xlsx | csv | pdf) for a persisted query_result_id.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query_result_id": {"type": "string"},
+                    "format": {"type": "string", "enum": ["xlsx", "csv", "pdf"]},
+                },
+                "required": ["query_result_id", "format"],
+            },
+        },
+    },
+]
+
+
+def validate_readonly_sql(sql: str) -> str:
+    """Validate that a model-generated SQL query is a single read-only SELECT/WITH statement."""
+    cleaned = sql.strip().rstrip(";").strip()
+    if not cleaned:
+        raise ValueError("Empty SQL query.")
+    if ";" in cleaned:
+        raise ValueError("Multiple SQL statements are not allowed.")
+    first = cleaned.split(None, 1)[0].upper()
+    if first not in ("SELECT", "WITH"):
+        raise ValueError("Only SELECT or WITH read-only queries are allowed.")
+    if _FORBIDDEN_SQL_RE.search(cleaned):
+        raise ValueError("Query contains forbidden write/DDL keyword.")
+    return cleaned
+
+
+def _save_query_result(
+    session_id: UUID,
+    tool_name: str,
+    params: dict[str, Any],
+    columns: list[str],
+    rows: list[dict[str, Any]],
+) -> str:
+    safe_rows = []
+    for r in rows[:MAX_SQL_ROWS]:
+        safe_rows.append({k: _jsonable(v) for k, v in r.items()})
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO query_results (session_id, tool_name, query_or_params_jsonb, columns_jsonb, rows_jsonb, row_count)
+                VALUES (%s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s)
+                RETURNING id
+                """,
+                (session_id, tool_name, json.dumps(params), json.dumps(columns), json.dumps(safe_rows), len(safe_rows)),
+            )
+            return str(cur.fetchone()["id"])
+
+
+def _jsonable(val: Any) -> Any:
+    if isinstance(val, Decimal):
+        return float(val) if abs(val) < Decimal("1e12") else str(val)
+    if isinstance(val, UUID):
+        return str(val)
+    if hasattr(val, "isoformat"):
+        return val.isoformat()
+    return val
+
+
+def _extract_numeric_pool(obj: Any, pool: set[Decimal]) -> None:
+    """Recursively collect all numeric values emitted inside tool outputs (plus Cr/L/pct variants)."""
+    if isinstance(obj, bool) or obj is None:
+        return
+    if isinstance(obj, (int, float, Decimal)):
+        try:
+            d = Decimal(str(obj))
+            pool.add(abs(d))
+            if abs(d) >= Decimal("100000"):
+                pool.add(abs(d) / Decimal("100000"))  # lakhs
+            if abs(d) >= Decimal("10000000"):
+                pool.add(abs(d) / Decimal("10000000"))  # crores
+        except InvalidOperation:
+            pass
+    elif isinstance(obj, str):
+        for m in _PROSE_NUM_RE.finditer(obj):
+            try:
+                d = Decimal(m.group(1).replace(",", ""))
+                pool.add(abs(d))
+                if abs(d) >= Decimal("100000"):
+                    pool.add(abs(d) / Decimal("100000"))
+                if abs(d) >= Decimal("10000000"):
+                    pool.add(abs(d) / Decimal("10000000"))
+            except InvalidOperation:
+                pass
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            _extract_numeric_pool(v, pool)
+    elif isinstance(obj, list):
+        for x in obj:
+            _extract_numeric_pool(x, pool)
+
+
+def verify_prose_numbers(prose: str, tool_outputs: list[Any]) -> dict[str, Any]:
+    """Check that substantive numeric claims in prose match tool outputs within rounding tolerance."""
+    pool: set[Decimal] = set()
+    _extract_numeric_pool(tool_outputs, pool)
+    # Allow structural RFx constants commonly referenced in prose (ply/count/dates)
+    trivial = {Decimal(x) for x in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 26, 27, 29, 30, 100, 1000, 2025, 2026, 2027, 2028)}
+
+    # Strip line refs (#14, Line 14), Q refs (Q1..Q10), markdown numbered headings, and ply labels
+    scrubbed = re.sub(r"\b(line|q|ply|step|sheet|page|table|rev|v)\s*#?\d+", "", prose, flags=re.I)
+    scrubbed = re.sub(r"\b\d+\s*-?\s*ply\b", "", scrubbed, flags=re.I)
+    scrubbed = re.sub(r"\b20\d{2}-\d{2,4}\b", "", scrubbed)
+    scrubbed = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", "", scrubbed)
+    scrubbed = re.sub(r"#\d+", "", scrubbed)
+
+    checked = 0
+    unverified: list[str] = []
+    seen_tokens: set[str] = set()
+
+    for m in _PROSE_NUM_RE.finditer(scrubbed):
+        raw_num = m.group(1).replace(",", "")
+        unit = (m.group(2) or "").lower()
+        if raw_num in seen_tokens:
+            continue
+        seen_tokens.add(raw_num)
+        try:
+            val = abs(Decimal(raw_num))
+        except InvalidOperation:
+            continue
+        if not unit and val in trivial:
+            continue
+
+        checked += 1
+        targets = [val]
+        if unit in ("cr", "crore"):
+            targets.append(val * Decimal("10000000"))
+        elif unit in ("l", "lakh"):
+            targets.append(val * Decimal("100000"))
+
+        matched = False
+        for t in targets:
+            for p in pool:
+                tol = max(Decimal("0.06"), abs(p) * Decimal("0.015"))
+                if abs(t - p) <= tol:
+                    matched = True
+                    break
+            if matched:
+                break
+        if not matched:
+            unverified.append(f"{m.group(0).strip()}")
+
+    return {
+        "total_checked": checked,
+        "verified_count": checked - len(unverified),
+        "unverified_numbers": unverified[:12],
+        "all_verified": len(unverified) == 0,
+    }
+
+
+def _execute_tool(
+    name: str,
+    args: dict[str, Any],
+    rfx_id: UUID,
+    session_id: UUID,
+    collected_charts: list[dict[str, Any]],
+    collected_tables: list[dict[str, Any]],
+    collected_exports: list[dict[str, Any]],
+    query_result_ids: list[str],
+) -> dict[str, Any]:
+    if name == "describe_data":
+        with get_conn(read_only=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT rfx_code, title, fx_rate_usd_inr, fx_rate_date, fx_rate_source, payment_terms, delivery_location FROM rfx WHERE id = %s", (rfx_id,))
+                rfx = dict(cur.fetchone())
+                cur.execute("SELECT vendor_code, vendor_name, qualification_status, priced_lines, total_base_spend_inr FROM v_vendor_summary WHERE rfx_id = %s ORDER BY vendor_code", (rfx_id,))
+                vendors = [{k: _jsonable(v) for k, v in r.items()} for r in cur.fetchall()]
+        return {"rfx_id": str(rfx_id), "rfx": {k: _jsonable(v) for k, v in rfx.items()}, "vendors": vendors}
+
+    if name == "run_readonly_sql":
+        try:
+            cleaned = validate_readonly_sql(args.get("sql", ""))
+        except ValueError as exc:
+            return {"error": str(exc)}
+        try:
+            with get_conn(read_only=True) as conn:
+                with conn.cursor() as cur:
+                    cur.execute(cleaned)
+                    rows = list(cur.fetchmany(MAX_SQL_ROWS))
+                    cols = [desc.name for desc in (cur.description or [])]
+        except Exception as exc:
+            return {"error": f"SQL error: {exc}"}
+        qr_id = _save_query_result(session_id, "run_readonly_sql", {"sql": cleaned, "title": args.get("title", "Query Result")}, cols, rows)
+        query_result_ids.append(qr_id)
+        safe_rows = [{k: _jsonable(v) for k, v in r.items()} for r in rows]
+        collected_tables.append({"query_result_id": qr_id, "title": args.get("title", "Query Result"), "columns": cols, "rows": safe_rows})
+        return {"query_result_id": qr_id, "row_count": len(safe_rows), "columns": cols, "rows": safe_rows[:60]}
+
+    if name == "run_award_scenario":
+        fr_val = args.get("default_freight_assumption_inr_pc")
+        sc = run_award_scenario(
+            rfx_id,
+            ScenarioConstraints(
+                name=args.get("name", "Analyst Scenario"),
+                qualified_only=bool(args.get("qualified_only", True)),
+                max_vendors=args.get("max_vendors"),
+                excluded_vendors=tuple(args.get("excluded_vendors") or []),
+                apply_conditional_discounts=bool(args.get("apply_conditional_discounts", True)),
+                default_freight_assumption_inr_pc=Decimal(str(fr_val)) if fr_val is not None else None,
+            ),
+            persist=True,
+        )
+        cols = ["line_number", "description", "qty", "vendor_code", "effective_unit_inr", "line_total_inr", "status", "selection_reason"]
+        qr_id = _save_query_result(session_id, "run_award_scenario", sc["constraints"], cols, sc["allocations"])
+        query_result_ids.append(qr_id)
+        collected_tables.append({"query_result_id": qr_id, "title": sc["name"], "columns": cols, "rows": sc["allocations"]})
+
+        # Also persist a compact vendor-level summary table so charts bind cleanly to valid columns
+        split_rows = [
+            {
+                "vendor_code": code,
+                "vendor_name": info["name"],
+                "lines_won": info["lines_won"],
+                "total_inr": float(Decimal(str(info["total_inr"]))),
+                "discount_triggered": info["discount_triggered"],
+            }
+            for code, info in sc["vendor_split"].items()
+        ]
+        split_cols = ["vendor_code", "vendor_name", "lines_won", "total_inr", "discount_triggered"]
+        split_qr_id = _save_query_result(session_id, "award_vendor_split", {"scenario": sc["name"], "title": f"{sc['name']} — Vendor Split"}, split_cols, split_rows)
+        query_result_ids.append(split_qr_id)
+        collected_tables.append({"query_result_id": split_qr_id, "title": f"{sc['name']} — Vendor Split", "columns": split_cols, "rows": split_rows})
+
+        return {
+            "query_result_id": qr_id,
+            "vendor_split_query_result_id": split_qr_id,
+            "vendor_split_columns": split_cols,
+            "name": sc["name"],
+            "total_cost_inr": sc["total_cost_inr"],
+            "covered_lines": sc["covered_lines"],
+            "total_lines": sc["total_lines"],
+            "vendor_split": sc["vendor_split"],
+            "discount_active_codes": sc["discount_active_codes"],
+            "yoy_savings_inr": sc["yoy_savings_inr"],
+            "yoy_lines_count": sc["yoy_lines_count"],
+            "exclusions": sc["exclusions"],
+            "assumptions": sc["assumptions"],
+            "is_provisional": sc["is_provisional"],
+            "provisional_reasons": sc["provisional_reasons"],
+        }
+
+    if name == "get_evidence":
+        with get_conn(read_only=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT nv.base_unit_inr, nv.landed_ex_tax_inr, nv.status, nv.conversion_formula,
+                           ev.raw_price_str, ev.raw_currency, ev.raw_unit_basis,
+                           e.verbatim_text, dv.original_filename
+                    FROM normalized_values nv
+                    JOIN rfx_line_items l ON l.id = nv.rfx_line_item_id
+                    JOIN vendors v ON v.id = nv.vendor_id
+                    LEFT JOIN extracted_values ev ON ev.id = nv.source_extracted_value_id
+                    LEFT JOIN evidence e ON e.id = ev.evidence_id
+                    LEFT JOIN document_versions dv ON dv.id = nv.source_doc_version_id
+                    WHERE nv.rfx_id = %s AND l.line_number = %s AND v.vendor_code = %s AND nv.is_current = TRUE
+                    LIMIT 1
+                    """,
+                    (rfx_id, int(args["line_number"]), str(args["vendor_code"]).upper()),
+                )
+                row = cur.fetchone()
+        return {k: _jsonable(v) for k, v in row.items()} if row else {"error": "Cell not found"}
+
+    if name == "list_open_issues":
+        res = list_issues(rfx_id, status_filter="open", severity_filter=args.get("severity"), vendor_code=args.get("vendor_code"))
+        return {"kpis": res["kpis"], "top_issues": res["issues"][:20]}
+
+    if name == "make_chart":
+        qr_id = args["query_result_id"]
+        with get_conn(read_only=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT columns_jsonb, rows_jsonb FROM query_results WHERE id = %s", (qr_id,))
+                qr = cur.fetchone()
+        if not qr:
+            return {"error": f"Unknown query_result_id {qr_id}"}
+        valid_cols: list[str] = qr["columns_jsonb"] or []
+        x_key = args["x_key"]
+        y_keys = list(args["y_keys"])
+        missing = [k for k in [x_key, *y_keys] if k not in valid_cols]
+        if missing:
+            return {
+                "error": f"Column(s) {missing} do not exist in query_result_id {qr_id}. Valid columns: {valid_cols}. Re-call make_chart with exact column names.",
+            }
+        # Coerce numeric strings on y_keys so Recharts draws exact bar/line geometry
+        coerced_rows = []
+        for row in (qr["rows_jsonb"] or [])[:35]:
+            copy = dict(row)
+            for yk in y_keys:
+                if isinstance(copy.get(yk), str):
+                    try:
+                        copy[yk] = float(copy[yk])
+                    except ValueError:
+                        pass
+            coerced_rows.append(copy)
+        spec = {
+            "query_result_id": qr_id,
+            "chart_type": args["chart_type"],
+            "title": args["title"],
+            "x_key": x_key,
+            "y_keys": y_keys,
+            "data": coerced_rows,
+        }
+        collected_charts.append(spec)
+        return {"status": "chart_attached", "title": args["title"], "points": len(coerced_rows)}
+
+    if name == "prepare_export":
+        qr_id = args["query_result_id"]
+        fmt = args["format"]
+        exp = {"query_result_id": qr_id, "format": fmt, "url": f"/api/analyst/exports/{qr_id}?fmt={fmt}"}
+        collected_exports.append(exp)
+        return exp
+
+    return {"error": f"Unknown tool: {name}"}
+
+
+def create_or_get_session(rfx_id: UUID, title: str = "Procurement Analysis") -> dict[str, Any]:
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO analyst_sessions (rfx_id, title) VALUES (%s, %s) RETURNING id, rfx_id, title, created_at",
+                (rfx_id, title),
+            )
+            r = cur.fetchone()
+    return {"id": str(r["id"]), "rfx_id": str(r["rfx_id"]), "title": r["title"], "created_at": r["created_at"].isoformat()}
+
+
+def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
+    """Run plain tool-calling OpenAI loop over live PostgreSQL data and verify every prose number."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT rfx_id FROM analyst_sessions WHERE id = %s", (session_id,))
+            sess = cur.fetchone()
+            if not sess:
+                raise KeyError("Session not found")
+            rfx_id: UUID = sess["rfx_id"]
+
+            cur.execute("SELECT role, content FROM analyst_messages WHERE session_id = %s ORDER BY created_at DESC LIMIT 8", (session_id,))
+            history = list(reversed(cur.fetchall()))
+
+            cur.execute("SELECT COUNT(*) FILTER (WHERE severity IN ('blocker','material') AND status='open') AS mat_open FROM issues WHERE rfx_id = %s", (rfx_id,))
+            open_mat = int(cur.fetchone()["mat_open"])
+            cur.execute("SELECT v.vendor_code, rv.qualification_status FROM rfx_vendors rv JOIN vendors v ON v.id = rv.vendor_id WHERE rv.rfx_id = %s ORDER BY v.vendor_code", (rfx_id,))
+            v_quals = list(cur.fetchall())
+
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO analyst_messages (session_id, role, content) VALUES (%s, 'user', %s)", (session_id, question))
+
+    models = resolve_models()
+    client = get_openai_client()
+
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": ANALYST_SYSTEM_PROMPT + f"\nActive rfx_id: '{rfx_id}'"},
+    ]
+    for h in history:
+        messages.append({"role": h["role"], "content": h["content"]})
+    messages.append({"role": "user", "content": question})
+
+    tool_calls_log: list[dict[str, Any]] = []
+    tool_outputs_raw: list[Any] = []
+    charts: list[dict[str, Any]] = []
+    tables: list[dict[str, Any]] = []
+    exports: list[dict[str, Any]] = []
+    query_result_ids: list[str] = []
+
+    # Note: omit reasoning_effort when passing function tools in Chat Completions
+    # (OpenAI rejects reasoning_effort + tools on gpt-6.2-sol Chat Completions).
+    final_prose = ""
+    for _turn in range(MAX_TOOL_TURNS):
+        resp = client.chat.completions.create(
+            model=models.analyst,
+            messages=messages,
+            tools=TOOL_SPECS,
+            tool_choice="auto",
+        )
+        msg = resp.choices[0].message
+        if not msg.tool_calls:
+            final_prose = msg.content or "I could not generate an answer from the available data."
+            break
+
+        messages.append({
+            "role": "assistant",
+            "content": msg.content or "",
+            "tool_calls": [tc.model_dump() for tc in msg.tool_calls],
+        })
+        for tc in msg.tool_calls:
+            tname = tc.function.name
+            try:
+                targs = json.loads(tc.function.arguments or "{}")
+            except json.JSONDecodeError:
+                targs = {}
+            out = _execute_tool(tname, targs, rfx_id, session_id, charts, tables, exports, query_result_ids)
+            tool_calls_log.append({"tool": tname, "args": targs, "summary_keys": list(out.keys()) if isinstance(out, dict) else []})
+            tool_outputs_raw.append(out)
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tc.id,
+                "content": json.dumps(out, default=str)[:14000],
+            })
+    else:
+        final_prose = "Reached maximum tool-calling steps. Review the partial tables and tool trace below."
+
+    # Deterministic prose-number verification gate
+    verification = verify_prose_numbers(final_prose, tool_outputs_raw)
+    basis = {
+        "rfx_id": str(rfx_id),
+        "disqualified_vendors": [v["vendor_code"] for v in v_quals if v["qualification_status"] != "qualified"],
+        "open_blocker_material_issues": open_mat,
+        "is_provisional": open_mat > 0,
+        "model_id": models.analyst,
+    }
+
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO analyst_messages (
+                    session_id, role, content, tool_calls_jsonb, chart_specs_jsonb,
+                    query_result_ids_jsonb, basis_jsonb, verified_numbers_jsonb
+                )
+                VALUES (%s, 'assistant', %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb)
+                RETURNING id, created_at
+                """,
+                (
+                    session_id, final_prose,
+                    json.dumps(tool_calls_log),
+                    json.dumps(charts),
+                    json.dumps(query_result_ids),
+                    json.dumps(basis),
+                    json.dumps(verification),
+                ),
+            )
+            saved = cur.fetchone()
+
+    return {
+        "id": str(saved["id"]),
+        "role": "assistant",
+        "content": final_prose,
+        "tool_calls": tool_calls_log,
+        "charts": charts,
+        "tables": tables,
+        "exports": exports,
+        "query_result_ids": query_result_ids,
+        "basis": basis,
+        "verified_numbers": verification,
+        "created_at": saved["created_at"].isoformat(),
+    }

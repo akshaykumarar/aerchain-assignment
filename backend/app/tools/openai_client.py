@@ -110,7 +110,7 @@ def resolve_models(*, force_refresh: bool = False) -> ModelSelection:
         verify_m = _pick_best(alt_candidates, verify_prefs, alt_candidates)
 
     copilot_m = _validate_or_pick(settings.openai_model_copilot, ("gpt-6.2-sol", "gpt-6.1-sol", "gpt-5.4-mini", "gpt-4.1", "gpt-4o"))
-    analyst_m = _validate_or_pick(settings.openai_model_analyst, ("gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.1-sol", "gpt-5.4", "gpt-4.1", "gpt-4o"))
+    analyst_m = _validate_or_pick(settings.openai_model_analyst, ("gpt-5.4-mini", "gpt-4.1", "gpt-4o"))
 
     _cached_selection = ModelSelection(
         extract=extract_m,

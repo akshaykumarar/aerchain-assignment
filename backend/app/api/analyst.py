@@ -1,0 +1,88 @@
+"""FastAPI routes for the NL Analyst and result-bound XLSX/CSV/PDF exports."""
+
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Response
+from pydantic import BaseModel, Field
+
+from backend.app.db.connection import get_conn
+from backend.app.services.analyst_service import ask_analyst, create_or_get_session
+from backend.app.services.export_service import export_query_result
+
+router = APIRouter(tags=["analyst"])
+
+
+class AskRequest(BaseModel):
+    question: str = Field(..., min_length=2)
+
+
+@router.get("/api/rfx/{rfx_id}/analyst/sessions")
+def list_sessions(rfx_id: UUID) -> list[dict[str, Any]]:
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, rfx_id, title, created_at FROM analyst_sessions WHERE rfx_id = %s ORDER BY created_at DESC", (rfx_id,))
+            return [{**dict(r), "id": str(r["id"]), "rfx_id": str(r["rfx_id"]), "created_at": r["created_at"].isoformat()} for r in cur.fetchall()]
+
+
+@router.post("/api/rfx/{rfx_id}/analyst/sessions")
+def new_session(rfx_id: UUID) -> dict[str, Any]:
+    return create_or_get_session(rfx_id)
+
+
+@router.get("/api/analyst/sessions/{session_id}/messages")
+def get_messages(session_id: UUID) -> list[dict[str, Any]]:
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM analyst_messages WHERE session_id = %s ORDER BY created_at ASC", (session_id,))
+            msgs = list(cur.fetchall())
+            out = []
+            for m in msgs:
+                tables = []
+                for qr_id in (m["query_result_ids_jsonb"] or []):
+                    cur.execute("SELECT id, tool_name, query_or_params_jsonb, columns_jsonb, rows_jsonb FROM query_results WHERE id = %s", (qr_id,))
+                    qr = cur.fetchone()
+                    if qr:
+                        tables.append({
+                            "query_result_id": str(qr["id"]),
+                            "title": (qr["query_or_params_jsonb"] or {}).get("title") or qr["tool_name"],
+                            "columns": qr["columns_jsonb"],
+                            "rows": qr["rows_jsonb"],
+                        })
+                out.append({
+                    "id": str(m["id"]),
+                    "role": m["role"],
+                    "content": m["content"],
+                    "tool_calls": m["tool_calls_jsonb"] or [],
+                    "charts": m["chart_specs_jsonb"] or [],
+                    "tables": tables,
+                    "basis": m["basis_jsonb"] or {},
+                    "verified_numbers": m["verified_numbers_jsonb"] or {},
+                    "created_at": m["created_at"].isoformat(),
+                })
+            return out
+
+
+@router.post("/api/analyst/sessions/{session_id}/ask")
+def ask_endpoint(session_id: UUID, body: AskRequest) -> dict[str, Any]:
+    try:
+        return ask_analyst(session_id, body.question)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/api/analyst/exports/{query_result_id}")
+def download_export(query_result_id: UUID, fmt: str = "xlsx") -> Response:
+    try:
+        data, media_type, filename = export_query_result(query_result_id, fmt)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

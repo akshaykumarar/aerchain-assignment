@@ -59,3 +59,16 @@ Append-only log of material choices, why they were made, and what was rejected.
 - **Choice:** Terse email sibling-clause inference (e.g., `"38"` next to `"₹42/kg"`) explicitly marks the cell **`assumed`** (`currency_inferred_assumed`, `unit_inferred_assumed`) with an explanation step — never silently `stated`.
 - **Choice:** React + Vite + TypeScript frontend following `DESIGN.md` (`#010120` / `#ffffff` alternation, subtle hero gradient ribbon, `#ebebeb` mono-caps headers, `#c8f6f9` mint KPI tile, `#000000` rectangular CTA, `4px` canonical radius, color + icon + text status pills). Inline PDF page preview rendered on demand from PostgreSQL `BYTEA`.
 - **Phase 3 Eval Result:** `144/144` priced cells within ±₹0.05 (**100.0%**), `4/4` missing lines null, `2/2` ambiguous lines flagged, `5/5` qualification outcomes exact, **`0` silent errors**.
+
+## 2026-12-29 — Phase 4: INR-Ranked Issues, Immutable Decisions & Exact Award Solver
+- **Choice:** Exact subset enumeration over vendors ($2^5 - 1 = 31$ subsets) with 2-pass fixed-point conditional-discount re-evaluation in `award_service.py`.
+  - **Why:** Fast, transparent, deterministic `Decimal` optimum with zero opaque MILP solvers. Automatically activates Vendor B's 4.5% rebate (`> USD 380,000`) on Single Vendor — All Vendors (₹3.42 Cr) and drops it in split awards (₹3.25 Cr ex-freight).
+- **Choice:** `PROVISIONAL` gate stamped whenever any `blocker`/`material` issue stays open, any line is uncovered, or any allocated price uses an explicit assumption.
+- **Choice:** Conservative `₹1.50/pc` freight proxy used *strictly* for ranking unknown-freight issues in the INR-at-stake queue — never injected into comparison prices or award totals.
+- **Choice:** `draft_clarification` calls live OpenAI (`copilot=gpt-6.2-sol`) and saves drafts to PostgreSQL `emails` with `is_stubbed=TRUE`; all 5 actions record immutable entries in PostgreSQL `decisions`.
+
+## 2026-12-29 — Phase 5: Grounded Tool-Calling NL Analyst & Exports
+- **Choice:** Plain readable Python `while` loop (max 8 turns, zero agent framework) with `analyst=gpt-5.4-mini-2026-03-17` (switched from `gpt-6.2-sol` after OpenAI Chat Completions rejected function tools alongside default `reasoning_effort` on `gpt-6.2-sol`).
+- **Choice:** All SQL executes against 6 read-only analytical views inside `SET LOCAL TRANSACTION READ ONLY` + `5s statement_timeout` after strict AST/keyword validation (`SELECT`/`WITH` only, single statement).
+- **Choice:** Every table, chart (`recharts`), and `XLSX`/`CSV`/`PDF` export binds strictly to a persisted PostgreSQL `query_result_id`; deterministic `verify_prose_numbers()` checks every substantive figure in prose against tool outputs returned in that turn.
+- **Live Verification:** VP split question returned `₹38,139,660.00` (exact match with Award Memo), `₹1,221,930.00` YoY savings, exact split (`A: 1`, `C: 2`, `D: 27`), `B` & `E` excluded with exact cert reasons, **`10/10` figures verified**, 1 chart, 2 tables, and real XLSX/CSV/PDF exports.
