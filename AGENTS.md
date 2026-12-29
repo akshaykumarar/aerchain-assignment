@@ -17,10 +17,12 @@ quoted, what is derived, what is assumed and what is unknown, with the money at 
 6. Stubbed plumbing (email) is labelled as stubbed in the UI and README.
 
 ## Stack (keep it boring)
-Python 3.12 + FastAPI, SQLite, React + Vite + TypeScript. Gemini API with JSON-schema output.
-pymupdf, openpyxl, python-docx, standard `email` parser. No agent framework: a plain tool-calling
-loop that I can read. Model IDs live in .env; check them against the API's model list, do not
-guess from memory. Never commit keys.
+Python (latest local `python3`, fallback 3.12 if a wheel is blocked) + FastAPI, PostgreSQL (configured
+via `.env`, schema auto-created from `DB_SCHEMA`), React + Vite + TypeScript (following `DESIGN.md`).
+OpenAI API (only approved provider) with strict JSON-schema structured outputs.
+pymupdf, openpyxl, python-docx, Pillow (`.jpg`/`.jpeg`/`.png`), standard `email` parser.
+No agent framework: a plain tool-calling loop that I can read. Model IDs live in `.env` and are
+validated against the API's live model list; do not guess obsolete IDs from memory. Never commit keys.
 
 ## Working style
 - Plan first; wait for my approval before writing code for a new phase.
