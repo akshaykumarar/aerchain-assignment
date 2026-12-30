@@ -65,7 +65,7 @@ export interface ComparisonVendor {
   missing_lines: number;
   ambiguous_lines: number;
   assumed_lines: number;
-  total_base_spend_inr: string;
+  total_base_spend_inr: string | null;
   freight_basis: string;
   freight_per_piece_inr: string | null;
   tax_basis: string;
@@ -108,6 +108,7 @@ export interface ComparisonLine {
   last_year_benchmark_inr: string | null;
   lowest_all_inr: string | null;
   lowest_qualified_inr: string | null;
+  lowest_qualified_landed_inr?: string | null;
   cells: Record<string, ComparisonCell | null>;
 }
 
@@ -134,6 +135,44 @@ export interface ComparisonData {
     rsc_trim_mm: string;
     rsc_flute_takeup: Record<string, string>;
     status: string;
+    approved_at?: string | null;
+    questionnaire_locked_at?: string | null;
+    questionnaire_locked_by?: string | null;
+  };
+  stage_status?: {
+    setup_done: boolean;
+    questionnaire_unlocked: boolean;
+    questionnaire_locked: boolean;
+    suppliers_unlocked: boolean;
+    compare_unlocked: boolean;
+    resolve_unlocked: boolean;
+    award_unlocked: boolean;
+    line_count: number;
+    vendor_count: number;
+    invites_sent_count: number;
+    inbound_emails_count: number;
+    responses_received_count: number;
+    norm_count: number;
+  };
+  kpis?: {
+    best_qualified_split_base_inr: string | null;
+    best_qualified_split_landed_inr: string | null;
+    best_qualified_covered_lines: number;
+    best_qualified_vendor_codes: string[];
+    best_all_split_base_inr: string | null;
+    best_all_covered_lines: number;
+    total_lines: number;
+    mandatory_questions_count: number;
+    total_questions_count: number;
+    cell_status_counts: {
+      stated: number;
+      derived: number;
+      assumed: number;
+      ambiguous: number;
+      missing: number;
+      buyer_confirmed: number;
+      total: number;
+    };
   };
   open_issues_count: number;
   pending_revisions_count?: number;

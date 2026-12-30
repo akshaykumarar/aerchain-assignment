@@ -51,9 +51,9 @@ interface AnalystMessage {
 
 const STARTER_PROMPTS = [
   "What if we split cheapest per line, only among vendors who cleared the quality questionnaire? Include a chart.",
-  "Compare total annual spend across all 5 vendors, showing who is qualified and missing lines.",
-  "Which lines have the biggest gap between Vendor A and Vendor D, and why?",
-  "What happens to Vendor B's total if we give them all 30 lines vs only half?",
+  "Compare total annual spend across all invited vendors, showing who is qualified and any missing lines.",
+  "Which lines have the biggest price spread between the cheapest and most expensive quotes, and why?",
+  "Compare each vendor's single-source total vs the best qualified split, flagging missing coverage.",
 ];
 
 const CHART_COLORS = ["#010120", "#fc4c02", "#ef2cc1", "#5b52d6", "#0d9488"];
@@ -321,7 +321,7 @@ export function AnalystView({ rfxId }: { rfxId: string }) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask any question across all 30 lines, 5 vendors, certificates, issues, or award scenarios…"
+          placeholder="Ask any question across this RFx's lines, vendors, certificates, issues, or award scenarios…"
           style={{ flex: 1, border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "10px 12px", fontSize: 13.5 }}
         />
         <button className="btn-primary" type="submit" disabled={busy || !input.trim()}>

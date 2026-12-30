@@ -152,6 +152,22 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             open_issues_count = int(cur.fetchone()["cnt"])
             cur.execute("SELECT COUNT(*) AS cnt FROM quotation_revisions WHERE rfx_id = %s AND status IN ('pending_review', 'clarification_requested') AND deleted_at IS NULL", (rfx_id,))
             pending_revisions_count = int(cur.fetchone()["cnt"])
+            cur.execute("SELECT COUNT(*) AS cnt FROM emails WHERE rfx_id = %s AND email_type = 'rfx_invite' AND direction = 'outbound' AND deleted_at IS NULL", (rfx_id,))
+            invites_sent_count = int(cur.fetchone()["cnt"])
+            cur.execute("SELECT COUNT(*) AS cnt FROM emails WHERE rfx_id = %s AND direction = 'inbound' AND deleted_at IS NULL", (rfx_id,))
+            inbound_emails_count = int(cur.fetchone()["cnt"])
+            cur.execute(
+                """
+                SELECT COUNT(*) AS total_q,
+                       COUNT(*) FILTER (WHERE is_mandatory = TRUE) AS mandatory_q
+                FROM questionnaire_questions
+                WHERE rfx_id = %s AND deleted_at IS NULL
+                """,
+                (rfx_id,),
+            )
+            q_counts = cur.fetchone()
+            total_questions_count = int(q_counts["total_q"])
+            mandatory_questions_count = int(q_counts["mandatory_q"])
 
     cell_map: dict[tuple[UUID, UUID], dict[str, Any]] = {}
     vendor_totals: dict[UUID, dict[str, Any]] = {
@@ -219,7 +235,7 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             "missing_lines": vt["missing_lines"],
             "ambiguous_lines": vt["ambiguous_lines"],
             "assumed_lines": vt["assumed_lines"],
-            "total_base_spend_inr": str(vt["base_total"].quantize(Decimal("0.01"))),
+            "total_base_spend_inr": str(vt["base_total"].quantize(Decimal("0.01"))) if vt["priced_lines"] > 0 else None,
             "freight_basis": profile["freight_basis"],
             "freight_per_piece_inr": _s(profile["freight_per_piece_inr"]),
             "tax_basis": profile["tax_basis"],
@@ -231,21 +247,62 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
         })
 
     rows_payload = []
+    best_qual_base_total = Decimal("0")
+    best_qual_landed_total = Decimal("0")
+    best_qual_covered = 0
+    best_qual_vendors: set[str] = set()
+    best_all_base_total = Decimal("0")
+    best_all_covered = 0
+    cell_status_counts: dict[str, int] = {
+        "stated": 0,
+        "derived": 0,
+        "assumed": 0,
+        "ambiguous": 0,
+        "missing": 0,
+        "buyer_confirmed": 0,
+        "total": 0,
+    }
+
     for l in lines:
         lid = l["id"]
+        qty = Decimal(str(l["annual_qty"]))
         ly = ly_bench.get(lid)
-        # Find lowest qualified base INR/pc for row highlight
-        q_prices: list[Decimal] = []
-        all_prices: list[Decimal] = []
+        # Find lowest eligible base & landed INR/pc (excludes missing & ambiguous, matching award_service.py)
+        q_base: list[tuple[Decimal, str]] = []
+        q_landed: list[tuple[Decimal, str]] = []
+        all_base: list[Decimal] = []
         cells: dict[str, Any] = {}
         for v in vendors:
             cell = cell_map.get((lid, v["id"]))
             cells[v["vendor_code"]] = cell
-            if cell and cell["base_unit_inr"] is not None:
-                p = Decimal(cell["base_unit_inr"])
-                all_prices.append(p)
+            if not cell:
+                continue
+            st_key = str(cell.get("status") or "")
+            if st_key in cell_status_counts:
+                cell_status_counts[st_key] += 1
+                cell_status_counts["total"] += 1
+            if cell["base_unit_inr"] is not None and st_key not in ("missing", "ambiguous"):
+                p_base = Decimal(cell["base_unit_inr"])
+                all_base.append(p_base)
                 if v["qualification_status"] == "qualified":
-                    q_prices.append(p)
+                    q_base.append((p_base, v["vendor_code"]))
+                    p_landed = Decimal(cell["landed_ex_tax_inr"]) if cell["landed_ex_tax_inr"] is not None else p_base
+                    q_landed.append((p_landed, v["vendor_code"]))
+
+        lowest_all = min(all_base) if all_base else None
+        lowest_q_base_pair = min(q_base, key=lambda x: x[0]) if q_base else None
+        lowest_q_landed_pair = min(q_landed, key=lambda x: x[0]) if q_landed else None
+
+        if lowest_all is not None:
+            best_all_base_total += lowest_all * qty
+            best_all_covered += 1
+        if lowest_q_base_pair is not None:
+            best_qual_base_total += lowest_q_base_pair[0] * qty
+            best_qual_covered += 1
+            best_qual_vendors.add(lowest_q_base_pair[1])
+        if lowest_q_landed_pair is not None:
+            best_qual_landed_total += lowest_q_landed_pair[0] * qty
+
         rows_payload.append({
             "id": str(lid),
             "line_number": l["line_number"],
@@ -258,12 +315,29 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             "print_spec": l["print_spec"],
             "is_die_cut": l["is_die_cut"],
             "nominal_weight_kg": _s(l["nominal_weight_kg"]),
-            "annual_qty": str(int(Decimal(str(l["annual_qty"])))),
+            "annual_qty": str(int(qty)),
             "last_year_benchmark_inr": _s(ly.quantize(Decimal("0.01"))) if ly is not None else None,
-            "lowest_all_inr": _s(min(all_prices)) if all_prices else None,
-            "lowest_qualified_inr": _s(min(q_prices)) if q_prices else None,
+            "lowest_all_inr": _s(lowest_all) if lowest_all is not None else None,
+            "lowest_qualified_inr": _s(lowest_q_base_pair[0]) if lowest_q_base_pair is not None else None,
+            "lowest_qualified_landed_inr": _s(lowest_q_landed_pair[0]) if lowest_q_landed_pair is not None else None,
             "cells": cells,
         })
+
+    setup_done = (
+        len(lines) >= 1
+        and (rfx.get("approved_at") is not None or rfx["status"] in ("approved", "closed"))
+    )
+    questionnaire_locked = rfx.get("questionnaire_locked_at") is not None
+    responses_received_count = sum(
+        1 for v in vendors if v.get("response_status") in ("received", "partial", "clarified")
+    )
+    norm_count = len(norm_rows)
+    suppliers_unlocked = questionnaire_locked
+    compare_unlocked = norm_count > 0 or responses_received_count > 0
+    resolve_unlocked = (
+        compare_unlocked or open_issues_count > 0 or pending_revisions_count > 0
+    )
+    award_unlocked = norm_count > 0
 
     return {
         "rfx": {
@@ -288,6 +362,36 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             "rsc_trim_mm": _s(rfx["rsc_trim_mm"]),
             "rsc_flute_takeup": rfx["rsc_flute_takeup_jsonb"],
             "status": rfx["status"],
+            "approved_at": rfx["approved_at"].isoformat() if rfx.get("approved_at") else None,
+            "questionnaire_locked_at": rfx["questionnaire_locked_at"].isoformat() if rfx.get("questionnaire_locked_at") else None,
+            "questionnaire_locked_by": rfx.get("questionnaire_locked_by"),
+        },
+        "stage_status": {
+            "setup_done": setup_done,
+            "questionnaire_unlocked": setup_done,
+            "questionnaire_locked": questionnaire_locked,
+            "suppliers_unlocked": suppliers_unlocked,
+            "compare_unlocked": compare_unlocked,
+            "resolve_unlocked": resolve_unlocked,
+            "award_unlocked": award_unlocked,
+            "line_count": len(lines),
+            "vendor_count": len(vendors),
+            "invites_sent_count": invites_sent_count,
+            "inbound_emails_count": inbound_emails_count,
+            "responses_received_count": responses_received_count,
+            "norm_count": norm_count,
+        },
+        "kpis": {
+            "best_qualified_split_base_inr": str(best_qual_base_total.quantize(Decimal("0.01"))) if best_qual_covered > 0 else None,
+            "best_qualified_split_landed_inr": str(best_qual_landed_total.quantize(Decimal("0.01"))) if best_qual_covered > 0 else None,
+            "best_qualified_covered_lines": best_qual_covered,
+            "best_qualified_vendor_codes": sorted(best_qual_vendors),
+            "best_all_split_base_inr": str(best_all_base_total.quantize(Decimal("0.01"))) if best_all_covered > 0 else None,
+            "best_all_covered_lines": best_all_covered,
+            "total_lines": len(lines),
+            "mandatory_questions_count": mandatory_questions_count,
+            "total_questions_count": total_questions_count,
+            "cell_status_counts": cell_status_counts,
         },
         "open_issues_count": open_issues_count,
         "pending_revisions_count": pending_revisions_count,

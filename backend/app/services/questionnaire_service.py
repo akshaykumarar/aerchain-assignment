@@ -110,6 +110,88 @@ def seed_default_questions_for_rfx_cur(cur: Any, rfx_id: UUID) -> int:
     return inserted
 
 
+class QuestionnaireLockedError(ValueError):
+    """Raised when attempting to modify a questionnaire after it was locked for Suppliers & Invites."""
+
+
+def _ensure_questionnaire_unlocked_cur(cur: Any, rfx_id: UUID) -> None:
+    """Raise QuestionnaireLockedError if the RFx questionnaire is already locked."""
+    cur.execute(
+        "SELECT rfx_number, questionnaire_locked_at FROM rfx WHERE id = %s AND deleted_at IS NULL",
+        (rfx_id,),
+    )
+    row = cur.fetchone()
+    if not row:
+        raise KeyError("Active RFx not found.")
+    if row["questionnaire_locked_at"] is not None:
+        raise QuestionnaireLockedError(
+            f"RFx #{int(row['rfx_number'])} questionnaire is locked (read-only) because Suppliers & Invites has started."
+        )
+
+
+def is_questionnaire_locked(rfx_id: UUID) -> bool:
+    """Return True if the RFx questionnaire is durably locked."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT questionnaire_locked_at FROM rfx WHERE id = %s AND deleted_at IS NULL",
+                (rfx_id,),
+            )
+            row = cur.fetchone()
+            return bool(row and row["questionnaire_locked_at"] is not None)
+
+
+def lock_questionnaire(rfx_id: UUID, actor: str = "buyer") -> dict[str, Any]:
+    """Durably lock the RFx questionnaire (idempotent; preserves original lock timestamp)."""
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, rfx_number, questionnaire_locked_at, questionnaire_locked_by FROM rfx WHERE id = %s AND deleted_at IS NULL FOR UPDATE",
+                (rfx_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise KeyError("Active RFx not found.")
+            if row["questionnaire_locked_at"] is not None:
+                return {
+                    "locked": True,
+                    "already_locked": True,
+                    "questionnaire_locked_at": row["questionnaire_locked_at"].isoformat(),
+                    "questionnaire_locked_by": row["questionnaire_locked_by"] or actor,
+                }
+            cur.execute(
+                """
+                UPDATE rfx
+                SET questionnaire_locked_at = NOW(),
+                    questionnaire_locked_by = %s,
+                    updated_at = NOW()
+                WHERE id = %s
+                RETURNING questionnaire_locked_at, questionnaire_locked_by
+                """,
+                (actor, rfx_id),
+            )
+            updated = cur.fetchone()
+            cur.execute(
+                """
+                INSERT INTO audit_events (rfx_id, rfx_number, entity_type, entity_id, event_type, actor, reason, metadata_jsonb)
+                VALUES (%s, %s, 'questionnaire', %s, 'questionnaire_updated', %s, 'Questionnaire locked on transition to Suppliers & Invites', %s::jsonb)
+                """,
+                (
+                    rfx_id,
+                    int(row["rfx_number"]),
+                    rfx_id,
+                    actor,
+                    json.dumps({"locked": True, "display_ref": f"RFx #{int(row['rfx_number'])}"}),
+                ),
+            )
+            return {
+                "locked": True,
+                "already_locked": False,
+                "questionnaire_locked_at": updated["questionnaire_locked_at"].isoformat(),
+                "questionnaire_locked_by": updated["questionnaire_locked_by"],
+            }
+
+
 def add_rfx_question(rfx_id: UUID, payload: dict[str, Any], actor: str = "buyer") -> dict[str, Any]:
     """Add a custom question to an RFx questionnaire."""
     qtext = str(payload.get("question_text") or "").strip()
@@ -123,6 +205,7 @@ def add_rfx_question(rfx_id: UUID, payload: dict[str, Any], actor: str = "buyer"
 
     with get_conn() as conn:
         with conn.cursor() as cur:
+            _ensure_questionnaire_unlocked_cur(cur, rfx_id)
             # Allocate next q_num across ALL rows (including soft-deleted) to respect UNIQUE(rfx_id, q_num)
             cur.execute("SELECT COALESCE(MAX(q_num), 0) + 1 AS nxt FROM questionnaire_questions WHERE rfx_id = %s", (rfx_id,))
             nxt = int(cur.fetchone()["nxt"])
@@ -152,6 +235,7 @@ def soft_delete_rfx_question(rfx_id: UUID, question_id: UUID, actor: str = "buye
     """Soft-delete one questionnaire question from an RFx (preserves immutable history)."""
     with get_conn() as conn:
         with conn.cursor() as cur:
+            _ensure_questionnaire_unlocked_cur(cur, rfx_id)
             cur.execute(
                 """
                 UPDATE questionnaire_questions
@@ -178,6 +262,7 @@ def reorder_rfx_questions(rfx_id: UUID, ordered_question_ids: list[UUID], actor:
     """Reorder active questions atomically without colliding with UNIQUE(rfx_id, q_num)."""
     with get_conn() as conn:
         with conn.cursor() as cur:
+            _ensure_questionnaire_unlocked_cur(cur, rfx_id)
             cur.execute(
                 "SELECT id FROM questionnaire_questions WHERE rfx_id = %s AND deleted_at IS NULL ORDER BY q_num ASC",
                 (rfx_id,),
@@ -219,6 +304,7 @@ def reset_rfx_questions_to_defaults(rfx_id: UUID, actor: str = "buyer") -> list[
     """Soft-delete current active questions and seed fresh org defaults cleanly."""
     with get_conn() as conn:
         with conn.cursor() as cur:
+            _ensure_questionnaire_unlocked_cur(cur, rfx_id)
             cur.execute(
                 "UPDATE questionnaire_questions SET deleted_at = NOW() WHERE rfx_id = %s AND deleted_at IS NULL",
                 (rfx_id,),

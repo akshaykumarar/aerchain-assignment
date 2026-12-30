@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, MessageSquare, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Lock, MessageSquare, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fetchCellEvidence, fetchComparison, fetchDeletedRfxList, fetchRfxList, triggerRecalc, type RfxSummary } from "./api/client";
 import { AnalystView } from "./components/AnalystView";
 import { AwardMemoView } from "./components/AwardMemoView";
@@ -62,13 +62,15 @@ function parseRoute(pathname: string): RouteState {
   return { view: "dashboard" };
 }
 
-function formatInrCompact(val: string | null): string {
-  if (!val) return "—";
+function formatInrCompact(val: string | null | undefined): string {
+  if (val === null || val === undefined || val === "") return "—";
   const n = Number(val);
-  if (Number.isNaN(n)) return val;
-  if (n >= 10000000) return `₹${(n / 10000000).toFixed(2)} Cr`;
-  if (n >= 100000) return `₹${(n / 100000).toFixed(2)} L`;
-  return `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (!Number.isFinite(n)) return val;
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.abs(n);
+  if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(2)} Cr`;
+  if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(2)} L`;
+  return `${sign}₹${abs.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function formatPc(val: string | null): string {
@@ -141,7 +143,7 @@ export function App() {
     }
   }, []);
 
-  const loadData = useCallback(async (rfxId?: string) => {
+  const loadData = useCallback(async (rfxId?: string, autoSelectStage = false) => {
     const targetId = rfxId || (route.view === "rfx" ? route.rfxId : undefined);
     if (!targetId) return;
     setLoading(true);
@@ -149,6 +151,13 @@ export function App() {
     try {
       const comp = await fetchComparison(targetId);
       setData(comp);
+      if (autoSelectStage && comp.stage_status) {
+        const s = comp.stage_status;
+        if (s.compare_unlocked) setActiveTab("compare");
+        else if (s.suppliers_unlocked) setActiveTab("suppliers");
+        else if (s.setup_done) setActiveTab("questionnaire");
+        else setActiveTab("setup");
+      }
     } catch (e) {
       setData(null);
       setError(e instanceof Error ? e.message : "RFx not found or has been soft-deleted.");
@@ -163,7 +172,7 @@ export function App() {
 
   useEffect(() => {
     if (route.view === "rfx") {
-      void loadData(route.rfxId);
+      void loadData(route.rfxId, true);
     } else {
       setData(null);
       setError(null);
@@ -179,29 +188,36 @@ export function App() {
   const kpis = useMemo(() => {
     if (!data) return null;
     const qualifiedCount = data.vendors.filter((v) => v.qualification_status === "qualified").length;
-    const totalCells = data.lines.length * data.vendors.length;
-    let ambig = 0;
-    let missing = 0;
-    let assumed = 0;
-    let derived = 0;
-    let cheapestQualTotal = 0;
-    let qualCovered = 0;
-    for (const line of data.lines) {
-      const qty = Number(line.annual_qty);
-      if (line.lowest_qualified_inr) {
-        cheapestQualTotal += Number(line.lowest_qualified_inr) * qty;
-        qualCovered += 1;
-      }
-      for (const v of data.vendors) {
-        const c = line.cells[v.vendor_code];
-        if (!c) continue;
-        if (c.status === "ambiguous") ambig++;
-        else if (c.status === "missing") missing++;
-        else if (c.status === "assumed") assumed++;
-        else if (c.status === "derived") derived++;
-      }
-    }
-    return { qualifiedCount, totalCells, ambig, missing, assumed, derived, cheapestQualTotal, qualCovered };
+    const srv = data.kpis;
+    const csc = srv?.cell_status_counts ?? {
+      stated: 0,
+      derived: 0,
+      assumed: 0,
+      ambiguous: 0,
+      missing: 0,
+      buyer_confirmed: 0,
+      total: 0,
+    };
+    const totalLines = srv?.total_lines ?? data.lines.length;
+    const mandatoryQCount = srv?.mandatory_questions_count ?? 0;
+    const bestQualBase = srv?.best_qualified_split_base_inr ?? null;
+    const bestQualLanded = srv?.best_qualified_split_landed_inr ?? null;
+    const qualCovered = srv?.best_qualified_covered_lines ?? 0;
+    const qualVendorCodes = srv?.best_qualified_vendor_codes ?? [];
+    const bestAllBase = srv?.best_all_split_base_inr ?? null;
+    const allCovered = srv?.best_all_covered_lines ?? 0;
+    return {
+      qualifiedCount,
+      totalLines,
+      mandatoryQCount,
+      csc,
+      bestQualBase,
+      bestQualLanded,
+      qualCovered,
+      qualVendorCodes,
+      bestAllBase,
+      allCovered,
+    };
   }, [data]);
 
   const openEvidence = async (lineId: string, vendorId: string) => {
@@ -256,14 +272,44 @@ export function App() {
               <button className="nav-tab" onClick={() => navigate("/")} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                 <ArrowLeft size={12} /> RFx List
               </button>
-              <button className={`nav-tab ${activeTab === "setup" ? "active" : ""}`} onClick={() => setActiveTab("setup")}>1. Setup</button>
-              <button className={`nav-tab ${activeTab === "questionnaire" ? "active" : ""}`} onClick={() => setActiveTab("questionnaire")}>2. Questionnaire</button>
-              <button className={`nav-tab ${activeTab === "suppliers" ? "active" : ""}`} onClick={() => setActiveTab("suppliers")}>3. Suppliers</button>
-              <button className={`nav-tab ${activeTab === "compare" ? "active" : ""}`} onClick={() => setActiveTab("compare")}>4. Compare</button>
-              <button className={`nav-tab ${activeTab === "resolve" ? "active" : ""}`} onClick={() => setActiveTab("resolve")}>
-                5. Resolve{(data?.pending_revisions_count || 0) + (data?.open_issues_count || 0) > 0 ? ` (${(data?.pending_revisions_count || 0) + (data?.open_issues_count || 0)})` : ""}
-              </button>
-              <button className={`nav-tab ${activeTab === "award" ? "active" : ""}`} onClick={() => setActiveTab("award")}>6. Award</button>
+              {(() => {
+                const st = data?.stage_status;
+                const qOk = Boolean(st?.questionnaire_unlocked);
+                const supOk = Boolean(st?.suppliers_unlocked);
+                const cmpOk = Boolean(st?.compare_unlocked);
+                const resOk = Boolean(st?.resolve_unlocked);
+                const awdOk = Boolean(st?.award_unlocked);
+                const issueBadge = (data?.pending_revisions_count || 0) + (data?.open_issues_count || 0);
+                const items: { key: WorkspaceStage; label: string; ok: boolean; reason: string }[] = [
+                  { key: "setup", label: "1. Setup", ok: true, reason: "" },
+                  { key: "questionnaire", label: st?.questionnaire_locked ? "2. Questionnaire (Read-Only)" : "2. Questionnaire", ok: qOk, reason: "Complete & approve RFx Setup first." },
+                  { key: "suppliers", label: "3. Suppliers", ok: supOk, reason: "Lock the questionnaire via 'Suppliers & Invites' first." },
+                  { key: "compare", label: "4. Compare", ok: cmpOk, reason: "Upload or receive supplier quotes first." },
+                  { key: "resolve", label: `5. Resolve${issueBadge > 0 ? ` (${issueBadge})` : ""}`, ok: resOk, reason: "No quotes, revisions, or open issues yet." },
+                  { key: "award", label: "6. Award", ok: awdOk, reason: "Normalized vendor quotes are required for Award." },
+                ];
+                return items.map((it) => (
+                  <button
+                    key={it.key}
+                    className={`nav-tab ${activeTab === it.key ? "active" : ""}`}
+                    disabled={!it.ok}
+                    title={it.ok ? undefined : it.reason}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      opacity: it.ok ? 1 : 0.45,
+                      cursor: it.ok ? "pointer" : "not-allowed",
+                    }}
+                    onClick={() => {
+                      if (it.ok) setActiveTab(it.key);
+                    }}
+                  >
+                    {!it.ok && <Lock size={10} />}
+                    {it.label}
+                  </button>
+                ));
+              })()}
             </nav>
           ) : (
             <nav className="nav-tabs" aria-label="Dashboard navigation">
@@ -425,13 +471,12 @@ export function App() {
               if ((created.line_count ?? 0) > 0) {
                 const hasBench = "benchmark_document_version_id" in created && Boolean(created.benchmark_document_version_id);
                 setToast(
-                  `${created.display_ref} created with ${created.line_count} realistic SKUs, questionnaire${hasBench ? ", and FY2025–26 benchmark Excel" : ""}. Review specs below.`
+                  `${created.display_ref} created with ${created.line_count} realistic SKUs${hasBench ? " and FY2025–26 benchmark Excel" : ""}. Approve Setup to proceed to Questionnaire.`
                 );
-                setActiveTab("setup");
               } else {
-                setToast(`${created.display_ref} created with 10 editable org-default questions. Customize your questionnaire below.`);
-                setActiveTab("questionnaire");
+                setToast(`${created.display_ref} created. Complete & approve Setup to unlock Questionnaire.`);
               }
+              setActiveTab("setup");
               navigate(`/rfx/${created.id}`);
             }}
             onSwitchMode={(m) => navigate(m === "archived" ? "/archived" : "/")}
@@ -455,7 +500,15 @@ export function App() {
 
         {/* Stage 1: Setup */}
         {inWorkspace && data && activeTab === "setup" && (
-          <RfxCopilotView rfxId={data.rfx.id} onApproved={() => loadData(data.rfx.id)} />
+          <RfxCopilotView
+            rfxId={data.rfx.id}
+            onApproved={async () => {
+              await loadData(data.rfx.id);
+              setToast(`${data.rfx.display_ref} setup approved. Proceed to Questionnaire.`);
+              setActiveTab("questionnaire");
+            }}
+            onProceedToQuestionnaire={() => setActiveTab("questionnaire")}
+          />
         )}
 
         {/* Stage 2: Questionnaire & Org Excel Template */}
@@ -463,7 +516,11 @@ export function App() {
           <QuestionnaireStageView
             rfxId={data.rfx.id}
             displayRef={data.rfx.display_ref}
-            onContinueToSuppliers={() => setActiveTab("suppliers")}
+            onContinueToSuppliers={async (msg) => {
+              await loadData(data.rfx.id);
+              if (msg) setToast(msg);
+              setActiveTab("suppliers");
+            }}
           />
         )}
 
@@ -539,19 +596,39 @@ export function App() {
 
             <div className="kpi-grid">
               <div className="kpi-tile mint">
-                <div className="eyebrow">Best Qualified Split (Base)</div>
-                <div className="kpi-value mono">{formatInrCompact(String(kpis.cheapestQualTotal))}</div>
-                <div className="kpi-meta">{kpis.qualCovered}/30 lines · ex-freight where unquoted</div>
+                <div className="eyebrow">
+                  Best Qualified Split ({viewMode === "landed" ? "Landed" : "Base"})
+                </div>
+                <div className="kpi-value mono">
+                  {kpis.qualCovered > 0
+                    ? formatInrCompact(viewMode === "landed" ? kpis.bestQualLanded : kpis.bestQualBase)
+                    : "—"}
+                </div>
+                <div className="kpi-meta">
+                  {kpis.qualCovered > 0
+                    ? `${kpis.qualCovered}/${kpis.totalLines} lines · ${kpis.qualVendorCodes.join(", ")}${viewMode === "landed" ? " · incl. known freight" : " · ex-freight where unquoted"}`
+                    : kpis.allCovered > 0
+                      ? `0 qualified priced · all-vendor ref: ${formatInrCompact(kpis.bestAllBase)} (${kpis.allCovered}/${kpis.totalLines} lines)`
+                      : `0/${kpis.totalLines} lines priced yet`}
+                </div>
               </div>
               <div className="kpi-tile">
                 <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Qualified Vendors</div>
                 <div className="kpi-value mono">{kpis.qualifiedCount} / {data.vendors.length}</div>
-                <div className="kpi-meta">Mandatory Q1–Q4 + unexpired certs</div>
+                <div className="kpi-meta">
+                  {kpis.mandatoryQCount} mandatory question{kpis.mandatoryQCount === 1 ? "" : "s"} + unexpired certs
+                </div>
               </div>
               <div className="kpi-tile">
                 <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Cell Audit Breakdown</div>
-                <div className="kpi-value mono">{kpis.derived} Derived</div>
-                <div className="kpi-meta">{kpis.assumed} assumed · {kpis.ambig} ambiguous · {kpis.missing} missing</div>
+                <div className="kpi-value mono">
+                  {kpis.csc.total === 0 ? "—" : `${kpis.csc.derived} Derived`}
+                </div>
+                <div className="kpi-meta">
+                  {kpis.csc.total === 0
+                    ? "No extracted vendor cells yet"
+                    : `${kpis.csc.stated} quoted · ${kpis.csc.buyer_confirmed} confirmed · ${kpis.csc.assumed} assumed · ${kpis.csc.ambiguous} ambiguous · ${kpis.csc.missing} missing`}
+                </div>
               </div>
               <div className="kpi-tile">
                 <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Open Issues</div>
@@ -573,20 +650,26 @@ export function App() {
             <div className="vendor-strip">
               {data.vendors.map((v) => {
                 const isQual = v.qualification_status === "qualified";
+                const isPending = v.qualification_status === "pending_review";
+                const mandPassed = v.qualification_reasons.mandatory_passed;
+                const mandTotal = v.qualification_reasons.mandatory_total ?? kpis.mandatoryQCount;
                 return (
-                  <div key={v.id} className={`vendor-card ${isQual ? "" : "disqualified"}`}>
+                  <div key={v.id} className={`vendor-card ${isQual || isPending ? "" : "disqualified"}`}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
                       <div>
                         <div className="eyebrow" style={{ color: "var(--body-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 165 }}>Vendor {v.vendor_code} · {v.city}</div>
                         <div style={{ fontWeight: 500, fontSize: 13.5, marginTop: 2 }}>{v.name}</div>
                       </div>
-                      <span className={`qual-pill ${isQual ? "qualified" : "disqualified"}`}>
-                        {isQual ? <ShieldCheck size={10} /> : <ShieldAlert size={10} />}
-                        {isQual ? "Qualified" : "Disqualified"}
+                      <span
+                        className={`qual-pill ${isQual ? "qualified" : isPending ? "" : "disqualified"}`}
+                        style={isPending ? { background: "#fff6e0", color: "#92400e", border: "1px solid #fcd34d" } : undefined}
+                      >
+                        {isQual ? <ShieldCheck size={10} /> : isPending ? <AlertCircle size={10} /> : <ShieldAlert size={10} />}
+                        {isQual ? "Qualified" : isPending ? "Pending Review" : "Disqualified"}
                       </span>
                     </div>
                     <div className="mono" style={{ fontSize: 11, color: "var(--body-muted)" }}>
-                      {v.priced_lines}/30 priced · {formatInrCompact(v.total_base_spend_inr)} base
+                      {v.priced_lines}/{kpis.totalLines} priced · {v.priced_lines > 0 ? `${formatInrCompact(v.total_base_spend_inr)} base` : "—"}
                     </div>
                     <div className="mono" style={{ fontSize: 10.5 }}>
                       Freight: <strong>{v.freight_basis === "included" ? "Included" : v.freight_basis === "extra_flat" ? `+₹${Number(v.freight_per_piece_inr).toFixed(2)}/pc` : "Extra (unknown)"}</strong>
@@ -608,7 +691,10 @@ export function App() {
                     ))}
                     {isQual && !v.qualification_reasons.warnings?.length && (
                       <div style={{ fontSize: 10.5, color: "#065f46", display: "flex", gap: 4 }}>
-                        <CheckCircle2 size={12} /> Mandatory Q1–Q4 &amp; proofs verified
+                        <CheckCircle2 size={12} />{" "}
+                        {mandPassed !== undefined
+                          ? `${mandPassed}/${mandTotal} mandatory & proofs verified`
+                          : `${mandTotal} mandatory & proofs verified`}
                       </div>
                     )}
                     <button className="btn-outline" style={{ marginTop: "auto", justifyContent: "center" }} onClick={() => setSelectedVendorDocs(v)}>
@@ -619,11 +705,18 @@ export function App() {
               })}
             </div>
 
-            {expandQual && (
+            {expandQual && (() => {
+              const allQNums = Array.from(
+                new Set(data.vendors.flatMap((v) => v.questionnaire.map((q) => q.q_num)))
+              ).sort((a, b) => a - b);
+              return (
               <div className="section-card" style={{ marginBottom: 16, overflowX: "auto" }}>
                 <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>
-                  10-Question Quality &amp; Compliance Matrix
+                  {allQNums.length}-Question Quality &amp; Compliance Matrix
                 </div>
+                {allQNums.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: "var(--body-muted)" }}>No vendor questionnaire responses recorded yet.</div>
+                ) : (
                 <table className="comp-grid" style={{ fontSize: 12 }}>
                   <thead>
                     <tr>
@@ -634,8 +727,8 @@ export function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((qn) => {
-                      const qDef = data.vendors[0]?.questionnaire.find((x) => x.q_num === qn);
+                    {allQNums.map((qn) => {
+                      const qDef = data.vendors.map((v) => v.questionnaire.find((x) => x.q_num === qn)).find(Boolean);
                       return (
                         <tr key={qn}>
                           <td>
@@ -672,8 +765,10 @@ export function App() {
                     })}
                   </tbody>
                 </table>
+                )}
               </div>
-            )}
+              );
+            })()}
 
             {/* Comparison Toolbar */}
             <div className="toolbar">
@@ -712,8 +807,8 @@ export function App() {
                     {visibleVendors.map((v) => (
                       <th key={v.id} style={{ minWidth: 158 }}>
                         Vendor {v.vendor_code} · {v.city}
-                        <div style={{ fontSize: 9.5, fontWeight: 400, marginTop: 2, color: v.qualification_status === "qualified" ? "#065f46" : "#991b1b" }}>
-                          {v.qualification_status.toUpperCase()}
+                        <div style={{ fontSize: 9.5, fontWeight: 400, marginTop: 2, color: v.qualification_status === "qualified" ? "#065f46" : v.qualification_status === "pending_review" ? "#92400e" : "#991b1b" }}>
+                          {v.qualification_status.replace("_", " ").toUpperCase()}
                         </div>
                       </th>
                     ))}
@@ -754,9 +849,15 @@ export function App() {
                         }
                         const isBestQual =
                           v.qualification_status === "qualified" &&
-                          c.base_unit_inr !== null &&
-                          line.lowest_qualified_inr !== null &&
-                          c.base_unit_inr === line.lowest_qualified_inr;
+                          c.status !== "missing" &&
+                          c.status !== "ambiguous" &&
+                          (viewMode === "landed"
+                            ? c.landed_ex_tax_inr !== null &&
+                              line.lowest_qualified_landed_inr !== null &&
+                              Number(c.landed_ex_tax_inr) === Number(line.lowest_qualified_landed_inr)
+                            : c.base_unit_inr !== null &&
+                              line.lowest_qualified_inr !== null &&
+                              Number(c.base_unit_inr) === Number(line.lowest_qualified_inr));
                         return (
                           <td key={v.id}>
                             <button

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Download, Lock, Plus, RotateCcw, Send, Sparkles, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { ArrowRight, CheckCircle2, Download, Lock, Plus, RotateCcw, Send, Sparkles, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 
 interface RfxFull {
   rfx: {
@@ -9,6 +9,9 @@ interface RfxFull {
     rfx_code: string;
     title: string;
     status: string;
+    approved_at?: string | null;
+    questionnaire_locked_at?: string | null;
+    questionnaire_locked_by?: string | null;
     current_version_num: number;
     delivery_location: string;
     incoterm_freight_basis: string;
@@ -52,7 +55,15 @@ interface ChatTurn {
   model_id?: string;
 }
 
-export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApproved: () => Promise<void> }) {
+export function RfxCopilotView({
+  rfxId,
+  onApproved,
+  onProceedToQuestionnaire,
+}: {
+  rfxId: string;
+  onApproved: () => Promise<void>;
+  onProceedToQuestionnaire?: () => void;
+}) {
   const [full, setFull] = useState<RfxFull | null>(null);
   const [rightTab, setRightTab] = useState<"terms" | "lines" | "questions">("terms");
   const [termsDraft, setTermsDraft] = useState<Record<string, string>>({});
@@ -70,9 +81,14 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
   const [newQMand, setNewQMand] = useState(false);
   const [newQAttach, setNewQAttach] = useState(false);
 
+  const isLocked = Boolean(full?.rfx.questionnaire_locked_at);
+  const setupDone = Boolean(
+    full && full.lines.length >= 1 && (full.rfx.approved_at || full.rfx.status === "approved" || full.rfx.status === "closed")
+  );
+
   const addQuestion = async () => {
-    if (!newQText.trim()) return;
-    await fetch(`/api/rfx/${rfxId}/questions`, {
+    if (!newQText.trim() || isLocked) return;
+    const res = await fetch(`/api/rfx/${rfxId}/questions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -82,6 +98,11 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
         requires_attachment: newQAttach,
       }),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => null);
+      setSaveNote(err?.detail || "Questionnaire is locked.");
+      return;
+    }
     setNewQText("");
     setNewQMand(false);
     setNewQAttach(false);
@@ -90,13 +111,19 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
   };
 
   const deleteQuestion = async (qid: string) => {
-    await fetch(`/api/rfx/${rfxId}/questions/${qid}`, { method: "DELETE" });
+    if (isLocked) return;
+    const res = await fetch(`/api/rfx/${rfxId}/questions/${qid}`, { method: "DELETE" });
+    if (!res.ok) {
+      const err = await res.json().catch(() => null);
+      setSaveNote(err?.detail || "Questionnaire is locked.");
+      return;
+    }
     setSaveNote("Question removed (soft-deleted).");
     await load();
   };
 
   const moveQuestion = async (idx: number, dir: -1 | 1) => {
-    if (!full) return;
+    if (!full || isLocked) return;
     const arr = [...full.questions];
     const swap = idx + dir;
     if (swap < 0 || swap >= arr.length) return;
@@ -112,8 +139,15 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
   };
 
   const resetQuestions = async () => {
-    await fetch(`/api/rfx/${rfxId}/questions/reset-defaults`, { method: "POST" });
-    setSaveNote("Questionnaire reset to org default 10 questions.");
+    if (isLocked) return;
+    const resetRes = await fetch(`/api/rfx/${rfxId}/questions/reset-defaults`, { method: "POST" });
+    if (!resetRes.ok) {
+      const err = await resetRes.json().catch(() => null);
+      setSaveNote(err?.detail || "Questionnaire is locked.");
+      return;
+    }
+    const rows = await resetRes.json().catch(() => []);
+    setSaveNote(`Questionnaire reset to ${Array.isArray(rows) ? rows.length : "org"} default question(s).`);
     await load();
   };
 
@@ -181,10 +215,14 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
   };
 
   const handleApprove = async () => {
+    if (!full || full.lines.length === 0) {
+      setSaveNote("Add at least 1 RFx line item before completing Setup.");
+      return;
+    }
     const res = await fetch(`/api/rfx/${rfxId}/approve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ change_note: "Approved via RFx Co-pilot" }),
+      body: JSON.stringify({ change_note: "Setup completed & approved via Stage 1 Setup" }),
     });
     const out = await res.json();
     setSaveNote(`RFx approved & locked as version v${out.version_num} (immutable decision ${out.decision_id.slice(0, 8)}…).`);
@@ -284,9 +322,20 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
             >
               <Download size={12} /> Vendor Excel Template
             </a>
-            <button className="btn-primary" onClick={() => void handleApprove()}>
-              <Lock size={12} /> Approve &amp; Snapshot RFx
-            </button>
+            {setupDone && onProceedToQuestionnaire ? (
+              <button className="btn-primary" onClick={onProceedToQuestionnaire}>
+                Next: {isLocked ? "View Questionnaire (Read-Only)" : "Questionnaire"} <ArrowRight size={12} />
+              </button>
+            ) : (
+              <button
+                className="btn-primary"
+                disabled={!full || full.lines.length === 0}
+                title={full && full.lines.length === 0 ? "At least 1 RFx line item is required to complete setup." : undefined}
+                onClick={() => void handleApprove()}
+              >
+                <Lock size={12} /> Complete Setup &amp; Next: Questionnaire
+              </button>
+            )}
           </div>
         </div>
 
@@ -294,7 +343,7 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
 
         <div className="toggle-rail" style={{ alignSelf: "flex-start" }}>
           <button className={`toggle-pill ${rightTab === "terms" ? "active" : ""}`} onClick={() => setRightTab("terms")}>Commercial Terms</button>
-          <button className={`toggle-pill ${rightTab === "lines" ? "active" : ""}`} onClick={() => setRightTab("lines")}>30 Line Items ({full?.lines.length ?? 0})</button>
+          <button className={`toggle-pill ${rightTab === "lines" ? "active" : ""}`} onClick={() => setRightTab("lines")}>Line Items ({full?.lines.length ?? 0})</button>
           <button className={`toggle-pill ${rightTab === "questions" ? "active" : ""}`} onClick={() => setRightTab("questions")}>Questionnaire ({full?.questions.length ?? 0})</button>
         </div>
 
@@ -358,54 +407,62 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
         {full && rightTab === "questions" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: "58vh", overflowY: "auto" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <span className="mono" style={{ fontSize: 10.5, color: "var(--body-muted)" }}>
-                Synced directly to the downloadable Vendor Excel Template (.xlsx)
+              <span className="mono" style={{ fontSize: 10.5, color: isLocked ? "#9a3412" : "var(--body-muted)" }}>
+                {isLocked
+                  ? "Locked (Read-Only) — Suppliers & Invites has started."
+                  : "Synced directly to the downloadable Vendor Excel Template (.xlsx)"}
               </span>
-              <button className="btn-outline" style={{ padding: "4px 8px", fontSize: 11 }} onClick={() => void resetQuestions()}>
-                <RotateCcw size={11} /> Reset to Org Defaults
-              </button>
-            </div>
-            <div style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: 8, background: "#f8fafc", display: "grid", gap: 6 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 6 }}>
-                <input value={newQCat} onChange={(e) => setNewQCat(e.target.value)} placeholder="Category" style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "6px 8px", fontSize: 12 }} />
-                <input value={newQText} onChange={(e) => setNewQText(e.target.value)} placeholder="Add a custom question (e.g., Confirm interstate toll liability or palletization specs)…" style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "6px 8px", fontSize: 12 }} />
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                <div style={{ display: "flex", gap: 12, fontSize: 11.5 }}>
-                  <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                    <input type="checkbox" checked={newQMand} onChange={(e) => setNewQMand(e.target.checked)} /> Mandatory
-                  </label>
-                  <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                    <input type="checkbox" checked={newQAttach} onChange={(e) => setNewQAttach(e.target.checked)} /> Requires proof doc
-                  </label>
-                </div>
-                <button className="btn-primary" style={{ padding: "4px 10px", fontSize: 11.5 }} disabled={!newQText.trim()} onClick={() => void addQuestion()}>
-                  <Plus size={11} /> Add Question
+              {!isLocked && (
+                <button className="btn-outline" style={{ padding: "4px 8px", fontSize: 11 }} onClick={() => void resetQuestions()}>
+                  <RotateCcw size={11} /> Reset to Org Defaults
                 </button>
-              </div>
+              )}
             </div>
+            {!isLocked && (
+              <div style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: 8, background: "#f8fafc", display: "grid", gap: 6 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 6 }}>
+                  <input value={newQCat} onChange={(e) => setNewQCat(e.target.value)} placeholder="Category" style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "6px 8px", fontSize: 12 }} />
+                  <input value={newQText} onChange={(e) => setNewQText(e.target.value)} placeholder="Add a custom question (e.g., Confirm interstate toll liability or palletization specs)…" style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "6px 8px", fontSize: 12 }} />
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <div style={{ display: "flex", gap: 12, fontSize: 11.5 }}>
+                    <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                      <input type="checkbox" checked={newQMand} onChange={(e) => setNewQMand(e.target.checked)} /> Mandatory
+                    </label>
+                    <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                      <input type="checkbox" checked={newQAttach} onChange={(e) => setNewQAttach(e.target.checked)} /> Requires proof doc
+                    </label>
+                  </div>
+                  <button className="btn-primary" style={{ padding: "4px 10px", fontSize: 11.5 }} disabled={!newQText.trim()} onClick={() => void addQuestion()}>
+                    <Plus size={11} /> Add Question
+                  </button>
+                </div>
+              </div>
+            )}
             {full.questions.map((q, idx) => (
-              <div key={q.id} style={{ border: "1px solid var(--hairline)", borderRadius: 4, padding: 10, display: "flex", justifyContent: "space-between", gap: 10 }}>
+              <div key={q.id} style={{ border: "1px solid var(--hairline)", borderRadius: 4, padding: 10, display: "flex", justifyContent: "space-between", gap: 10, background: isLocked ? "#fafafa" : "#ffffff" }}>
                 <div style={{ flex: 1 }}>
                   <div className="mono" style={{ fontSize: 10.5, color: "#2e2689" }}>Q{q.q_num} · {q.category}</div>
                   <div style={{ fontSize: 12.5, marginTop: 2 }}>{q.question_text}</div>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, flexShrink: 0, fontSize: 11, alignItems: "flex-end" }}>
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div style={{ display: "flex", gap: 8, opacity: isLocked ? 0.75 : 1 }}>
                     <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                      <input type="checkbox" checked={q.is_mandatory} onChange={(e) => void toggleQuestion(q.id, "is_mandatory", e.target.checked)} />
+                      <input type="checkbox" checked={q.is_mandatory} disabled={isLocked} onChange={(e) => void toggleQuestion(q.id, "is_mandatory", e.target.checked)} />
                       Mandatory
                     </label>
                     <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                      <input type="checkbox" checked={q.requires_attachment} onChange={(e) => void toggleQuestion(q.id, "requires_attachment", e.target.checked)} />
+                      <input type="checkbox" checked={q.requires_attachment} disabled={isLocked} onChange={(e) => void toggleQuestion(q.id, "requires_attachment", e.target.checked)} />
                       Proof doc
                     </label>
                   </div>
-                  <div style={{ display: "flex", gap: 4 }}>
-                    <button className="btn-outline" style={{ padding: "2px 5px" }} disabled={idx === 0} onClick={() => void moveQuestion(idx, -1)} title="Move up"><ArrowUp size={11} /></button>
-                    <button className="btn-outline" style={{ padding: "2px 5px" }} disabled={idx === full.questions.length - 1} onClick={() => void moveQuestion(idx, 1)} title="Move down"><ArrowDown size={11} /></button>
-                    <button className="btn-outline" style={{ padding: "2px 5px", color: "#991b1b" }} onClick={() => void deleteQuestion(q.id)} title="Delete question"><Trash2 size={11} /></button>
-                  </div>
+                  {!isLocked && (
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <button className="btn-outline" style={{ padding: "2px 5px" }} disabled={idx === 0} onClick={() => void moveQuestion(idx, -1)} title="Move up"><ArrowUp size={11} /></button>
+                      <button className="btn-outline" style={{ padding: "2px 5px" }} disabled={idx === full.questions.length - 1} onClick={() => void moveQuestion(idx, 1)} title="Move down"><ArrowDown size={11} /></button>
+                      <button className="btn-outline" style={{ padding: "2px 5px", color: "#991b1b" }} onClick={() => void deleteQuestion(q.id)} title="Delete question"><Trash2 size={11} /></button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

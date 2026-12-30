@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 
+from backend.app.db.connection import get_conn
 from backend.app.services.comms_service import (
     generate_vendor_rfx_emails,
     ingest_vendor_reply_and_extract,
@@ -15,7 +16,9 @@ from backend.app.services.comms_service import (
 )
 from backend.app.services.excel_template_service import build_standard_rfx_excel_template
 from backend.app.services.questionnaire_service import (
+    QuestionnaireLockedError,
     add_rfx_question,
+    lock_questionnaire,
     reorder_rfx_questions,
     reset_rfx_questions_to_defaults,
     soft_delete_rfx_question,
@@ -72,23 +75,32 @@ def patch_rfx_line(rfx_id: UUID, line_id: UUID, body: dict[str, Any]) -> dict[st
 @router.patch("/questions/{question_id}")
 def patch_question(rfx_id: UUID, question_id: UUID, body: dict[str, Any]) -> dict[str, Any]:
     _require_active(rfx_id)
-    return update_question(rfx_id, question_id, body)
+    try:
+        return update_question(rfx_id, question_id, body)
+    except QuestionnaireLockedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@router.post("/questions", status_code=201, summary="Add custom questionnaire question", description="Appends a new question to an active RFx questionnaire and logs an audit event.")
+@router.post("/questions", status_code=201, summary="Add custom questionnaire question", description="Appends a new question to an active RFx questionnaire and logs an audit event. Blocked (409) once questionnaire is locked.")
 def create_question(rfx_id: UUID, body: dict[str, Any]) -> dict[str, Any]:
     _require_active(rfx_id)
     try:
         return add_rfx_question(rfx_id, body)
+    except QuestionnaireLockedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@router.delete("/questions/{question_id}", summary="Soft-delete questionnaire question", description="Soft-deletes a question from the RFx questionnaire while preserving history.")
+@router.delete("/questions/{question_id}", summary="Soft-delete questionnaire question", description="Soft-deletes a question from the RFx questionnaire while preserving history. Blocked (409) once questionnaire is locked.")
 def delete_question(rfx_id: UUID, question_id: UUID) -> dict[str, Any]:
     _require_active(rfx_id)
     try:
         return soft_delete_rfx_question(rfx_id, question_id)
+    except QuestionnaireLockedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -97,16 +109,86 @@ class ReorderQuestionsRequest(BaseModel):
     ordered_question_ids: list[UUID] = Field(default_factory=list)
 
 
-@router.post("/questions/reorder", summary="Reorder questionnaire questions", description="Atomically renumbers active questionnaire questions according to ordered_question_ids.")
+@router.post("/questions/reorder", summary="Reorder questionnaire questions", description="Atomically renumbers active questionnaire questions according to ordered_question_ids. Blocked (409) once questionnaire is locked.")
 def reorder_questions(rfx_id: UUID, body: ReorderQuestionsRequest) -> list[dict[str, Any]]:
     _require_active(rfx_id)
-    return reorder_rfx_questions(rfx_id, body.ordered_question_ids)
+    try:
+        return reorder_rfx_questions(rfx_id, body.ordered_question_ids)
+    except QuestionnaireLockedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
-@router.post("/questions/reset-defaults", summary="Reset questionnaire to org defaults", description="Soft-deletes active questions and re-seeds the 10 org-default template questions.")
+@router.post("/questions/reset-defaults", summary="Reset questionnaire to org defaults", description="Soft-deletes active questions and re-seeds the 10 org-default template questions. Blocked (409) once questionnaire is locked.")
 def reset_questions(rfx_id: UUID) -> list[dict[str, Any]]:
     _require_active(rfx_id)
-    return reset_rfx_questions_to_defaults(rfx_id)
+    try:
+        return reset_rfx_questions_to_defaults(rfx_id)
+    except QuestionnaireLockedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post(
+    "/questionnaire/lock-and-invite",
+    summary="Lock questionnaire permanently and generate Outbox supplier invites",
+    description=(
+        "Durably locks the RFx questionnaire (making all future edit/add/delete/reorder/reset "
+        "requests return 409 Conflict) and idempotently generates stubbed Outbox invitation "
+        "emails for all linked suppliers that do not yet have one."
+    ),
+)
+def lock_questionnaire_and_invite(rfx_id: UUID) -> dict[str, Any]:
+    _require_active(rfx_id)
+    lock_info = lock_questionnaire(rfx_id)
+    created = generate_vendor_rfx_emails(rfx_id)
+    return {
+        **lock_info,
+        "emails_created_count": len(created),
+        "emails": created,
+        "is_stubbed": True,
+    }
+
+
+class InviteVendorsRequest(BaseModel):
+    vendor_ids: list[UUID] = Field(..., min_length=1)
+
+
+@router.post(
+    "/vendors/invite",
+    summary="Link org-wide suppliers to this RFx and auto-generate Outbox invite emails",
+    description=(
+        "Locks the questionnaire (if not already locked), links the selected active org-wide "
+        "vendors into `rfx_vendors`, and immediately generates stubbed Outbox invitation emails "
+        "for any newly linked suppliers."
+    ),
+)
+def invite_org_vendors(rfx_id: UUID, body: InviteVendorsRequest) -> dict[str, Any]:
+    _require_active(rfx_id)
+    lock_info = lock_questionnaire(rfx_id)
+    linked: list[str] = []
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            for vid in body.vendor_ids:
+                cur.execute("SELECT id FROM vendors WHERE id = %s AND deleted_at IS NULL", (vid,))
+                if not cur.fetchone():
+                    continue
+                cur.execute(
+                    """
+                    INSERT INTO rfx_vendors (rfx_id, vendor_id, response_status)
+                    VALUES (%s, %s, 'pending')
+                    ON CONFLICT (rfx_id, vendor_id) DO UPDATE SET deleted_at = NULL, updated_at = NOW()
+                    RETURNING vendor_id
+                    """,
+                    (rfx_id, vid),
+                )
+                linked.append(str(cur.fetchone()["vendor_id"]))
+    created = generate_vendor_rfx_emails(rfx_id)
+    return {
+        **lock_info,
+        "linked_count": len(linked),
+        "emails_created_count": len(created),
+        "emails": created,
+        "is_stubbed": True,
+    }
 
 
 @router.get("/template.xlsx", summary="Download standard org Excel quote template", description="Streams a formula-injection-safe 4-tab .xlsx vendor quotation workbook synced to the RFx line items and questionnaire.")

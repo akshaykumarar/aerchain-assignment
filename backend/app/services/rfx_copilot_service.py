@@ -141,7 +141,9 @@ def update_rfx_line(rfx_id: UUID, line_id: UUID, patch: dict[str, Any]) -> dict[
 
 
 def update_question(rfx_id: UUID, question_id: UUID, patch: dict[str, Any]) -> dict[str, Any]:
-    """Edit questionnaire text, mandatory gate, or attachment requirement."""
+    """Edit questionnaire text, mandatory gate, or attachment requirement (blocked once locked)."""
+    from backend.app.services.questionnaire_service import _ensure_questionnaire_unlocked_cur
+
     allowed = {"question_text", "is_mandatory", "requires_attachment"}
     updates = {k: v for k, v in patch.items() if k in allowed and v is not None}
     if not updates:
@@ -149,8 +151,9 @@ def update_question(rfx_id: UUID, question_id: UUID, patch: dict[str, Any]) -> d
     set_clause = ", ".join(f"{k} = %s" for k in updates)
     with get_conn() as conn:
         with conn.cursor() as cur:
+            _ensure_questionnaire_unlocked_cur(cur, rfx_id)
             cur.execute(
-                f"UPDATE questionnaire_questions SET {set_clause} WHERE id = %s AND rfx_id = %s RETURNING id",
+                f"UPDATE questionnaire_questions SET {set_clause} WHERE id = %s AND rfx_id = %s AND deleted_at IS NULL RETURNING id",
                 [*updates.values(), question_id, rfx_id],
             )
             if not cur.fetchone():

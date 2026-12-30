@@ -5,12 +5,14 @@ import { StatusBadge } from "./StatusBadge";
 import type { AwardMemoResponse, AwardScenario } from "../types/phase4";
 
 function formatInrCompact(val: string | null): string {
-  if (!val) return "—";
+  if (val === null || val === undefined || val === "") return "—";
   const n = Number(val);
-  if (Number.isNaN(n)) return val;
-  if (n >= 10000000) return `₹${(n / 10000000).toFixed(2)} Cr`;
-  if (n >= 100000) return `₹${(n / 100000).toFixed(2)} L`;
-  return `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+  if (!Number.isFinite(n)) return val;
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.abs(n);
+  if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(2)} Cr`;
+  if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(2)} L`;
+  return `${sign}₹${abs.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 }
 
 export function AwardMemoView({ rfxId, displayRef }: { rfxId: string; displayRef?: string }) {
@@ -119,13 +121,13 @@ export function AwardMemoView({ rfxId, displayRef }: { rfxId: string; displayRef
                 <div style={{ fontSize: 12.5, fontWeight: 500 }}>{sc.name}</div>
                 <div className="mono" style={{ fontSize: 20, fontWeight: 500 }}>{formatInrCompact(sc.total_cost_inr)}</div>
                 <div className="mono" style={{ fontSize: 10.5, color: "var(--body-muted)" }}>
-                  {sc.covered_lines}/30 lines · Split: {Object.keys(sc.vendor_split).join(", ") || "—"}
+                  {sc.covered_lines}/{sc.total_lines} lines · Split: {Object.keys(sc.vendor_split).join(", ") || "—"}
                 </div>
                 <div className="mono" style={{ fontSize: 10.5, color: sc.discount_active_codes.length ? "#065f46" : "var(--body-muted)" }}>
                   Rebate active: {sc.discount_active_codes.length ? sc.discount_active_codes.join(", ") : "None"}
                 </div>
                 <div className="mono" style={{ fontSize: 10.5 }}>
-                  YoY Δ ({sc.yoy_lines_count}/30 comparable):{" "}
+                  YoY Δ ({sc.yoy_lines_count}/{sc.total_lines} comparable):{" "}
                   <strong>{sc.yoy_savings_inr ? formatInrCompact(sc.yoy_savings_inr) : "—"}</strong>
                 </div>
               </button>

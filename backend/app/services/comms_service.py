@@ -61,20 +61,21 @@ def generate_vendor_rfx_emails(rfx_id: UUID, *, force: bool = False) -> list[dic
             cur.execute("SELECT vendor_id FROM emails WHERE rfx_id = %s AND email_type = 'rfx_invite' AND deleted_at IS NULL", (rfx_id,))
             existing_vids = {r["vendor_id"] for r in cur.fetchall()}
 
-    models = resolve_models()
     created = []
+    pending_vendors = [v for v in vendors if v["id"] not in existing_vids or force]
+    if not pending_vendors:
+        return created
+    models = resolve_models()
     mand_summary = "; ".join(
         f"Q{q['q_num']}{(' (' + q['required_cert_type'] + ' cert required)') if q['required_cert_type'] else ''}"
         for q in mand_qs
     )
-    for v in vendors:
-        if v["id"] in existing_vids and not force:
-            continue
+    for v in pending_vendors:
         display_ref = f"RFx #{int(rfx['rfx_number'])}"
         prompt = (
             f"Vendor: {v['name']} ({v['city']}), Contact: {v['contact_name']} <{v['email']}>\n"
             f"Buyer: {rfx['buyer_contact']} <{rfx['buyer_email']}>, {rfx['buyer_company']}\n"
-            f"RFx Reference: {display_ref} — {rfx['title']} ({line_cnt} corrugated packaging line items)\n"
+            f"RFx Reference: {display_ref} — {rfx['title']} ({line_cnt} {rfx.get('category') or 'packaging'} line items)\n"
             f"Delivery: {rfx['delivery_location']} | Basis: {rfx['incoterm_freight_basis']}\n"
             f"Tax: {rfx['tax_treatment']} | Payment: {rfx['payment_terms']} | Validity: {rfx['validity_days']} days\n"
             f"Mandatory Quality Items: {mand_summary}\n"

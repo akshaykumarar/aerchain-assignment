@@ -4,12 +4,14 @@ import { fetchDecisions, fetchIssues, resolveIssue, syncIssues } from "../api/cl
 import type { DecisionLogItem, IssueItem, IssuesResponse } from "../types/phase4";
 
 function formatInrCompact(val: string | null): string {
-  if (!val) return "—";
+  if (val === null || val === undefined || val === "") return "—";
   const n = Number(val);
-  if (Number.isNaN(n)) return val;
-  if (n >= 10000000) return `₹${(n / 10000000).toFixed(2)} Cr`;
-  if (n >= 100000) return `₹${(n / 100000).toFixed(2)} L`;
-  return `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+  if (!Number.isFinite(n)) return val;
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.abs(n);
+  if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(2)} Cr`;
+  if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(2)} L`;
+  return `${sign}₹${abs.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 }
 
 export function IssuesView({

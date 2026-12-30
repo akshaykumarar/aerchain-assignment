@@ -764,7 +764,19 @@ BEGIN
         ADD COLUMN IF NOT EXISTS cost_of_capital_pct_annual NUMERIC(20,6) NOT NULL DEFAULT 0.000000,
         ADD COLUMN IF NOT EXISTS target_lead_time_days INTEGER,
         ADD COLUMN IF NOT EXISTS delay_cost_pct_per_day NUMERIC(20,6) NOT NULL DEFAULT 0.000000,
-        ADD COLUMN IF NOT EXISTS credit_benchmark_days INTEGER NOT NULL DEFAULT 30;
+        ADD COLUMN IF NOT EXISTS credit_benchmark_days INTEGER NOT NULL DEFAULT 30,
+        ADD COLUMN IF NOT EXISTS questionnaire_locked_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS questionnaire_locked_by TEXT;
+
+    -- Backfill questionnaire lock on legacy RFx events that already sent invites or received quotes
+    UPDATE rfx r
+    SET questionnaire_locked_at = COALESCE(r.approved_at, r.updated_at, NOW()),
+        questionnaire_locked_by = COALESCE(r.questionnaire_locked_by, 'system_migration')
+    WHERE r.questionnaire_locked_at IS NULL
+      AND (
+          EXISTS (SELECT 1 FROM emails e WHERE e.rfx_id = r.id AND e.email_type = 'rfx_invite' AND e.deleted_at IS NULL)
+          OR EXISTS (SELECT 1 FROM normalized_values nv WHERE nv.rfx_id = r.id AND nv.deleted_at IS NULL)
+      );
 
     -- RFx vendor logistics / lead-time / credit / toll-duty columns
     ALTER TABLE rfx_vendors
