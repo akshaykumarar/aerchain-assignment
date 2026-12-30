@@ -252,6 +252,12 @@ def test_random_rfx_supports_flexible_twine_tape_and_boxes(isolated_schema: str)
     created, replay = commit_generated_rfx(req, idempotency_key=f"flx-{uuid4().hex}")
     assert replay is False
     assert created["line_count"] == 3
+    # By default, RFx creation does NOT attach last-year vendor-analysis reference data
+    assert created["benchmark_document_version_id"] is None
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) AS cnt FROM historical_prices WHERE rfx_id = %s", (UUID(created["id"]),))
+            assert int(cur.fetchone()["cnt"]) == 0
     client = TestClient(app)
     tpl = client.get(f"/api/rfx/{created['id']}/template.xlsx")
     assert tpl.status_code == 200

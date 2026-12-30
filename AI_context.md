@@ -84,3 +84,9 @@
 - **New Vendor Approval Queue:** `vendor_approval_service.py` + 3 endpoints in `copilot_and_comms.py` + **New Vendor Approvals** tab in `CommsView.tsx` (cross-checks GSTIN/email/name before any insert into `vendors`).
 - **Flexible Random RFx:** `random_rfx.py` + `random_rfx_service.py` + `excel_template_service.py` + `recalc_service.py` + UI views handle boxes (`piece`, `L×W×H`), twine/strap (`kg`, `thickness_mm` only), film/tape (`roll`, `dimension_spec`), and consumables cleanly.
 - **Verified:** Frontend `tsc --noEmit` + `vite build` clean (`dist/assets/index-Dx2EK3cW.js`).
+
+## Clarified Separation: Last-Year Reference Data Belongs to Vendor Analysis, Not RFx
+- Flipped `include_historical_benchmarks` default to `False` in `RandomRfxOptions`, `RandomRfxCommitRequest`, and `RandomRfxModal.tsx` (labelled explicitly as optional internal vendor-analysis reference, not part of RFx).
+- Preview column renamed `FY25-26/pc` → `Ref. Est./unit` (internal quantity-scaling estimate only).
+- `App.tsx` Comparison Grid defaults `showYoy` to `false` and labels the optional toggle **`Show Last-Year Ref (Analysis)`** / **`LY Ref (Analysis)`**.
+- Confirmed `excel_template_service.py` never includes last-year prices or quantities inside the downloadable vendor quote template.

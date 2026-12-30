@@ -77,7 +77,7 @@ export function RandomRfxModal({
   const [spendBand, setSpendBand] = useState<RandomRfxSpendBand>("mid_1cr_4cr");
   const [officeId, setOfficeId] = useState<string>(initialOfficeId || "");
   const [includeTailoredQ, setIncludeTailoredQ] = useState(true);
-  const [includeBenchmarks, setIncludeBenchmarks] = useState(true);
+  const [includeBenchmarks, setIncludeBenchmarks] = useState(false);
 
   // Step 2: Editable preview
   const [preview, setPreview] = useState<RandomRfxPreview | null>(null);
@@ -261,7 +261,7 @@ export function RandomRfxModal({
         {!preview && (
           <div style={{ display: "grid", gap: 14 }}>
             <div style={{ fontSize: 12.5, color: "var(--body-muted)", lineHeight: 1.5 }}>
-              OpenAI authors a cohesive Indian B2B industry portfolio with realistic product specs and tailored compliance questions. Pure Python <code className="mono">Decimal</code> code then enforces corrugated board physics, computes RSC/nominal weights, calculates FY2025–26 benchmark rates, and scales quantities to clean MOQ buckets. Nothing is saved until you review and click <strong>Create RFx</strong>.
+              OpenAI authors a cohesive Indian B2B industry portfolio with realistic product specs (boxes, twine/strapping, tape/film) and tailored compliance questions. Pure Python <code className="mono">Decimal</code> code validates specs and scales annual quantities to your target spend band. Last-year reference data belongs to vendor analysis, not the RFx itself. Nothing is saved until you review and click <strong>Create RFx</strong>.
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#f8fafc", border: "1px solid var(--hairline)", padding: "8px 10px", borderRadius: 4, fontSize: 12.5 }}>
@@ -391,7 +391,7 @@ export function RandomRfxModal({
                   disabled={generating}
                   onChange={(e) => setIncludeBenchmarks(e.target.checked)}
                 />
-                <span>Generate deterministic <strong>FY2025–26 benchmark Excel</strong> (<code className="mono">last_year_prices.xlsx</code>) in immutable blob storage</span>
+                <span>Also seed optional <strong>internal vendor-analysis reference</strong> (<code className="mono">last_year_prices.xlsx</code> — NOT part of RFx sent to vendors)</span>
               </label>
             </div>
 
@@ -411,7 +411,7 @@ export function RandomRfxModal({
                 }}
               >
                 <Loader2 size={14} className="spin" />
-                <span>Authoring coherent SKUs with OpenAI and computing RSC weights &amp; FY2025–26 benchmarks in Decimal (typically 5–15 seconds)…</span>
+                <span>Authoring coherent SKUs with OpenAI and validating specs &amp; quantities in Decimal (typically 5–15 seconds)…</span>
               </div>
             )}
 
@@ -576,7 +576,7 @@ export function RandomRfxModal({
                       <th style={{ padding: "7px 8px" }}>Spec</th>
                       <th style={{ padding: "7px 8px" }}>Weight</th>
                       <th style={{ padding: "7px 8px", width: 95 }}>Annual Qty</th>
-                      <th style={{ padding: "7px 8px", textAlign: "right" }}>FY25-26/pc</th>
+                      <th style={{ padding: "7px 8px", textAlign: "right" }} title="Internal estimate used only to scale annual qty to target spend band — not sent to vendors">Ref. Est./unit</th>
                       <th style={{ padding: "7px 8px", textAlign: "right" }}>Line Spend</th>
                       <th style={{ padding: "7px 8px" }}></th>
                     </tr>

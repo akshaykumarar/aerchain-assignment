@@ -207,10 +207,10 @@ class RandomRfxCommitResponse(RfxSummaryResponse):
     response_model=RandomRfxPreview,
     summary="Generate an AI-authored, deterministically priced random RFx preview",
     description=(
-        "Uses OpenAI (zero tools) to author a coherent corrugated packaging procurement scenario, "
-        "line-item specs, and optional tailored compliance questions. Pure Python Decimal logic "
-        "validates board physics, computes RSC/nominal weights, calculates FY2025-26 benchmarks, "
-        "and scales MOQ quantities to hit the target spend band. Performs zero RFx DB writes."
+        "Uses OpenAI (zero tools) to author a coherent packaging procurement scenario, "
+        "line-item specs (boxes, twine, tape/film, consumables), and optional tailored compliance questions. "
+        "Pure Python Decimal logic validates physics and scales target annual quantities. "
+        "Does not attach last-year vendor-analysis reference data unless explicitly requested. Performs zero RFx DB writes."
     ),
     responses={
         400: {"description": "Invalid options or missing organization configuration."},
@@ -236,9 +236,10 @@ def generate_random_rfx_preview_endpoint(body: RandomRfxOptions) -> RandomRfxPre
     status_code=status.HTTP_201_CREATED,
     summary="Commit an edited random RFx preview atomically",
     description=(
-        "Re-validates all line specs and recomputes weights, FY2025-26 benchmark prices, and "
-        "spend totals server-side in Decimal before inserting the RFx, line items, questionnaire, "
-        "historical benchmarks, and optional `last_year_prices.xlsx` blob. Supports `Idempotency-Key`."
+        "Re-validates all line specs and recomputes weights and spend totals server-side in Decimal "
+        "before inserting the RFx, line items, and questionnaire. Internal vendor-analysis reference data "
+        "(`historical_prices` / `last_year_prices.xlsx`) is created only when `include_historical_benchmarks=true`. "
+        "Supports `Idempotency-Key`."
     ),
 )
 def commit_random_rfx_endpoint(

@@ -94,7 +94,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<PriceViewMode>("base");
   const [qualifiedOnly, setQualifiedOnly] = useState(false);
-  const [showYoy, setShowYoy] = useState(true);
+  const [showYoy, setShowYoy] = useState(false);
   const [expandQual, setExpandQual] = useState(false);
   const [recalcing, setRecalcing] = useState(false);
   const [selectedVendorDocs, setSelectedVendorDocs] = useState<ComparisonVendor | null>(null);
@@ -464,7 +464,7 @@ export function App() {
               if ((created.line_count ?? 0) > 0) {
                 const hasBench = "benchmark_document_version_id" in created && Boolean(created.benchmark_document_version_id);
                 setToast(
-                  `${created.display_ref} created with ${created.line_count} realistic SKUs${hasBench ? " and FY2025–26 benchmark Excel" : ""}. Approve Setup to proceed to Questionnaire.`
+                  `${created.display_ref} created with ${created.line_count} realistic SKUs${hasBench ? " (plus separate internal vendor-analysis reference)" : ""}. Approve Setup to proceed to Questionnaire.`
                 );
               } else {
                 setToast(`${created.display_ref} created. Complete & approve Setup to unlock Questionnaire.`);
@@ -829,8 +829,8 @@ export function App() {
                 <button className="btn-outline" onClick={() => setQualifiedOnly((q) => !q)}>
                   {qualifiedOnly ? "Showing Qualified Only" : "Filter: Qualified Only"}
                 </button>
-                <button className="btn-outline" onClick={() => setShowYoy((y) => !y)}>
-                  {showYoy ? "Hide Last-Year Benchmark" : "Show Last-Year Benchmark"}
+                <button className="btn-outline" onClick={() => setShowYoy((y) => !y)} title="Toggle optional internal historical reference data used for vendor analysis (not part of RFx)">
+                  {showYoy ? "Hide Last-Year Ref (Analysis)" : "Show Last-Year Ref (Analysis)"}
                 </button>
                 <button className="btn-outline" onClick={() => setFxModalOpen(true)} title="Override org default USD/EUR rates for this RFx only">
                   RFx FX Override
@@ -848,7 +848,7 @@ export function App() {
                   <tr>
                     <th className="sticky-col">Line / Specification</th>
                     <th style={{ minWidth: 96 }}>Annual Qty</th>
-                    {showYoy && <th style={{ minWidth: 104 }}>FY25–26 LY</th>}
+                    {showYoy && <th style={{ minWidth: 112 }} title="Internal historical reference for vendor analysis — not part of the RFx">LY Ref (Analysis)</th>}
                     {visibleVendors.map((v) => (
                       <th key={v.id} style={{ minWidth: 158 }}>
                         Vendor {v.vendor_code} · {v.city}

@@ -44,7 +44,10 @@ class RandomRfxOptions(BaseModel):
         None, description="Specific active org office UUID, or null to pick one at random."
     )
     include_tailored_questionnaire: bool = True
-    include_historical_benchmarks: bool = True
+    include_historical_benchmarks: bool = Field(
+        False,
+        description="Optional internal vendor-analysis reference only (not part of the RFx sent to vendors).",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -249,7 +252,10 @@ class RandomRfxCommitRequest(BaseModel):
     theme_key: str = Field("random", max_length=64)
     theme_label: str = Field("", max_length=120)
     model_id: str = Field("", max_length=120)
-    include_historical_benchmarks: bool = True
+    include_historical_benchmarks: bool = Field(
+        False,
+        description="Optional internal vendor-analysis reference only (not part of the RFx).",
+    )
     lines: list[CommitLineItem] = Field(..., min_length=1, max_length=50)
     questions: list[CommitQuestion] = Field(default_factory=list, max_length=40)
     idempotency_key: str | None = Field(None, max_length=200)
