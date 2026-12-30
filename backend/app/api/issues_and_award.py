@@ -43,7 +43,7 @@ class UpdateFxRequest(BaseModel):
 class CustomScenarioRequest(BaseModel):
     name: str = "Custom Scenario"
     qualified_only: bool = True
-    max_vendors: int | None = Field(None, ge=1, le=5)
+    max_vendors: int | None = Field(None, ge=1)
     excluded_vendors: list[str] = Field(default_factory=list)
     apply_conditional_discounts: bool = True
     default_freight_assumption_inr_pc: Decimal | None = None

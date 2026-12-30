@@ -5,6 +5,7 @@ import { AnalystView } from "./components/AnalystView";
 import { AwardMemoView } from "./components/AwardMemoView";
 import { CommsView } from "./components/CommsView";
 import { CurrencyConverterModal } from "./components/CurrencyConverterModal";
+import { DocumentationPage } from "./components/DocumentationPage";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { IssuesView } from "./components/IssuesView";
 import { RevisionReviewView } from "./components/RevisionReviewView";
@@ -21,6 +22,7 @@ type RouteState =
   | { view: "dashboard" }
   | { view: "deleted" }
   | { view: "share" }
+  | { view: "documentation" }
   | { view: "sudo" }
   | { view: "rfx"; rfxId: string };
 
@@ -29,6 +31,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 function parseRoute(pathname: string): RouteState {
   if (pathname === "/sudo" || pathname.startsWith("/sudo/")) {
     return { view: "sudo" };
+  }
+  if (pathname === "/documentation" || pathname.startsWith("/documentation/")) {
+    return { view: "documentation" };
   }
   if (pathname === "/share" || pathname.startsWith("/share/")) {
     return { view: "share" };
@@ -266,6 +271,17 @@ export function App() {
               </button>
             )}
             <span className="badge-dark" style={{ color: "#c8f6f9" }}>Simulated Email</span>
+            <a
+              href="/documentation"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Documentation"
+              aria-label="Documentation"
+              className="badge-dark"
+              style={{ padding: "5px 7px", color: "#ffffff", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+            >
+              <FileText size={14} aria-hidden="true" />
+            </a>
           </div>
         </div>
       </header>
@@ -279,21 +295,27 @@ export function App() {
                 ? "Recovery Console · Soft-Deleted Records"
                 : route.view === "share"
                   ? "Data Sharing & Audit-Logged Exports"
-                  : "Procurement Event Dashboard"}
+                  : route.view === "documentation"
+                    ? "Product & API Guide · Searchable Reference"
+                    : "Procurement Event Dashboard"}
             </div>
             <h1 className="hero-title">
               {route.view === "deleted"
                 ? "Deleted RFx Records"
                 : route.view === "share"
                   ? "Share RFx Data"
-                  : "Active RFx Events"}
+                  : route.view === "documentation"
+                    ? "Product Documentation"
+                    : "Active RFx Events"}
             </h1>
             <p className="hero-sub">
               {route.view === "deleted"
                 ? "Review soft-deleted RFx events and restore them with their original RFx ID, documents, and audit history."
                 : route.view === "share"
                   ? "Export accepted RFx data packages in DOCX, PDF, XLSX, PNG, JPEG, or combined ZIP with original vendor attachments, or save a stubbed email share."
-                  : "Every RFx is assigned a permanent sequential ID starting at RFx #1343. All deletions are soft-deleted and recoverable."}
+                  : route.view === "documentation"
+                    ? "Complete step-by-step instructions for every workflow, seller onboarding & operations, and every backend API endpoint with copyable trigger examples."
+                    : "Every RFx is assigned a permanent sequential ID starting at RFx #1343. All deletions are soft-deleted and recoverable."}
             </p>
           </div>
         </section>
@@ -334,11 +356,15 @@ export function App() {
           </div>
         )}
 
+        {!inWorkspace && route.view === "documentation" && (
+          <DocumentationPage />
+        )}
+
         {!inWorkspace && route.view === "share" && (
           <ShareDataView onNotify={(msg) => setToast(msg)} />
         )}
 
-        {!inWorkspace && route.view !== "share" && (
+        {!inWorkspace && route.view !== "share" && route.view !== "documentation" && (
           <RfxDashboard
             mode={route.view === "deleted" ? "deleted" : "active"}
             activeItems={activeRfxList}

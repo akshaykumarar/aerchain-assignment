@@ -20,6 +20,14 @@ from backend.app.services.award_service import build_award_memo
 from backend.app.services.issue_service import sync_issues_from_state
 from backend.app.services.recalc_service import run_recalculation
 from backend.app.services.rfx_lifecycle_service import format_display_ref
+from backend.app.services.sudo_seller_service import (
+    SellerConflictError,
+    SellerNotFoundError,
+    check_seller_modification_with_ai,
+    create_or_link_vendor,
+    list_global_vendors,
+    modify_vendor_with_optional_quote,
+)
 
 router = APIRouter(prefix="/api/sudo", tags=["sudo-operations"])
 
@@ -31,6 +39,31 @@ class SudoTriggerRequest(BaseModel):
     )
     confirmed: bool = Field(..., description="Must be explicitly true to execute.")
     note: str = Field("", max_length=400)
+
+
+class SudoVendorCreateRequest(BaseModel):
+    vendor_code: str = Field(..., min_length=1, max_length=24, pattern=r"^[A-Za-z0-9_-]+$")
+    name: str = Field(..., min_length=2, max_length=200)
+    city: str = Field("", max_length=120)
+    state: str = Field("", max_length=120)
+    contact_name: str = Field("", max_length=150)
+    email: str = Field("", max_length=200)
+    gstin: str = Field("", max_length=32)
+    notes: str = Field("", max_length=500)
+    link_existing_if_code_exists: bool = False
+    confirmed: bool = Field(..., description="Must be explicitly true to execute.")
+
+
+class SudoVendorModifyRequest(BaseModel):
+    name: str | None = Field(None, min_length=2, max_length=200)
+    city: str | None = Field(None, max_length=120)
+    state: str | None = Field(None, max_length=120)
+    contact_name: str | None = Field(None, max_length=150)
+    email: str | None = Field(None, max_length=200)
+    gstin: str | None = Field(None, max_length=32)
+    notes: str | None = Field(None, max_length=500)
+    note: str = Field("", max_length=400)
+    confirmed: bool = Field(..., description="Must be explicitly true to execute.")
 
 
 def _derive_workflow_status(row: dict[str, Any]) -> str:
@@ -108,6 +141,11 @@ def sudo_list_rfx(search: str | None = Query(None)) -> list[dict[str, Any]]:
             return out
 
 
+@router.get("/vendors", summary="List all active global vendors for /sudo linking and lookup")
+def sudo_list_all_vendors(search: str | None = Query(None)) -> list[dict[str, Any]]:
+    return list_global_vendors(search=search)
+
+
 @router.get("/rfx/{rfx_id}/vendors", summary="List vendors linked to an active RFx for /sudo")
 def sudo_list_vendors(rfx_id: UUID) -> list[dict[str, Any]]:
     with get_conn(read_only=True) as conn:
@@ -117,7 +155,8 @@ def sudo_list_vendors(rfx_id: UUID) -> list[dict[str, Any]]:
                 raise HTTPException(status_code=404, detail="Active RFx not found")
             cur.execute(
                 """
-                SELECT v.id, v.vendor_code, v.name, rv.response_status, rv.qualification_status
+                SELECT v.id, v.vendor_code, v.name, v.city, v.state, v.contact_name, v.email, v.gstin, v.notes,
+                       rv.response_status, rv.qualification_status
                 FROM rfx_vendors rv
                 JOIN vendors v ON v.id = rv.vendor_id AND v.deleted_at IS NULL
                 WHERE rv.rfx_id = %s AND rv.deleted_at IS NULL
@@ -126,6 +165,166 @@ def sudo_list_vendors(rfx_id: UUID) -> list[dict[str, Any]]:
                 (rfx_id,),
             )
             return [{**dict(r), "id": str(r["id"])} for r in cur.fetchall()]
+
+
+@router.post("/rfx/{rfx_id}/vendors", summary="Create a new seller or link an existing seller to an active RFx")
+def sudo_create_or_link_vendor(
+    rfx_id: UUID,
+    body: SudoVendorCreateRequest,
+    idempotency_key_header: str | None = Header(None, alias="Idempotency-Key"),
+) -> dict[str, Any]:
+    if not body.confirmed:
+        raise HTTPException(status_code=400, detail="Explicit confirmation (confirmed=true) is required.")
+    idem = (idempotency_key_header or "").strip() or None
+    try:
+        return create_or_link_vendor(
+            rfx_id=rfx_id,
+            vendor_code=body.vendor_code,
+            name=body.name,
+            city=body.city,
+            state=body.state,
+            contact_name=body.contact_name,
+            email=body.email,
+            gstin=body.gstin,
+            notes=body.notes,
+            link_existing_if_code_exists=body.link_existing_if_code_exists,
+            idempotency_key=idem,
+        )
+    except SellerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except SellerConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post(
+    "/rfx/{rfx_id}/vendors/{vendor_id}/ai-check",
+    summary="Run AI-assisted check on seller edits or resent quote before applying changes",
+)
+async def sudo_vendor_ai_check(
+    rfx_id: UUID,
+    vendor_id: UUID,
+    name: str | None = Form(None),
+    city: str | None = Form(None),
+    state: str | None = Form(None),
+    contact_name: str | None = Form(None),
+    email: str | None = Form(None),
+    gstin: str | None = Form(None),
+    notes: str | None = Form(None),
+    subject: str = Form(""),
+    body_text: str = Form(""),
+    file: UploadFile | None = File(None),
+) -> dict[str, Any]:
+    raw = await file.read() if file is not None else None
+    fname = file.filename if file is not None else None
+    proposed = {
+        "name": name,
+        "city": city,
+        "state": state,
+        "contact_name": contact_name,
+        "email": email,
+        "gstin": gstin,
+        "notes": notes,
+    }
+    try:
+        return check_seller_modification_with_ai(
+            rfx_id=rfx_id,
+            vendor_id=vendor_id,
+            proposed_updates=proposed,
+            subject=subject,
+            body_text=body_text,
+            filename=fname,
+            file_bytes=raw,
+        )
+    except SellerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.patch(
+    "/rfx/{rfx_id}/vendors/{vendor_id}",
+    summary="Modify an existing seller profile (JSON, audit-logged)",
+)
+def sudo_modify_vendor(
+    rfx_id: UUID,
+    vendor_id: UUID,
+    body: SudoVendorModifyRequest,
+    idempotency_key_header: str | None = Header(None, alias="Idempotency-Key"),
+) -> dict[str, Any]:
+    if not body.confirmed:
+        raise HTTPException(status_code=400, detail="Explicit confirmation (confirmed=true) is required.")
+    idem = (idempotency_key_header or "").strip() or None
+    try:
+        return modify_vendor_with_optional_quote(
+            rfx_id=rfx_id,
+            vendor_id=vendor_id,
+            proposed_updates=body.model_dump(exclude={"note", "confirmed"}, exclude_none=True),
+            note=body.note,
+            idempotency_key=idem,
+        )
+    except SellerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except SellerConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post(
+    "/rfx/{rfx_id}/vendors/{vendor_id}/smart-modify",
+    summary="Modify an existing seller and optionally ingest a resent quote as a NEW version",
+)
+async def sudo_smart_modify_vendor(
+    rfx_id: UUID,
+    vendor_id: UUID,
+    confirmed: bool = Form(...),
+    name: str | None = Form(None),
+    city: str | None = Form(None),
+    state: str | None = Form(None),
+    contact_name: str | None = Form(None),
+    email: str | None = Form(None),
+    gstin: str | None = Form(None),
+    notes: str | None = Form(None),
+    note: str = Form(""),
+    subject: str = Form(""),
+    body_text: str = Form(""),
+    doc_kind: str = Form("quote"),
+    run_extraction: bool = Form(True),
+    file: UploadFile | None = File(None),
+    idempotency_key_header: str | None = Header(None, alias="Idempotency-Key"),
+) -> dict[str, Any]:
+    if not confirmed:
+        raise HTTPException(status_code=400, detail="Explicit confirmation (confirmed=true) is required.")
+    idem = (idempotency_key_header or "").strip() or None
+    raw = await file.read() if file is not None else None
+    fname = file.filename if file is not None else None
+    mime = file.content_type if file is not None else None
+    proposed = {
+        "name": name,
+        "city": city,
+        "state": state,
+        "contact_name": contact_name,
+        "email": email,
+        "gstin": gstin,
+        "notes": notes,
+    }
+    try:
+        return modify_vendor_with_optional_quote(
+            rfx_id=rfx_id,
+            vendor_id=vendor_id,
+            proposed_updates={k: v for k, v in proposed.items() if v is not None},
+            subject=subject,
+            body_text=body_text,
+            filename=fname,
+            file_bytes=raw,
+            mime_type=mime,
+            doc_kind=doc_kind,
+            run_extraction=run_extraction,
+            note=note,
+            idempotency_key=idem,
+        )
+    except SellerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except SellerConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @router.post("/rfx/{rfx_id}/trigger", summary="Execute an idempotent operational trigger on one active RFx")

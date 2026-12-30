@@ -112,9 +112,10 @@ HOST=127.0.0.1 BACKEND_PORT=8001 FRONTEND_PORT=5174 ./start.sh
 
 | View / Route | Purpose |
 | --- | --- |
-| **Active Dashboard (`/`)** | Active RFx cards (`RFx #1343`, search, create with idempotency, password-gated soft delete) |
+| **Active Dashboard (`/`)** | Active RFx cards (`RFx #1343`, search, create with idempotency, password-gated soft delete). Click anywhere on an active RFx tile to open it. |
 | **Deleted RFx (`/deleted`)** | Soft-deleted RFx recovery console with explicit batch-scoped restoration |
 | **Share Data (`/share`)** | Export accepted RFx packages (`DOCX`, `PDF`, `XLSX`, `PNG`, `JPEG`, `ZIP` with originals) and stubbed email shares |
+| **Product Documentation (`/documentation`)** | Complete searchable product & API guide with sticky left-sidebar hyperlinks, copyable `curl` examples, and operator onboarding steps (opened in a new tab from the top-right document icon) |
 | **Workspace (`/rfx/{uuid}`)** | UUID-routed workspace displaying `RFx #{number}` across Co-pilot, Comms (Stubbed), Comparison Grid, Revisions, Issues, Analyst, and Award Memo |
 | **Co-pilot** | RFx overview, upload/version documents, and AI-assisted guidance |
 | **Comms (Stubbed)** | Simulated vendor email outbox/inbox, clarification drafts, and revision conflict detection |

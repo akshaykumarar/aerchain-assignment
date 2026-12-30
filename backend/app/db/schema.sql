@@ -475,7 +475,8 @@ CREATE TABLE IF NOT EXISTS audit_events (
                         'currency_updated', 'export_created', 'sudo_triggered',
                         'duplicate_detected', 'revision_created', 'revision_accepted',
                         'revision_rejected', 'revision_partially_accepted',
-                        'revision_clarification_requested', 'email_share_saved'
+                        'revision_clarification_requested', 'email_share_saved',
+                        'sudo_vendor_added', 'sudo_vendor_modified'
                     )),
     actor           TEXT NOT NULL DEFAULT 'buyer',
     reason          TEXT NOT NULL DEFAULT '',
@@ -749,7 +750,8 @@ BEGIN
         'currency_updated', 'export_created', 'sudo_triggered',
         'duplicate_detected', 'revision_created', 'revision_accepted',
         'revision_rejected', 'revision_partially_accepted',
-        'revision_clarification_requested', 'email_share_saved'
+        'revision_clarification_requested', 'email_share_saved',
+        'sudo_vendor_added', 'sudo_vendor_modified'
     ));
 
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.decisions')::regclass AND conname = 'decisions_action_type_check') THEN

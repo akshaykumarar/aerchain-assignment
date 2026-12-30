@@ -223,10 +223,27 @@ export function RfxDashboard({
             gap: 14,
           }}
         >
-          {items.map((item) => (
+          {items.map((item) => {
+            const isActive = mode === "active";
+            return (
             <div
               key={item.id}
-              className="section-card"
+              className={`section-card ${isActive ? "rfx-card-clickable" : ""}`}
+              role={isActive ? "button" : undefined}
+              tabIndex={isActive ? 0 : undefined}
+              aria-label={isActive ? `Open ${item.display_ref} — ${item.title}` : undefined}
+              onClick={isActive ? () => onOpenRfx(item.id) : undefined}
+              onKeyDown={
+                isActive
+                  ? (e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onOpenRfx(item.id);
+                      }
+                    }
+                  : undefined
+              }
               style={{
                 display: "flex",
                 flexDirection: "column",
@@ -302,18 +319,29 @@ export function RfxDashboard({
                   </span>
                   <div style={{ display: "flex", gap: 8 }}>
                     <button
+                      type="button"
                       className="btn-outline"
                       style={{ color: "#991b1b", borderColor: "#fecaca" }}
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setDeleteTarget(item);
                         setDeletePassword("");
                         setDeleteReason("");
                         setDeleteError(null);
                       }}
+                      onKeyDown={(e) => e.stopPropagation()}
                     >
                       <Trash2 size={12} /> Delete
                     </button>
-                    <button className="btn-primary" onClick={() => onOpenRfx(item.id)}>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenRfx(item.id);
+                      }}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
                       Open <ArrowRight size={12} />
                     </button>
                   </div>
@@ -342,7 +370,8 @@ export function RfxDashboard({
                 </div>
               )}
             </div>
-          ))}
+          );
+          })}
         </div>
       )}
 

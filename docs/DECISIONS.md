@@ -112,3 +112,17 @@ Append-only log of material choices, why they were made, and what was rejected.
 - **Choice:** Password-gated RFx deletion via `RFX_DELETE_PASSWORD` (`SecretStr` in backend `.env`, constant-time `hmac.compare_digest` check, never exposed to frontend or logged) and a separate Deleted RFx recovery view.
   - **Why:** Adds deliberate protection against accidental deletion while keeping full recovery with original UUID and `rfx_number`.
   - **Rejected:** Client-side password check; logging failed password values.
+
+## Seller Onboarding, AI Re-Quote Check, Unrestricted `max_vendors`, and `/documentation`
+- **Choice:** Add `backend/app/services/sudo_seller_service.py` with Create New, Link Existing, and Modify Existing (AI Check) in `/sudo`, routing resent quotes from existing sellers through `ingest_vendor_reply_and_extract()` as new `pending_review` quote versions.
+  - **Why:** Reuses the immutable SHA-256 versioning, multi-format `render_document()`, `injection_guard`, and `quotation_revisions` pipeline so accepted quotes are never silently overwritten. AI check runs with zero tools and honest failure fallback (never fabricates confidence or verdicts).
+  - **Rejected:** Allowing silent overwrite of accepted quotes on seller re-quote; returning synthetic verdicts on OpenAI timeout.
+- **Choice:** Expand `audit_events_event_type_check` with `sudo_vendor_added` and `sudo_vendor_modified` idempotently in `schema.sql`.
+  - **Why:** Enforces DB-level integrity while keeping immutable audit trail events specific and queryable.
+- **Choice:** Remove upper bound on `CustomScenarioRequest.max_vendors` (`ge=1`, no `le`) and change `.vendor-strip` to `repeat(auto-fit, minmax(220px, 1fr))`.
+  - **Why:** Explicit user requirement — there is no limit on maximum vendors in an RFx or scenario.
+- **Choice:** Implement `/documentation` with a typed client-side registry (`docsContent.ts`), sticky left-sidebar anchor links, live search, copyable `curl` triggers for all APIs, and a single top-right document icon opening in a new tab (`target="_blank"`). Keep `/sudo` documented in plain text only (zero `<a href="/sudo">` links).
+  - **Why:** Instant zero-latency search and scroll spy matching `DESIGN.md`, minimal topbar clutter, and preserves `/sudo` isolation from buyer UI.
+  - **Rejected:** Adding a `Docs` tab in the main navigation bar; adding clickable `/sudo` links inside buyer-accessible pages.
+- **Choice:** Make entire active RFx dashboard tiles clickable (`role="button"`, keyboard `Enter`/`Space`) while stopping propagation on `Delete` and `Open`.
+  - **Why:** Natural card interaction without breaking password-gated soft deletion or double-firing navigation.

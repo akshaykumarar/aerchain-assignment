@@ -1,0 +1,1046 @@
+export type DocGroupKey = "getting-started" | "orders-sellers" | "evaluation" | "analysis-sharing" | "reference";
+
+export interface DocCallout {
+  kind: "important" | "tip" | "stubbed";
+  title: string;
+  body: string;
+}
+
+export interface DocTable {
+  caption?: string;
+  columns: string[];
+  rows: string[][];
+}
+
+export interface DocApiItem {
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  path: string;
+  summary: string;
+  headers?: string;
+  bodyExample?: string;
+  curlExample: string;
+  notes?: string;
+}
+
+export interface DocSection {
+  id: string;
+  group: DocGroupKey;
+  title: string;
+  eyebrow: string;
+  summary: string;
+  keywords: string[];
+  callouts?: DocCallout[];
+  steps?: { title: string; detail: string }[];
+  showStatusLegend?: boolean;
+  tables?: DocTable[];
+  apis?: DocApiItem[];
+  relatedIds?: { id: string; label: string }[];
+}
+
+export const DOC_GROUPS: { key: DocGroupKey; label: string }[] = [
+  { key: "getting-started", label: "Getting Started" },
+  { key: "orders-sellers", label: "Orders, Sellers & Comms" },
+  { key: "evaluation", label: "Comparison & Controls" },
+  { key: "analysis-sharing", label: "Analysis & Sharing" },
+  { key: "reference", label: "Reference & Troubleshooting" },
+];
+
+export const DOC_SECTIONS: DocSection[] = [
+  {
+    id: "overview",
+    group: "getting-started",
+    title: "Overview & Core Principles",
+    eyebrow: "Product Guide · Start Here",
+    summary:
+      "Kill the Quote Spreadsheet turns messy multi-format supplier quotes (Excel, PDF, Word, rate-card photos, and email text) into an auditable, normalized INR-per-piece comparison with explicit uncertainty and full provenance.",
+    keywords: ["overview", "architecture", "decimal", "principles", "openai", "postgresql", "health", "models"],
+    callouts: [
+      {
+        kind: "important",
+        title: "Models read and interpret. Deterministic code calculates.",
+        body: "AI models never perform arithmetic on prices, weights, FX, discounts, taxes, totals, or rankings. Every financial figure is computed in Python using exact Decimal math and persisted in PostgreSQL.",
+      },
+    ],
+    steps: [
+      {
+        title: "Traceable evidence chain",
+        detail:
+          "Original document → immutable version (SHA-256 + PostgreSQL BYTEA) → extracted verbatim value → source evidence → normalized value → conversion steps → comparison grid → issue queue → immutable buyer decision → award recommendation.",
+      },
+      {
+        title: "Honest uncertainty",
+        detail:
+          "A missing price is never treated as zero, never averaged, and never silently guessed. Ambiguous units, unknown freight, and expired certificates stay explicitly flagged with the INR exposure at stake.",
+      },
+      {
+        title: "Live health & model verification",
+        detail:
+          "Check database schema connectivity and live OpenAI model assignments before running large ingestion or analyst workflows.",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/health",
+        summary: "Verify FastAPI server health, active PostgreSQL schema, and table count.",
+        curlExample: "curl http://127.0.0.1:8000/api/health",
+      },
+      {
+        method: "GET",
+        path: "/api/models",
+        summary: "Validate and return live OpenAI model assignments for extract, vision, verify, copilot, and analyst roles.",
+        curlExample: "curl http://127.0.0.1:8000/api/models",
+      },
+    ],
+    relatedIds: [
+      { id: "navigation-routes", label: "Routes & Page Map" },
+      { id: "creating-orders-sudo", label: "Creating Orders & Onboarding Sellers" },
+    ],
+  },
+  {
+    id: "navigation-routes",
+    group: "getting-started",
+    title: "Routes, IDs & Page Map",
+    eyebrow: "Navigation",
+    summary:
+      "Every RFx carries a dual identifier: an internal UUID used in URLs and API paths, and a sequential human-readable RFx number (starting at RFx #1343) shown everywhere inside the UI, emails, exports, and memos.",
+    keywords: ["routes", "urls", "navigation", "uuid", "rfx number", "dashboard", "deleted", "share", "documentation", "sudo", "tile", "click"],
+    tables: [
+      {
+        caption: "Application routes",
+        columns: ["Path", "Who Uses It", "Purpose"],
+        rows: [
+          ["/", "Buyers", "Active RFx Dashboard. Click anywhere on an RFx tile (or Open) to enter its workspace. Delete remains isolated behind password confirmation."],
+          ["/rfx/{uuid}", "Buyers", "Full 7-tab RFx workspace (Co-pilot, Comms, Comparison Grid, Revisions, Issues, Analyst, Award Memo)."],
+          ["/share", "Buyers", "Audit-logged export packages (ZIP, PDF, XLSX, DOCX, PNG, JPEG) and stubbed email shares."],
+          ["/deleted", "Buyers", "Soft-deleted RFx recovery console with selective batch-safe restore."],
+          ["/documentation", "All Users", "This searchable guide (opened in a new tab from the top-right document icon)."],
+          ["/sudo", "Operators", "Direct-URL internal operations console (intentionally not linked in buyer navigation)."],
+          ["/docs", "Developers", "Interactive FastAPI Swagger UI for testing endpoints directly (backend port 8000)."],
+        ],
+      },
+    ],
+    callouts: [
+      {
+        kind: "tip",
+        title: "Tip: Clicking RFx tiles",
+        body: "On the Active RFx Dashboard, clicking anywhere on a card opens that RFx workspace (keyboard users can also focus the card and press Enter or Space). Clicking Delete only opens the password-gated confirmation modal.",
+      },
+    ],
+  },
+  {
+    id: "status-badges",
+    group: "getting-started",
+    title: "Status Badges & Honest Uncertainty",
+    eyebrow: "Semantic Legend",
+    summary:
+      "Every normalized cell and award row pairs color, icon, and explicit text label so buyers can immediately distinguish quoted vendor numbers from derived calculations, assumptions, ambiguities, missing quotes, and buyer-confirmed overrides.",
+    keywords: ["status", "badge", "quoted", "stated", "derived", "assumed", "ambiguous", "missing", "confirmed", "buyer_confirmed"],
+    showStatusLegend: true,
+    tables: [
+      {
+        caption: "Internal DB values vs. UI labels",
+        columns: ["DB Value", "UI Label", "Meaning"],
+        rows: [
+          ["stated", "Quoted", "Directly stated by the vendor in the exact comparable unit and currency basis."],
+          ["derived", "Derived", "Calculated deterministically from stated data (e.g., per-kg converted via RSC box weight, FX conversion, or tax stripping)."],
+          ["assumed", "Assumed", "Uses an explicit editable assumption (such as buyer-configured freight or FX rate) that can be overridden."],
+          ["ambiguous", "Ambiguous", "Conflicting readings, unclear units (e.g., bundle size unknown), or unsupported basis flagged for review."],
+          ["missing", "Missing", "No price quoted for the line item. Never converted to zero or averaged."],
+          ["buyer_confirmed", "Confirmed", "Explicitly verified or overridden by the buyer with an immutable audit log entry."],
+        ],
+      },
+    ],
+  },
+  {
+    id: "creating-orders-sudo",
+    group: "orders-sellers",
+    title: "Creating Orders, Onboarding Sellers & Running Operations (/sudo)",
+    eyebrow: "Operator Console · End-to-End Setup",
+    summary:
+      "Use this guide to understand how to create a new RFx/order, add new sellers or link existing sellers, safely modify seller information with AI re-quote checks, upload seller quotes/certificates, and trigger full backend reprocessing via the internal /sudo console or directly via API.",
+    keywords: [
+      "sudo",
+      "create order",
+      "new rfx",
+      "create seller",
+      "add vendor",
+      "modify seller",
+      "link seller",
+      "ai check",
+      "resent quote",
+      "re-quote",
+      "trigger",
+      "reprocess",
+      "idempotency",
+      "onboarding",
+    ],
+    callouts: [
+      {
+        kind: "important",
+        title: "Direct URL access (not linked in buyer UI)",
+        body: "Open the operator console directly by typing /sudo in your browser address bar (for example, http://127.0.0.1:5173/sudo). It is intentionally omitted from buyer navigation so normal buyers never accidentally trigger operational actions.",
+      },
+      {
+        kind: "tip",
+        title: "AI check for modified sellers & resent quotes",
+        body: "When modifying an existing seller in /sudo, you can attach a quote file or paste message text and click Run AI Check. If an existing seller resends a quote for an already-existing RFx, the system treats it as a NEW quote version from the same seller for the same RFx — running full extraction and queueing it as pending_review so accepted quotes are never silently overwritten.",
+      },
+    ],
+    steps: [
+      {
+        title: "Step 1 — Create the Order / RFx",
+        detail:
+          "From the Active RFx Dashboard (/), click New RFx, enter Title, Buyer Company, and Category, and confirm. PostgreSQL automatically assigns the next sequential RFx number (starting at RFx #1343) using an idempotency key so retries never create duplicates. You can also call POST /api/rfx directly.",
+      },
+      {
+        title: "Step 2 — Open /sudo and select your RFx",
+        detail:
+          "Navigate directly to /sudo in your browser. Use the Active RFx Selector search box to pick the exact RFx (all operations are strictly RFx-isolated).",
+      },
+      {
+        title: "Step 3 — Create a new seller or link an existing seller",
+        detail:
+          "In the Seller Management card, choose Create New to enter Vendor Code (e.g., F), Legal Name, City, State, Contact Name, Email, GSTIN, and Notes — or switch to Link Existing to attach a seller already in the global catalog. Confirm to persist in PostgreSQL (sudo_execution_logs + audit_events). New sellers start as pending_review and honestly evaluate as disqualified until mandatory questionnaire responses and unexpired proof certificates are uploaded.",
+      },
+      {
+        title: "Step 4 — Modify an existing seller (with AI re-quote check)",
+        detail:
+          "Switch to Modify (AI Check), pick an existing linked seller, edit any profile field, and optionally attach a resent quote file or email body. Click Run AI Check first: deterministic checks verify GSTIN/email collisions, SHA-256 hash matches, existing accepted quotes, and prompt-injection patterns while OpenAI classifies intent (profile_update, resent_quote_same_seller, potential_new_entity, etc.) with zero tools. Click Confirm & Apply Changes to save profile edits and, when quote content is included, route the submission through the full quote extraction & revision pipeline as a new quote version.",
+      },
+      {
+        title: "Step 5 — Ingest quotes, certificates, test reports, or questionnaires",
+        detail:
+          "Use the Ingest Seller Response / Revision panel to select the seller, pick Document Kind (quote, certificate, test_report, or questionnaire), attach a file or paste reply text, and click Ingest Seller Submission. Exact byte duplicates are detected via SHA-256; revised quotes after an accepted version are queued for buyer review under the Revisions tab.",
+      },
+      {
+        title: "Step 6 — Trigger full reprocessing & review Execution History",
+        detail:
+          "Under Sudo Trigger, choose full_reprocess (Recalc + Issue Sync + Award Refresh), recalc_and_sync_issues, or refresh_award_memo, add an optional operator note, and confirm. Every run persists with its Idempotency-Key in Persisted Execution History and shows a backend-confirmed toast.",
+      },
+    ],
+    tables: [
+      {
+        caption: "/sudo trigger action types",
+        columns: ["action_type", "What It Runs", "When to Use"],
+        rows: [
+          ["full_reprocess", "Deterministic recalculation + issue sync + award scenario refresh", "After onboarding a new seller, bulk uploads, or FX/config updates."],
+          ["recalc_and_sync_issues", "Recalculates normalized INR/pc matrix and refreshes INR-ranked issues", "When you only need updated grid math and issues without rebuilding the memo."],
+          ["refresh_award_memo", "Recomputes exact subset award scenarios and PROVISIONAL gate", "After resolving blocker issues or updating qualification state."],
+        ],
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/sudo/rfx?search=1343",
+        summary: "Search active RFx records with honest DB-derived workflow status counts.",
+        curlExample: 'curl "http://127.0.0.1:8000/api/sudo/rfx?search=1343"',
+      },
+      {
+        method: "GET",
+        path: "/api/sudo/vendors?search=",
+        summary: "List all active global sellers across the vendor catalog (useful before linking an existing seller).",
+        curlExample: "curl http://127.0.0.1:8000/api/sudo/vendors",
+      },
+      {
+        method: "GET",
+        path: "/api/sudo/rfx/{rfx_id}/vendors",
+        summary: "List sellers currently linked to a specific active RFx with full contact/GSTIN details.",
+        curlExample: "curl http://127.0.0.1:8000/api/sudo/rfx/<RFX_UUID>/vendors",
+      },
+      {
+        method: "POST",
+        path: "/api/sudo/rfx/{rfx_id}/vendors",
+        summary: "Create a brand-new seller & link it to the RFx (or link an existing vendor code when link_existing_if_code_exists is true).",
+        headers: "Content-Type: application/json · Idempotency-Key: <unique-uuid>",
+        bodyExample: JSON.stringify(
+          {
+            vendor_code: "F",
+            name: "New Packaging Industries Pvt Ltd",
+            city: "Pune",
+            state: "Maharashtra",
+            contact_name: "Procurement Desk",
+            email: "quotes@newpack.example.com",
+            gstin: "27ABCDE1234F1Z5",
+            notes: "Added via /sudo",
+            link_existing_if_code_exists: false,
+            confirmed: true,
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/sudo/rfx/<RFX_UUID>/vendors \\
+  -H "Content-Type: application/json" \\
+  -H "Idempotency-Key: $(uuidgen)" \\
+  -d '{"vendor_code":"F","name":"New Packaging Industries Pvt Ltd","city":"Pune","state":"Maharashtra","email":"quotes@newpack.example.com","link_existing_if_code_exists":false,"confirmed":true}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/sudo/rfx/{rfx_id}/vendors/{vendor_id}/ai-check",
+        summary: "Run deterministic identity/SHA-256/injection checks plus OpenAI structured classification before modifying a seller or ingesting a resent quote.",
+        headers: "multipart/form-data",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/sudo/rfx/<RFX_UUID>/vendors/<VENDOR_UUID>/ai-check \\
+  -F "name=New Packaging Industries Pvt Ltd" \\
+  -F "email=sales@newpack.example.com" \\
+  -F "subject=Resent Revised Quote" \\
+  -F "body_text=The price for line 12 is revised from INR 42 to INR 39 per piece." \\
+  -F "file=@./revised_quote.xlsx"`,
+      },
+      {
+        method: "PATCH",
+        path: "/api/sudo/rfx/{rfx_id}/vendors/{vendor_id}",
+        summary: "Update mutable profile fields for an existing seller (JSON, audit-logged, idempotent).",
+        headers: "Content-Type: application/json · Idempotency-Key: <unique-uuid>",
+        bodyExample: JSON.stringify(
+          {
+            contact_name: "Updated Sales Lead",
+            email: "sales@newpack.example.com",
+            note: "Updated contact after vendor confirmation",
+            confirmed: true,
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X PATCH http://127.0.0.1:8000/api/sudo/rfx/<RFX_UUID>/vendors/<VENDOR_UUID> \\
+  -H "Content-Type: application/json" \\
+  -H "Idempotency-Key: $(uuidgen)" \\
+  -d '{"contact_name":"Updated Sales Lead","email":"sales@newpack.example.com","confirmed":true}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/sudo/rfx/{rfx_id}/vendors/{vendor_id}/smart-modify",
+        summary: "Modify seller fields AND optionally ingest a resent quote file/text as a NEW immutable quote version (accepted quote preserved).",
+        headers: "multipart/form-data · Idempotency-Key: <unique-uuid>",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/sudo/rfx/<RFX_UUID>/vendors/<VENDOR_UUID>/smart-modify \\
+  -H "Idempotency-Key: $(uuidgen)" \\
+  -F "confirmed=true" \\
+  -F "name=New Packaging Industries Pvt Ltd" \\
+  -F "doc_kind=quote" \\
+  -F "run_extraction=true" \\
+  -F "subject=Resent Quotation v2" \\
+  -F "file=@./revised_quote.xlsx"`,
+      },
+      {
+        method: "POST",
+        path: "/api/sudo/rfx/{rfx_id}/trigger",
+        summary: "Execute an idempotent operational trigger (full_reprocess, recalc_and_sync_issues, or refresh_award_memo) on one active RFx.",
+        headers: "Content-Type: application/json · Idempotency-Key: <unique-uuid>",
+        bodyExample: JSON.stringify(
+          {
+            action_type: "full_reprocess",
+            confirmed: true,
+            note: "Reprocess after onboarding new seller",
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/sudo/rfx/<RFX_UUID>/trigger \\
+  -H "Content-Type: application/json" \\
+  -H "Idempotency-Key: $(uuidgen)" \\
+  -d '{"action_type":"full_reprocess","confirmed":true,"note":"Reprocess after onboarding new seller"}'`,
+      },
+      {
+        method: "GET",
+        path: "/api/sudo/rfx/{rfx_id}/executions",
+        summary: "Retrieve persisted /sudo execution history (up to 50 latest runs) for one RFx.",
+        curlExample: "curl http://127.0.0.1:8000/api/sudo/rfx/<RFX_UUID>/executions",
+      },
+    ],
+    relatedIds: [
+      { id: "rfx-lifecycle", label: "RFx Lifecycle & Soft Delete" },
+      { id: "revisions-dedup", label: "Revisions & Re-Quotes" },
+      { id: "vendor-comms", label: "Vendor Comms & Uploads" },
+    ],
+  },
+  {
+    id: "rfx-lifecycle",
+    group: "orders-sellers",
+    title: "RFx Dashboard, Soft Delete & Recovery",
+    eyebrow: "Lifecycle & Audit",
+    summary:
+      "Manage active procurement events, search by RFx number or title, create new events safely with idempotency keys, perform password-gated soft deletes, and selectively restore deleted RFx records without losing original IDs, binaries, or audit logs.",
+    keywords: ["rfx", "dashboard", "create", "delete", "soft delete", "password", "restore", "deleted", "audit", "sequence", "idempotency"],
+    steps: [
+      {
+        title: "Create a new RFx",
+        detail: "Click New RFx on /, fill Title, Buyer Company, and Category, and confirm. PostgreSQL generates the next unique sequential RFx ID.",
+      },
+      {
+        title: "Open an RFx workspace",
+        detail: "Click anywhere on the active RFx tile (or press Enter/Space when focused, or click Open) to enter /rfx/{uuid}.",
+      },
+      {
+        title: "Password-gated soft delete",
+        detail:
+          "Click Delete inside the card, enter RFX_DELETE_PASSWORD, and optionally record a reason. No rows or binaries are physically deleted; deleted RFx numbers are never reused. Failed password attempts are logged immutably in audit_events with zero secret stored.",
+      },
+      {
+        title: "Selective batch-safe restore",
+        detail:
+          "Switch to Deleted RFx (/deleted) and click Restore. Only child records tagged with that parent RFx's deleted_batch_id are restored — previously deleted children stay deleted.",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx?search=&status=",
+        summary: "List active non-deleted RFx events ordered by sequential rfx_number descending.",
+        curlExample: 'curl "http://127.0.0.1:8000/api/rfx?search=1343"',
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/deleted?search=",
+        summary: "List soft-deleted RFx events eligible for recovery.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/deleted",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx",
+        summary: "Create a new RFx with dual identification (UUID PK + sequential rfx_number). Replays cleanly on matching Idempotency-Key.",
+        headers: "Content-Type: application/json · Idempotency-Key: <unique-uuid>",
+        bodyExample: JSON.stringify(
+          {
+            title: "Corrugated Packaging Q4",
+            buyer_company: "Sample Foods Pvt Ltd",
+            category: "Corrugated Packaging",
+            fx_rate_usd_inr: 86.5,
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx \\
+  -H "Content-Type: application/json" \\
+  -H "Idempotency-Key: $(uuidgen)" \\
+  -d '{"title":"Corrugated Packaging Q4","buyer_company":"Sample Foods Pvt Ltd","category":"Corrugated Packaging"}'`,
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}",
+        summary: "Fetch summary details for one active RFx by UUID (returns 404 if soft-deleted).",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>",
+      },
+      {
+        method: "DELETE",
+        path: "/api/rfx/{rfx_id}",
+        summary: "Password-gated transactional soft delete of an RFx and its active child records.",
+        headers: "Content-Type: application/json",
+        bodyExample: JSON.stringify({ password: "<RFX_DELETE_PASSWORD>", reason: "Cancelled event" }, null, 2),
+        curlExample: `curl -X DELETE http://127.0.0.1:8000/api/rfx/<RFX_UUID> \\
+  -H "Content-Type: application/json" \\
+  -d '{"password":"<RFX_DELETE_PASSWORD>","reason":"Cancelled event"}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/delete",
+        summary: "Proxy-safe POST alias for DELETE /api/rfx/{rfx_id} (identical semantics).",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/delete \\
+  -H "Content-Type: application/json" \\
+  -d '{"password":"<RFX_DELETE_PASSWORD>","reason":"Cancelled event"}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/restore",
+        summary: "Restore a soft-deleted RFx and only child rows sharing its deleted_batch_id.",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/restore \\
+  -H "Content-Type: application/json" \\
+  -d '{"reason":"Reopened for audit review"}'`,
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/audit-events",
+        summary: "List immutable append-only lifecycle audit events for an RFx.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/audit-events",
+      },
+    ],
+  },
+  {
+    id: "rfx-copilot",
+    group: "orders-sellers",
+    title: "RFx Co-pilot & Approval Snapshots",
+    eyebrow: "Workspace Tab · Co-pilot",
+    summary:
+      "Draft, audit, and edit RFx commercial terms, line items, and quality questionnaire gates alongside an AI co-pilot that flags missing specifications affecting quote comparability before locking an approved snapshot version.",
+    keywords: ["copilot", "terms", "lines", "questionnaire", "approve", "snapshot", "audit missing info"],
+    steps: [
+      {
+        title: "Audit missing comparability info",
+        detail: "Click Audit Missing Info or chat with the Co-pilot to surface gaps such as missing GSM, box weights, freight basis, GST treatment, or payment terms.",
+      },
+      {
+        title: "Edit structured Commercial Terms & Questionnaire flags",
+        detail: "Use the right-hand tabs to update Delivery Location, Freight/Incoterm Basis, Tax Treatment, Payment Terms, and toggle Mandatory / Proof Doc flags on questionnaire items.",
+      },
+      {
+        title: "Approve & Snapshot RFx",
+        detail: "Click Approve & Snapshot RFx to lock an immutable version snapshot and record an entry in PostgreSQL decisions.",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/full",
+        summary: "Return complete RFx header, active line items, questionnaire, and approved snapshot versions.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/full",
+      },
+      {
+        method: "PATCH",
+        path: "/api/rfx/{rfx_id}",
+        summary: "Update commercial header terms (title, delivery_location, incoterm_freight_basis, tax_treatment, payment_terms).",
+        curlExample: `curl -X PATCH http://127.0.0.1:8000/api/rfx/<RFX_UUID> \\
+  -H "Content-Type: application/json" \\
+  -d '{"payment_terms":"Net 45 days"}'`,
+      },
+      {
+        method: "PATCH",
+        path: "/api/rfx/{rfx_id}/lines/{line_id}",
+        summary: "Update fields on a specific RFx line item.",
+        curlExample: `curl -X PATCH http://127.0.0.1:8000/api/rfx/<RFX_UUID>/lines/<LINE_UUID> \\
+  -H "Content-Type: application/json" \\
+  -d '{"nominal_weight_kg":"0.420"}'`,
+      },
+      {
+        method: "PATCH",
+        path: "/api/rfx/{rfx_id}/questions/{question_id}",
+        summary: "Toggle mandatory or proof-attachment requirement flags on a questionnaire item.",
+        curlExample: `curl -X PATCH http://127.0.0.1:8000/api/rfx/<RFX_UUID>/questions/<QUESTION_UUID> \\
+  -H "Content-Type: application/json" \\
+  -d '{"is_mandatory":true,"requires_attachment":true}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/approve",
+        summary: "Approve the RFx and write an immutable version snapshot + decision log entry.",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/approve \\
+  -H "Content-Type: application/json" \\
+  -d '{"change_note":"Approved by category buyer"}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/copilot/chat",
+        summary: "Send a scoping or comparability-audit message to the RFx Co-pilot.",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/copilot/chat \\
+  -H "Content-Type: application/json" \\
+  -d '{"message":"Audit this RFx for missing specs affecting quote comparability."}'`,
+      },
+    ],
+  },
+  {
+    id: "vendor-comms",
+    group: "orders-sellers",
+    title: "Vendor Communications & Document Uploads (Stubbed Email)",
+    eyebrow: "Workspace Tab · Comms (Stubbed)",
+    summary:
+      "Generate tailored vendor RFx invitation emails via OpenAI, inspect Outbox/Inbox threads stored in PostgreSQL, and upload vendor responses in any supported format to trigger real extraction, SHA-256 deduplication, revision isolation, and recalculation.",
+    keywords: ["comms", "email", "stubbed", "smtp", "upload", "xlsx", "pdf", "docx", "photo", "eml", "blob", "document"],
+    callouts: [
+      {
+        kind: "stubbed",
+        title: "Simulated Email Plumbing (No Real SMTP)",
+        body: "Outbound RFx invites and clarification emails are generated by OpenAI and stored in PostgreSQL, but no real SMTP mail is sent. Inbound uploads run the full real extraction and recalculation pipeline.",
+      },
+    ],
+    tables: [
+      {
+        caption: "Supported seller document formats",
+        columns: ["Format", "How It Is Read", "Document Kinds"],
+        rows: [
+          [".xlsx", "Cell-addressed sheet grid (merged/hidden cells noted, formulas + evaluated values).", "Quotation, Questionnaire"],
+          [".pdf", "Extracted text plus rendered page images so footnotes are captured.", "Quotation, Certificate, Test Report"],
+          [".docx", "Structured paragraphs and tables.", "Quotation, Questionnaire"],
+          [".jpg / .jpeg / .png", "Original image (EXIF auto-rotate only) sent to vision model + verification pass.", "Rate-card Photo, Certificate"],
+          [".eml / .txt / .csv", "Email headers/body plus any embedded MIME attachments.", "Email Reply, Partial Amendment"],
+        ],
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/emails?direction=",
+        summary: "List stubbed Outbox (outbound) or Inbox (inbound) emails with linked immutable attachments.",
+        curlExample: 'curl "http://127.0.0.1:8000/api/rfx/<RFX_UUID>/emails?direction=inbound"',
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/emails/generate-invites",
+        summary: "Generate tailored RFx invitation drafts for each linked vendor using OpenAI (saved as stubbed Outbox).",
+        curlExample: "curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/emails/generate-invites",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/emails/reply-upload",
+        summary: "Ingest an inbound vendor reply + optional attachment, run SHA-256 dedup, extract via OpenAI, queue pending revision if accepted quote exists, and recalculate.",
+        headers: "multipart/form-data",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/emails/reply-upload \\
+  -F "vendor_id=<VENDOR_UUID>" \\
+  -F "doc_kind=quote" \\
+  -F "subject=Vendor Quotation" \\
+  -F "run_extraction=true" \\
+  -F "file=@./vendor_quote.xlsx"`,
+      },
+      {
+        method: "POST",
+        path: "/api/documents/upload",
+        summary: "Direct immutable document upload into PostgreSQL BYTEA with optional OpenAI extraction.",
+        headers: "multipart/form-data",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/documents/upload \\
+  -F "rfx_id=<RFX_UUID>" \\
+  -F "vendor_id=<VENDOR_UUID>" \\
+  -F "doc_kind=certificate" \\
+  -F "run_extraction=true" \\
+  -F "file=@./iso_certificate.pdf"`,
+      },
+      {
+        method: "GET",
+        path: "/api/documents/{document_version_id}/blob",
+        summary: "Stream the immutable original binary stored in PostgreSQL document_blobs.",
+        curlExample: "curl -OJ http://127.0.0.1:8000/api/documents/<DOC_VERSION_UUID>/blob",
+      },
+    ],
+  },
+  {
+    id: "comparison-grid",
+    group: "evaluation",
+    title: "Comparison Grid & Evidence Drawer",
+    eyebrow: "Workspace Tab · Comparison Grid",
+    summary:
+      "Inspect every RFx line item side-by-side across all linked vendors, switch between Base, Landed, and Original Quoted views, check the 10-question qualification gate, and click any cell to open 2-click source evidence with verbatim text, original document preview, and exact Decimal calculation steps.",
+    keywords: ["comparison", "grid", "evidence", "drawer", "base", "landed", "quoted", "qualification", "recalculate", "yoy", "preview", "unmatched"],
+    steps: [
+      {
+        title: "Switch price display modes",
+        detail: "Toggle between INR/pc ex-tax (normalized base), Landed ex-tax (adds known freight per piece; shows 'Freight ?' when unknown), and Original Quoted (raw string, currency, and unit basis).",
+      },
+      {
+        title: "Review Vendor Qualification Gate & 10-Q Matrix",
+        detail: "Click Show questionnaire details to verify mandatory Q1–Q4 compliance and linked unexpired proof certificates. Use Filter: Qualified Only to isolate eligible vendors.",
+      },
+      {
+        title: "Click any cell for 2-click provenance",
+        detail: "The Evidence Drawer shows every Decimal conversion step, verbatim quote text, sheet/cell or page reference, SHA-256 fingerprint, inline PDF/image preview, and download link for the original binary.",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/comparison",
+        summary: "Fetch full normalized line × vendor comparison matrix, vendor qualification profiles, documents, questionnaire answers, and unmatched rows.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/comparison",
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/evidence/cell?line_id=&vendor_id=",
+        summary: "Return complete calculation chain, verbatim evidence, document metadata, and version history for one cell.",
+        curlExample: 'curl "http://127.0.0.1:8000/api/rfx/<RFX_UUID>/evidence/cell?line_id=<LINE_UUID>&vendor_id=<VENDOR_UUID>"',
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/documents/{document_version_id}/page/{page_num}",
+        summary: "Render a stored PDF page to PNG for inline preview in the Evidence Drawer.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/documents/<DOC_VERSION_UUID>/page/1 --output page1.png",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/recalc",
+        summary: "Trigger full deterministic recalculation for the active RFx.",
+        curlExample: "curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/recalc",
+      },
+    ],
+  },
+  {
+    id: "currency-fx",
+    group: "evaluation",
+    title: "Currency Converter (USD & EUR → INR)",
+    eyebrow: "Topbar Control · Edit FX",
+    summary:
+      "Configure editable USD → INR and EUR → INR reference exchange rates (default preview amount 100), effective dates, and sources. Every update writes to immutable currency_rate_history and triggers full deterministic recalculation across normalized values, issues, and award scenarios.",
+    keywords: ["currency", "fx", "usd", "eur", "inr", "exchange rate", "converter", "history"],
+    steps: [
+      {
+        title: "Open the Currency Converter modal",
+        detail: "Inside any RFx workspace, click the USD/EUR rate badge in the top-right header.",
+      },
+      {
+        title: "Update amounts, rates, dates, or source",
+        detail: "Verify live converted INR previews (default amount 100 for both USD and EUR), enter an optional audit rationale, and click Save & Recalculate.",
+      },
+      {
+        title: "Audit past FX assumptions",
+        detail: "Recent Rate Audit History shows every previous → new rate change timestamped immutably.",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/currency",
+        summary: "Return persisted USD & EUR rates, default amounts (100), previews, and immutable rate history.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/currency",
+      },
+      {
+        method: "PUT",
+        path: "/api/rfx/{rfx_id}/currency",
+        summary: "Persist updated USD and/or EUR rates and default amounts, append history, and trigger recalculation.",
+        headers: "Content-Type: application/json",
+        bodyExample: JSON.stringify(
+          {
+            usd_rate_inr: "86.75",
+            usd_default_amount: "100",
+            eur_rate_inr: "93.80",
+            eur_default_amount: "100",
+            rationale: "Updated reference rate for Q4 review",
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X PUT http://127.0.0.1:8000/api/rfx/<RFX_UUID>/currency \\
+  -H "Content-Type: application/json" \\
+  -d '{"usd_rate_inr":"86.75","eur_rate_inr":"93.80","rationale":"Updated reference rate"}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/fx",
+        summary: "Legacy USD-only FX rate update endpoint (logs decision and recalculates).",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/fx \\
+  -H "Content-Type: application/json" \\
+  -d '{"fx_rate_usd_inr":"86.75","fx_rate_date":"2026-10-20","rationale":"RBI reference update"}'`,
+      },
+    ],
+  },
+  {
+    id: "revisions-dedup",
+    group: "evaluation",
+    title: "Quotation Revisions, Re-Quotes & Deduplication",
+    eyebrow: "Workspace Tab · Revisions",
+    summary:
+      "When an existing seller resends a quotation or sends a partial email amendment after an accepted quote already exists, active comparison prices remain locked until the buyer explicitly reviews the side-by-side Decimal diff and chooses Accept, Accept Selected, Clarify, or Keep Existing.",
+    keywords: ["revisions", "dedup", "duplicate", "sha256", "re-quote", "partial amendment", "accept", "reject", "clarify", "diff"],
+    steps: [
+      {
+        title: "Automatic SHA-256 deduplication",
+        detail: "Uploading the exact same binary twice logs an immutable dedup_events entry (exact_sha256) and prevents double-counting.",
+      },
+      {
+        title: "Side-by-side diff review",
+        detail: "Open the Revisions tab to inspect modified, added, or removed line prices, previous vs. proposed verbatim evidence, unit INR deltas, and total annual comparable impact.",
+      },
+      {
+        title: "Apply an explicit buyer decision",
+        detail: "Choose Accept Revised Quotation (supersedes prior version), Accept Selected Changes (partial acceptance logged via accepted_amendments), Request Clarification (drafts stubbed email), or Keep Existing Quotation (rejects revision).",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/revisions?status=",
+        summary: "List quotation revisions and side-by-side Decimal diffs (optional filter: pending_review, accepted, rejected, etc.).",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/revisions",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/revisions/{revision_id}/decide",
+        summary: "Apply buyer decision (accept, reject, partial_accept, or clarify) to a pending quotation revision.",
+        headers: "Content-Type: application/json",
+        bodyExample: JSON.stringify(
+          {
+            action: "partial_accept",
+            rationale: "Accepted negotiated reduction on line 12 only",
+            selected_line_item_ids: ["<LINE_UUID>"],
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/revisions/<REV_UUID>/decide \\
+  -H "Content-Type: application/json" \\
+  -d '{"action":"accept","rationale":"Approved revised pricing"}'`,
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/dedup-events",
+        summary: "List immutable duplicate-detection events (exact file SHA-256 and duplicate line items).",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/dedup-events",
+      },
+    ],
+  },
+  {
+    id: "issues-decisions",
+    group: "evaluation",
+    title: "Issues Queue & Immutable Decisions",
+    eyebrow: "Workspace Tab · Issues",
+    summary:
+      "Every discrepancy — missing lines, unit ambiguity, unknown freight, RSC-derived weight assumptions, expired certificates, version conflicts, and prompt-injection alerts — is ranked by estimated INR at stake. Resolving any issue records an append-only PostgreSQL decision and triggers full recalculation.",
+    keywords: ["issues", "decisions", "blocker", "material", "info", "confirm", "correct", "assume", "clarify", "dismiss", "audit log"],
+    steps: [
+      {
+        title: "Prioritize by INR exposure",
+        detail: "Filter by severity (blocker, material, info) and status (open, resolved, all). Open blockers automatically gate the Award Memo as PROVISIONAL.",
+      },
+      {
+        title: "Record an immutable buyer action",
+        detail: "Select Confirm, Correct, Assume, Clarify Email, or Dismiss, enter a mandatory rationale, and submit. Correct/Assume accept numeric overrides (pack size, freight ₹/pc, unit price, or box weight).",
+      },
+      {
+        title: "Inspect the trigger-protected Decision Log",
+        detail: "Switch to Decision Log to audit every historical override (previous → new value, actor, rationale, and timestamp). PostgreSQL triggers prevent editing or deleting decisions.",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/issues?status=&severity=&vendor_code=",
+        summary: "List issues ranked by INR impact descending with KPI exposure totals.",
+        curlExample: 'curl "http://127.0.0.1:8000/api/rfx/<RFX_UUID>/issues?status=open"',
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/issues/sync",
+        summary: "Deterministically detect and refresh open issues from current normalized state.",
+        curlExample: "curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/issues/sync",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/issues/{issue_id}/resolve",
+        summary: "Resolve an issue with confirm, correct, set_assumption, draft_clarification, or dismiss.",
+        headers: "Content-Type: application/json",
+        bodyExample: JSON.stringify(
+          {
+            action_type: "set_assumption",
+            override_type: "freight_per_piece_inr",
+            override_value: "1.50",
+            rationale: "Standard carrier quote assumption pending confirmation",
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/issues/<ISSUE_UUID>/resolve \\
+  -H "Content-Type: application/json" \\
+  -d '{"action_type":"confirm","rationale":"Verified against source document"}'`,
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/decisions",
+        summary: "Return immutable buyer decision log entries for the RFx.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/decisions",
+      },
+    ],
+  },
+  {
+    id: "nl-analyst",
+    group: "analysis-sharing",
+    title: "Natural-Language Analyst & Query Exports",
+    eyebrow: "Workspace Tab · Analyst",
+    summary:
+      "Ask open-ended procurement questions in plain English (or click the floating circular chat orb in any workspace tab). The Analyst uses a transparent tool-calling loop over read-only PostgreSQL views, verifies prose figures against persisted query_results, renders bound charts, and exports exact XLSX, CSV, or PDF files.",
+    keywords: ["analyst", "chat", "sql", "chart", "export", "xlsx", "csv", "pdf", "tool trace", "verified numbers", "orb"],
+    steps: [
+      {
+        title: "Open a session & ask a question",
+        detail: "Click one of the starter prompts or type any question across lines, vendors, certificates, issues, or split scenarios.",
+      },
+      {
+        title: "Verify numbers & inspect Tool Trace",
+        detail: "Every assistant reply displays a deterministic verification pill (X/Y figures verified). Expand Tool Trace to see the exact SQL/scenario tool calls executed.",
+      },
+      {
+        title: "Export bound tables",
+        detail: "Download XLSX, CSV, or PDF directly from any persisted result table — exports come strictly from query_results, never LLM-generated markdown.",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/analyst/sessions",
+        summary: "List existing Natural-Language Analyst sessions for an RFx.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/analyst/sessions",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/analyst/sessions",
+        summary: "Create or retrieve an Analyst session for an active RFx.",
+        curlExample: "curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/analyst/sessions",
+      },
+      {
+        method: "GET",
+        path: "/api/analyst/sessions/{session_id}/messages",
+        summary: "Load conversation turns, bound tables, chart specs, and verified-number audits.",
+        curlExample: "curl http://127.0.0.1:8000/api/analyst/sessions/<SESSION_UUID>/messages",
+      },
+      {
+        method: "POST",
+        path: "/api/analyst/sessions/{session_id}/ask",
+        summary: "Ask a natural-language question executed via read-only PostgreSQL views + prose number verifier.",
+        headers: "Content-Type: application/json",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/analyst/sessions/<SESSION_UUID>/ask \\
+  -H "Content-Type: application/json" \\
+  -d '{"question":"Compare total annual spend across all vendors with qualification status."}'`,
+      },
+      {
+        method: "GET",
+        path: "/api/analyst/exports/{query_result_id}?fmt=xlsx",
+        summary: "Download a result-bound export in xlsx, csv, or pdf format.",
+        curlExample: 'curl -OJ "http://127.0.0.1:8000/api/analyst/exports/<QUERY_RESULT_UUID>?fmt=xlsx"',
+      },
+    ],
+  },
+  {
+    id: "award-memo",
+    group: "analysis-sharing",
+    title: "Award Memo & Scenario Simulator",
+    eyebrow: "Workspace Tab · Award Memo",
+    summary:
+      "Compare exact subset award allocations (cheapest qualified split, max-2 vendor split, single-vendor qualified, and rebate-checked all-vendor scenarios) with conditional discounts re-evaluated per scenario, comparable YoY savings, and a prominent PROVISIONAL gate whenever blockers remain open.",
+    keywords: ["award", "memo", "scenario", "split", "max vendors", "unlimited", "discount", "rebate", "provisional", "yoy"],
+    callouts: [
+      {
+        kind: "tip",
+        title: "No artificial cap on maximum vendors",
+        body: "The Custom Scenario Simulator supports any positive max_vendors count (leave blank for unrestricted splitting across every eligible vendor linked to the RFx).",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/award/memo",
+        summary: "Generate the defensible Award Memo with prebuilt comparison scenarios, qualification gate, and PROVISIONAL status.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/award/memo",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/award/scenario",
+        summary: "Run and persist a custom deterministic award scenario (no upper cap on max_vendors).",
+        headers: "Content-Type: application/json",
+        bodyExample: JSON.stringify(
+          {
+            name: "Custom Qualified Split",
+            qualified_only: true,
+            max_vendors: null,
+            excluded_vendors: [],
+            apply_conditional_discounts: true,
+            default_freight_assumption_inr_pc: "1.25",
+            use_landed_if_known: true,
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/award/scenario \\
+  -H "Content-Type: application/json" \\
+  -d '{"name":"Custom Qualified Split","qualified_only":true,"max_vendors":null,"apply_conditional_discounts":true}'`,
+      },
+    ],
+  },
+  {
+    id: "data-sharing",
+    group: "analysis-sharing",
+    title: "Data Sharing & Package Exports (/share)",
+    eyebrow: "Topbar Route · /share",
+    summary:
+      "Bundle accepted RFx data sections into downloadable DOCX, PDF, XLSX, PNG, JPEG, or combined ZIP packages (including immutable original attachments from document_blobs), or save a stubbed email share record — all logged in audit_events.",
+    keywords: ["share", "export", "zip", "pdf", "xlsx", "docx", "png", "jpeg", "email save", "revision history"],
+    steps: [
+      {
+        title: "Choose an active RFx",
+        detail: "Soft-deleted and closed RFx records are automatically excluded from /share.",
+      },
+      {
+        title: "Select data sections & format",
+        detail: "Pick which sections to include, optionally toggle pending/rejected revision history, select one of 6 formats (ZIP bundles originals), and download.",
+      },
+      {
+        title: "Optional stubbed email share",
+        detail: "Preview and save an email share record in PostgreSQL (clearly labelled stubbed — no real SMTP is sent).",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/share/eligible",
+        summary: "List active non-archived RFx records eligible for sharing.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/share/eligible",
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/share/options",
+        summary: "List selectable export sections and counts for one RFx.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/share/options",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/share/export",
+        summary: "Generate and download an audit-logged share package (docx, pdf, xlsx, png, jpeg, or zip).",
+        headers: "Content-Type: application/json",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/share/export \\
+  -H "Content-Type: application/json" \\
+  -d '{"fmt":"zip","sections":[],"include_revision_history":false}' --output rfx_share.zip`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/share/email-save",
+        summary: "Persist a simulated email share record (no real SMTP).",
+        headers: "Content-Type: application/json",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/share/email-save \\
+  -H "Content-Type: application/json" \\
+  -d '{"recipients":["buyer@example.com"],"subject":"RFx Share Package","body_text":"Sharing latest accepted evaluation data.","selected_sections":[]}'`,
+      },
+    ],
+  },
+  {
+    id: "api-reference",
+    group: "reference",
+    title: "Complete API Reference Matrix",
+    eyebrow: "Quick Lookup",
+    summary:
+      "Consolidated index of every FastAPI endpoint exposed by the backend. For live interactive schemas and Try-It-Out execution, open /docs on the backend host (default http://127.0.0.1:8000/docs).",
+    keywords: ["api", "reference", "endpoints", "swagger", "rest", "openapi", "matrix", "curl", "routes"],
+    tables: [
+      {
+        caption: "All Backend Endpoint Groups",
+        columns: ["Router / Area", "Method & Path", "Notes"],
+        rows: [
+          ["System", "GET /api/health · GET /api/models", "DB connectivity & live OpenAI role mapping"],
+          ["Documents", "GET /api/documents/{version_id}/blob · POST /api/documents/upload", "Immutable BYTEA binary storage & optional extraction"],
+          ["RFx Lifecycle", "GET /api/rfx · GET /api/rfx/deleted · POST /api/rfx · GET /api/rfx/{id} · DELETE /api/rfx/{id} · POST /api/rfx/{id}/delete · POST /api/rfx/{id}/restore · GET /api/rfx/{id}/audit-events", "Dual ID, idempotency key, password-gated soft delete & batch-safe restore"],
+          ["Co-pilot & Comms", "GET /api/rfx/{id}/full · PATCH /api/rfx/{id} · PATCH /api/rfx/{id}/lines/{lid} · PATCH /api/rfx/{id}/questions/{qid} · POST /api/rfx/{id}/approve · POST /api/rfx/{id}/copilot/chat · GET /api/rfx/{id}/emails · POST /api/rfx/{id}/emails/generate-invites · POST /api/rfx/{id}/emails/reply-upload", "Stubbed email outbox/inbox + live upload ingestion"],
+          ["Comparison", "GET /api/rfx/{id}/comparison · GET /api/rfx/{id}/evidence/cell · GET /api/rfx/{id}/documents/{vid}/page/{n} · POST /api/rfx/{id}/recalc", "Normalized grid, 2-click provenance, PDF page PNG preview"],
+          ["Revisions & Dedup", "GET /api/rfx/{id}/revisions · POST /api/rfx/{id}/revisions/{rev_id}/decide · GET /api/rfx/{id}/dedup-events", "Immutable version control & SHA-256 deduplication"],
+          ["Issues, FX & Award", "GET /api/rfx/{id}/issues · POST /api/rfx/{id}/issues/sync · POST /api/rfx/{id}/issues/{iid}/resolve · GET /api/rfx/{id}/decisions · GET/PUT /api/rfx/{id}/currency · POST /api/rfx/{id}/fx · GET /api/rfx/{id}/award/memo · POST /api/rfx/{id}/award/scenario", "INR-ranked issues, trigger-protected decisions, USD/EUR FX, unrestricted max_vendors scenarios"],
+          ["NL Analyst", "GET/POST /api/rfx/{id}/analyst/sessions · GET /api/analyst/sessions/{sid}/messages · POST /api/analyst/sessions/{sid}/ask · GET /api/analyst/exports/{qid}", "Read-only SQL views, prose verifier, XLSX/CSV/PDF exports"],
+          ["Data Sharing", "GET /api/rfx/share/eligible · GET /api/rfx/{id}/share/options · POST /api/rfx/{id}/share/export · POST /api/rfx/{id}/share/email-save", "6 export formats + stubbed email share"],
+          ["Operator (/sudo)", "GET /api/sudo/rfx · GET /api/sudo/vendors · GET /api/sudo/rfx/{id}/vendors · POST /api/sudo/rfx/{id}/vendors · POST /api/sudo/rfx/{id}/vendors/{vid}/ai-check · PATCH /api/sudo/rfx/{id}/vendors/{vid} · POST /api/sudo/rfx/{id}/vendors/{vid}/smart-modify · POST /api/sudo/rfx/{id}/trigger · GET /api/sudo/rfx/{id}/executions", "Idempotent seller create/link, AI-checked modify & re-quote routing, reprocessing triggers"],
+        ],
+      },
+    ],
+  },
+  {
+    id: "security-troubleshooting",
+    group: "reference",
+    title: "Security, Stubbed Plumbing & Troubleshooting",
+    eyebrow: "Operations & Safety",
+    summary:
+      "Key safety boundaries protecting procurement integrity, honest boundaries of simulated plumbing, and quick fixes for the most common HTTP status codes and UI states.",
+    keywords: ["security", "prompt injection", "untrusted", "errors", "403", "404", "409", "503", "troubleshooting", "limitations", "password"],
+    tables: [
+      {
+        caption: "Common HTTP responses & how to resolve them",
+        columns: ["Code", "Situation", "Resolution"],
+        rows: [
+          ["400 Bad Request", "confirmed=false on a /sudo action, invalid action_type, or missing rationale.", "Confirm explicitly in the modal (confirmed=true) and supply required inputs."],
+          ["403 Forbidden", "Incorrect RFX_DELETE_PASSWORD supplied during soft delete.", "Verify RFX_DELETE_PASSWORD in server .env; failed attempts are logged safely with zero secret stored."],
+          ["404 Not Found", "RFx ID does not exist or has been soft-deleted.", "Check Active RFx Dashboard (/) or restore the record from Deleted RFx (/deleted)."],
+          ["409 Conflict", "Duplicate vendor_code on create, seller already linked to this RFx, or Idempotency-Key reused across different RFx IDs.", "Use Modify (AI Check) for existing sellers, set link_existing_if_code_exists=true when reusing a vendor on a new RFx, or generate a fresh Idempotency-Key."],
+          ["503 Service Unavailable", "RFX_DELETE_PASSWORD unset on server, or OpenAI live model validation failed.", "Configure required .env keys and check GET /api/models."],
+        ],
+      },
+    ],
+    callouts: [
+      {
+        kind: "important",
+        title: "Untrusted vendor files & prompt-injection defense",
+        body: "Vendor files and emails are strictly untrusted data. All extraction and /sudo AI-check calls run with zero tools and wrap content inside explicit <untrusted_vendor_document> delimiters. Embedded instructions trying to override pricing, ranking, or qualification are ignored and flagged as issues.",
+      },
+      {
+        kind: "stubbed",
+        title: "Simulated components",
+        body: "Email dispatch (RFx invites, clarification requests, and /share email saves) is simulated in PostgreSQL with no real SMTP transport. AI extraction, verification, deterministic normalization, soft delete, and exports all execute live against PostgreSQL.",
+      },
+    ],
+  },
+];

@@ -152,7 +152,6 @@ export function AwardMemoView({ rfxId, displayRef }: { rfxId: string; displayRef
           <input
             type="number"
             min={1}
-            max={5}
             placeholder="Max vendors"
             value={maxVendors}
             onChange={(e) => setMaxVendors(e.target.value)}
