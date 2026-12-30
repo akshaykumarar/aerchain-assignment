@@ -315,7 +315,7 @@ export function App() {
                   ? "Export accepted RFx data packages in DOCX, PDF, XLSX, PNG, JPEG, or combined ZIP with original vendor attachments, or save a stubbed email share."
                   : route.view === "documentation"
                     ? "Complete step-by-step instructions for every workflow, seller onboarding & operations, and every backend API endpoint with copyable trigger examples."
-                    : "Every RFx is assigned a permanent sequential ID starting at RFx #1343. All deletions are soft-deleted and recoverable."}
+                    : "Open any RFx to start."}
             </p>
           </div>
         </section>
