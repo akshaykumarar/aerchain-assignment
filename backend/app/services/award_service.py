@@ -274,11 +274,27 @@ def run_award_scenario(rfx_id: UUID, constraints: ScenarioConstraints, *, persis
 
     if not eligible_ids:
         return {
+            "scenario_id": None,
             "name": constraints.name,
             "feasible": False,
             "reason": "No eligible vendors match constraints.",
+            "total_cost_inr": None,
+            "covered_lines": 0,
+            "total_lines": len(lines),
+            "uncovered_lines": [int(l["line_number"]) for l in lines],
+            "yoy_savings_inr": None,
+            "yoy_ly_total_inr": None,
+            "yoy_lines_count": 0,
+            "vendor_split": {},
+            "discount_active_codes": [],
             "exclusions": exclusions,
+            "assumptions": [],
+            "open_material_issues": [{"id": str(i["id"]), "severity": i["severity"], "title": i["title"]} for i in open_material[:12]],
+            "allocations": [],
             "is_provisional": True,
+            "provisional_reasons": [
+                "No eligible vendors match constraints (check unanswered mandatory questionnaire items or exclusions)."
+            ],
         }
 
     max_k = min(constraints.max_vendors or len(eligible_ids), len(eligible_ids))

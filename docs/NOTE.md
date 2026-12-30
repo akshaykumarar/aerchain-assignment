@@ -25,3 +25,9 @@ The hard problem in procurement quote consolidation isn't OCR — it's **compara
 
 ## Where the Interesting Problem Actually Lives
 The hardest part wasn't reading Excel or PDFs — modern LLMs extract 30 rows accurately on the first try. **The real product problem is commercial state management under uncertainty:** knowing when a *conditional footnote rebate* disappears in a split, refusing to equate an *ex-works Vapi quote* with an *FOR Chakan landed quote*, treating a *promised-but-absent NABL ECT report* as a disqualification, and giving a buyer a **PROVISIONAL** stamp that tells them *exactly which 31 open items stand between a spreadsheet and a ₹4 crore PO*.
+
+## Recent Evolution: Org-Wide Vendor Memory, TCO, Relative Rules & Honest UQ
+- **Org-wide vendor memory (`/vendors`):** Buyer tribal knowledge (rough feedback notes, currency quirks, shipping responsibility, lead time, credit days, origin, tolls/duties) belongs to the entire organization, never just one RFx — cleaned via zero-tool AI preview with immutable revision history and strictly isolated from untrusted vendor files.
+- **Default questionnaires & `.xlsx` template:** New RFx events auto-seed 10 editable org-default questions and stream a formula-injection-safe 4-tab vendor quotation workbook.
+- **Relative rules & TCO:** Pure-`Decimal` resolution for `+10% vs last year`, `-15% plastics`, `+5% paper` vs `+10% packing tape` collisions (flagged `ambiguous`), plus tolls/duties, working-capital credit cost, lead-time delay cost (`0%` = disabled), and ranking-stability flip thresholds.
+- **Honest UQ:** We ship multi-signal disagreement, empirical selective-prediction risk/coverage curves, and deterministic edge-case detectors (unit drift, tiered breaks, ambiguous lead-time ranges, substitute products, European comma decimal parsing) rather than faking formal Split Conformal Prediction guarantees on small non-exchangeable samples.

@@ -824,8 +824,11 @@ export function SudoPage() {
               <div className="section-card" style={{ display: "grid", gap: 10 }}>
                 <div className="eyebrow" style={{ color: "#9a3412" }}>Sudo Trigger (Real Backend Processing)</div>
                 <select value={actionType} onChange={(e) => setActionType(e.target.value)} style={inputStyle}>
-                  <option value="full_reprocess">Full Reprocess (Recalc + Issue Sync + Award Refresh)</option>
+                  <option value="full_reprocess">Full Reprocess (Recalc + TCO + Issue Sync + Award Refresh)</option>
                   <option value="recalc_and_sync_issues">Recalculate Normalized Grid &amp; Sync Issues</option>
+                  <option value="recompute_tco">Recompute TCO (Tolls, Credit, Lead Time &amp; Flip Thresholds)</option>
+                  <option value="resolve_relative_rules">Resolve Relative Pricing Rules (Collisions &amp; Missing Anchors)</option>
+                  <option value="reset_default_questionnaire">Reset Questionnaire to 10 Org-Default Questions</option>
                   <option value="refresh_award_memo">Refresh Award Scenarios &amp; Memo</option>
                 </select>
                 <input
@@ -835,15 +838,24 @@ export function SudoPage() {
                   placeholder="Operator note (recorded in audit log)"
                   style={inputStyle}
                 />
-                <button
-                  className="btn-primary"
-                  onClick={() => {
-                    setTriggerKey(makeKey());
-                    setConfirmOpen(true);
-                  }}
-                >
-                  <Play size={12} /> Trigger Operation on {selected.display_ref}
-                </button>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button
+                    className="btn-primary"
+                    onClick={() => {
+                      setTriggerKey(makeKey());
+                      setConfirmOpen(true);
+                    }}
+                  >
+                    <Play size={12} /> Trigger Operation on {selected.display_ref}
+                  </button>
+                  <a
+                    className="btn-outline"
+                    href={`/api/rfx/${selected.id}/template.xlsx`}
+                    style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 5 }}
+                  >
+                    Download Vendor Excel Template (.xlsx)
+                  </a>
+                </div>
               </div>
 
               <form className="section-card" onSubmit={(e) => void handleIngestResponse(e)} style={{ display: "grid", gap: 10 }}>

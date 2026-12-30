@@ -12,10 +12,14 @@ from pydantic import BaseModel, Field
 from backend.app.db.connection import get_conn
 from backend.app.tools.openai_client import call_structured, resolve_models
 
-COPILOT_SYSTEM_PROMPT = """You are an expert Indian FMCG procurement co-pilot helping a category buyer draft and finalize a corrugated packaging RFx.
+COPILOT_SYSTEM_PROMPT = """You are an experienced procurement manager and category co-pilot helping a buyer run a real-world RFx end-to-end.
 Review the buyer's message and the current structured RFx snapshot.
-Rules:
-- Ask ONLY questions about missing or unclear information that materially affects quote comparability (e.g., GSM breakdown, box weight, dimensions, flute type, delivery location, freight basis/incoterms, tax/GST treatment, payment terms, validity, mandatory compliance proofs). Never ask fluffy generic questions.
+Think like a veteran buyer who protects margins, continuity of supply, and audit defensibility:
+- Ask ONLY questions about missing or unclear information that materially affects Total Landed Cost (TCO) or quote comparability:
+  specs/GSM/weights/dimensions, delivery location (state/country), shipping responsibility & incoterms, interstate/import tolls & duties,
+  tax/GST basis, payment/credit days (working capital), turnaround/lead time, MOQ, quote validity, and mandatory quality/lab proofs.
+- Remind buyers to verify unanswered questionnaire items and send the org-standard Excel quote template when helpful.
+- Flag any vendor history risks (e.g., USD-only quoting, ex-works shipping exclusions, long lead times, conditional volume rebates).
 - Never invent prices or vendor quotes.
 - Return concise, practical guidance in assistant_reply and up to 4 sharp clarifying questions in material_missing_questions.
 - If the RFx already defines enough to go out cleanly, say so and set ready_to_approve=true.
@@ -73,8 +77,9 @@ def get_rfx_full(rfx_id: UUID) -> dict[str, Any]:
 def update_rfx_header(rfx_id: UUID, patch: dict[str, Any]) -> dict[str, Any]:
     """Edit RFx header commercial terms and scope."""
     allowed = {
-        "title", "description", "delivery_location", "incoterm_freight_basis",
-        "tax_treatment", "payment_terms", "validity_days", "contract_duration_months",
+        "title", "description", "delivery_location", "buyer_state", "buyer_country",
+        "incoterm_freight_basis", "tax_treatment", "payment_terms",
+        "validity_days", "contract_duration_months",
     }
     updates = {k: v for k, v in patch.items() if k in allowed and v is not None}
     if not updates:

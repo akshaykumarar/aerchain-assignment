@@ -64,6 +64,9 @@ export function RfxDashboard({
   const [newTitle, setNewTitle] = useState("");
   const [newCompany, setNewCompany] = useState("");
   const [newCategory, setNewCategory] = useState("Corrugated Packaging");
+  const [newBuyerState, setNewBuyerState] = useState("Maharashtra");
+  const [newBuyerCountry, setNewBuyerCountry] = useState("IN");
+  const [seedDefaults, setSeedDefaults] = useState(true);
   const [createKey, setCreateKey] = useState(() => generateIdempotencyKey());
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -116,6 +119,9 @@ export function RfxDashboard({
         title: newTitle.trim(),
         buyer_company: newCompany.trim(),
         category: newCategory.trim() || "Corrugated Packaging",
+        buyer_state: newBuyerState.trim(),
+        buyer_country: newBuyerCountry.trim() || "IN",
+        seed_default_questionnaire: seedDefaults,
         idempotency_key: createKey,
       });
       setCreateOpen(false);
@@ -525,6 +531,35 @@ export function RfxDashboard({
                   onChange={(e) => setNewCategory(e.target.value)}
                   style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }}
                 />
+              </label>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 110px", gap: 8 }}>
+                <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+                  <span style={{ fontWeight: 500 }}>Buyer state (for tolls)</span>
+                  <input
+                    type="text"
+                    value={newBuyerState}
+                    onChange={(e) => setNewBuyerState(e.target.value)}
+                    placeholder="Maharashtra"
+                    style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }}
+                  />
+                </label>
+                <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+                  <span style={{ fontWeight: 500 }}>Country</span>
+                  <input
+                    type="text"
+                    value={newBuyerCountry}
+                    onChange={(e) => setNewBuyerCountry(e.target.value)}
+                    style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }}
+                  />
+                </label>
+              </div>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, padding: "4px 0" }}>
+                <input
+                  type="checkbox"
+                  checked={seedDefaults}
+                  onChange={(e) => setSeedDefaults(e.target.checked)}
+                />
+                <span>Pre-load standard org questionnaire (10 editable questions)</span>
               </label>
               {createError && (
                 <div style={{ fontSize: 12, color: "#991b1b", background: "#fee2e2", padding: "6px 8px", borderRadius: 4 }}>

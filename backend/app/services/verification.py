@@ -18,21 +18,16 @@ _VALID_UNITS = {
 
 
 def parse_price_decimal(raw_price_str: str | None) -> Decimal | None:
-    """Safely parse a verbatim price string into Decimal, returning None for non-numeric phrases."""
+    """Safely parse a verbatim price string into Decimal (locale-aware), returning None for non-numeric phrases."""
     if not raw_price_str:
         return None
     low = raw_price_str.lower()
     if any(tok in low for tok in ("same as last year", "as per last", "tbd", "n/a", "not quoted", "regret")):
         return None
-    m = _NUM_RE.search(raw_price_str)
-    if not m:
-        return None
-    cleaned = m.group(0).replace(",", "")
-    try:
-        val = Decimal(cleaned)
-    except InvalidOperation:
-        return None
-    if val <= Decimal("0"):
+    from backend.app.services.edge_case_detectors import parse_locale_decimal
+    parsed = parse_locale_decimal(raw_price_str)
+    val = parsed.get("value")
+    if val is None or val <= Decimal("0"):
         return None
     return val
 

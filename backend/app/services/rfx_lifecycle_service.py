@@ -40,6 +40,7 @@ DIRECT_RFX_CHILD_TABLES: tuple[str, ...] = (
     "analyst_sessions",
     "sudo_execution_logs",
     "quotation_revisions",
+    "relative_price_rules",
 )
 
 # Indirect child tables scoped through parent FK belonging to an RFx.
@@ -367,6 +368,8 @@ def create_rfx(
     category: str = "Corrugated Packaging",
     description: str = "",
     delivery_location: str = "",
+    buyer_state: str = "",
+    buyer_country: str = "IN",
     incoterm_freight_basis: str = "",
     tax_treatment: str = "",
     payment_terms: str = "",
@@ -375,6 +378,7 @@ def create_rfx(
     fx_rate_usd_inr: Decimal = Decimal("86.50"),
     fx_rate_source: str = "Reference rate (editable buyer assumption)",
     fx_rate_date: str = "2026-10-15",
+    seed_default_questionnaire: bool = True,
     idempotency_key: str | None = None,
     actor: str = "buyer",
 ) -> tuple[dict[str, Any], bool]:
@@ -402,19 +406,20 @@ def create_rfx(
                 """
                 INSERT INTO rfx (
                     id, rfx_code, idempotency_key, title, buyer_company, buyer_contact, buyer_email,
-                    category, description, delivery_location, incoterm_freight_basis, tax_treatment,
-                    payment_terms, validity_days, contract_duration_months,
+                    category, description, delivery_location, buyer_state, buyer_country,
+                    incoterm_freight_basis, tax_treatment, payment_terms, validity_days, contract_duration_months,
                     fx_rate_usd_inr, fx_rate_source, fx_rate_date
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (idempotency_key) DO NOTHING
                 RETURNING *
                 """,
                 (
                     new_id, placeholder_code, clean_idem, title.strip(), buyer_company.strip(),
                     buyer_contact.strip(), buyer_email.strip(), category.strip(), description.strip(),
-                    delivery_location.strip(), incoterm_freight_basis.strip(), tax_treatment.strip(),
-                    payment_terms.strip(), validity_days, contract_duration_months,
+                    delivery_location.strip(), buyer_state.strip(), (buyer_country.strip().upper() or "IN"),
+                    incoterm_freight_basis.strip(), tax_treatment.strip(), payment_terms.strip(),
+                    validity_days, contract_duration_months,
                     fx_rate_usd_inr, fx_rate_source.strip(), fx_rate_date.strip(),
                 ),
             )
@@ -433,6 +438,10 @@ def create_rfx(
                 (canonical_code, inserted["id"]),
             )
             final_row = dict(cur.fetchone())
+            seeded_q_count = 0
+            if seed_default_questionnaire:
+                from backend.app.services.questionnaire_service import seed_default_questions_for_rfx_cur
+                seeded_q_count = seed_default_questions_for_rfx_cur(cur, final_row["id"])
             _insert_audit_event(
                 cur,
                 rfx_id=final_row["id"],
@@ -441,7 +450,11 @@ def create_rfx(
                 entity_id=final_row["id"],
                 event_type="rfx_created",
                 actor=actor,
-                metadata={"display_ref": format_display_ref(rfx_num), "title": final_row["title"]},
+                metadata={
+                    "display_ref": format_display_ref(rfx_num),
+                    "title": final_row["title"],
+                    "seeded_default_questions": seeded_q_count,
+                },
             )
             return _serialize_rfx_row(final_row), False
 

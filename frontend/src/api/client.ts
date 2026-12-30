@@ -43,6 +43,9 @@ export async function createRfx(payload: {
   category?: string;
   delivery_location?: string;
   payment_terms?: string;
+  buyer_state?: string;
+  buyer_country?: string;
+  seed_default_questionnaire?: boolean;
   idempotency_key?: string;
 }): Promise<RfxSummary> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };

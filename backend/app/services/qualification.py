@@ -25,7 +25,7 @@ def evaluate_vendor_qualification(rfx_id: UUID, *, eval_date: date | None = None
                 """
                 SELECT id, q_num, category, question_text, is_mandatory, requires_attachment, required_cert_type
                 FROM questionnaire_questions
-                WHERE rfx_id = %s
+                WHERE rfx_id = %s AND deleted_at IS NULL
                 ORDER BY q_num
                 """,
                 (rfx_id,),
@@ -36,8 +36,8 @@ def evaluate_vendor_qualification(rfx_id: UUID, *, eval_date: date | None = None
                 """
                 SELECT v.id AS vendor_id, v.vendor_code, v.name
                 FROM rfx_vendors rv
-                JOIN vendors v ON v.id = rv.vendor_id
-                WHERE rv.rfx_id = %s
+                JOIN vendors v ON v.id = rv.vendor_id AND v.deleted_at IS NULL
+                WHERE rv.rfx_id = %s AND rv.deleted_at IS NULL
                 ORDER BY v.vendor_code
                 """,
                 (rfx_id,),
@@ -54,8 +54,8 @@ def evaluate_vendor_qualification(rfx_id: UUID, *, eval_date: date | None = None
                     SELECT d.id AS document_id, d.cert_type, dv.id AS doc_version_id,
                            dv.original_filename, dv.cert_valid_from, dv.cert_valid_until
                     FROM documents d
-                    JOIN document_versions dv ON dv.document_id = d.id AND dv.version_num = d.current_version_num
-                    WHERE d.rfx_id = %s AND d.vendor_id = %s AND d.doc_kind IN ('certificate', 'test_report')
+                    JOIN document_versions dv ON dv.document_id = d.id AND dv.version_num = d.current_version_num AND dv.deleted_at IS NULL
+                    WHERE d.rfx_id = %s AND d.vendor_id = %s AND d.doc_kind IN ('certificate', 'test_report') AND d.deleted_at IS NULL
                     """,
                     (rfx_id, vid),
                 )
@@ -68,7 +68,7 @@ def evaluate_vendor_qualification(rfx_id: UUID, *, eval_date: date | None = None
                     """
                     SELECT qr.id, qr.question_id, qr.raw_answer, qr.normalized_answer, qr.proof_status, qr.status
                     FROM questionnaire_responses qr
-                    WHERE qr.rfx_id = %s AND qr.vendor_id = %s AND qr.is_active = TRUE
+                    WHERE qr.rfx_id = %s AND qr.vendor_id = %s AND qr.is_active = TRUE AND qr.deleted_at IS NULL
                     """,
                     (rfx_id, vid),
                 )

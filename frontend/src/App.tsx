@@ -14,12 +14,15 @@ import { RfxDashboard } from "./components/RfxDashboard";
 import { ShareDataView } from "./components/ShareDataView";
 import { StatusBadge } from "./components/StatusBadge";
 import { SudoPage } from "./components/SudoPage";
+import { TcoAssumptionsPanel } from "./components/TcoAssumptionsPanel";
+import { VendorsDirectoryView } from "./components/VendorsDirectoryView";
 import type { CellEvidenceResponse, ComparisonData, ComparisonVendor } from "./types/comparison";
 
 type PriceViewMode = "base" | "landed" | "quoted";
 type ActiveTab = "copilot" | "comms" | "comparison" | "revisions" | "issues" | "analyst" | "award";
 type RouteState =
   | { view: "dashboard" }
+  | { view: "vendors" }
   | { view: "deleted" }
   | { view: "share" }
   | { view: "documentation" }
@@ -34,6 +37,9 @@ function parseRoute(pathname: string): RouteState {
   }
   if (pathname === "/documentation" || pathname.startsWith("/documentation/")) {
     return { view: "documentation" };
+  }
+  if (pathname === "/vendors" || pathname.startsWith("/vendors/")) {
+    return { view: "vendors" };
   }
   if (pathname === "/share" || pathname.startsWith("/share/")) {
     return { view: "share" };
@@ -255,6 +261,9 @@ export function App() {
               <button className={`nav-tab ${route.view === "dashboard" ? "active" : ""}`} onClick={() => navigate("/")}>
                 Active RFx ({activeRfxList.length})
               </button>
+              <button className={`nav-tab ${route.view === "vendors" ? "active" : ""}`} onClick={() => navigate("/vendors")}>
+                Vendors
+              </button>
               <button className={`nav-tab ${route.view === "share" ? "active" : ""}`} onClick={() => navigate("/share")}>
                 Share Data
               </button>
@@ -293,7 +302,9 @@ export function App() {
             <div className="eyebrow" style={{ color: "#c8f6f9" }}>
               {route.view === "deleted"
                 ? "Recovery Console · Soft-Deleted Records"
-                : route.view === "share"
+                : route.view === "vendors"
+                  ? "Organization-Wide Memory · Personas & Historical Quotes"
+                  : route.view === "share"
                   ? "Data Sharing & Audit-Logged Exports"
                   : route.view === "documentation"
                     ? "Product & API Guide · Searchable Reference"
@@ -302,7 +313,9 @@ export function App() {
             <h1 className="hero-title">
               {route.view === "deleted"
                 ? "Deleted RFx Records"
-                : route.view === "share"
+                : route.view === "vendors"
+                  ? "Vendor Directory & Feedback"
+                  : route.view === "share"
                   ? "Share RFx Data"
                   : route.view === "documentation"
                     ? "Product Documentation"
@@ -311,7 +324,9 @@ export function App() {
             <p className="hero-sub">
               {route.view === "deleted"
                 ? "Review soft-deleted RFx events and restore them with their original RFx ID, documents, and audit history."
-                : route.view === "share"
+                : route.view === "vendors"
+                  ? "Maintain org-wide vendor profiles, rough-to-clean buyer feedback notes, logistics terms, and longitudinal quote history across every RFx."
+                  : route.view === "share"
                   ? "Export accepted RFx data packages in DOCX, PDF, XLSX, PNG, JPEG, or combined ZIP with original vendor attachments, or save a stubbed email share."
                   : route.view === "documentation"
                     ? "Complete step-by-step instructions for every workflow, seller onboarding & operations, and every backend API endpoint with copyable trigger examples."
@@ -360,11 +375,15 @@ export function App() {
           <DocumentationPage />
         )}
 
+        {!inWorkspace && route.view === "vendors" && (
+          <VendorsDirectoryView onOpenRfx={(id) => { setActiveTab("comparison"); navigate(`/rfx/${id}`); }} />
+        )}
+
         {!inWorkspace && route.view === "share" && (
           <ShareDataView onNotify={(msg) => setToast(msg)} />
         )}
 
-        {!inWorkspace && route.view !== "share" && route.view !== "documentation" && (
+        {!inWorkspace && route.view !== "share" && route.view !== "documentation" && route.view !== "vendors" && (
           <RfxDashboard
             mode={route.view === "deleted" ? "deleted" : "active"}
             activeItems={activeRfxList}
@@ -444,6 +463,8 @@ export function App() {
                 </button>
               </div>
             )}
+            <TcoAssumptionsPanel rfxId={data.rfx.id} vendors={data.vendors} />
+
             <div className="kpi-grid">
               <div className="kpi-tile mint">
                 <div className="eyebrow">Best Qualified Split (Base)</div>

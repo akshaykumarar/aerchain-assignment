@@ -5,13 +5,20 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from pydantic import BaseModel
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
+from pydantic import BaseModel, Field
 
 from backend.app.services.comms_service import (
     generate_vendor_rfx_emails,
     ingest_vendor_reply_and_extract,
     list_emails,
+)
+from backend.app.services.excel_template_service import build_standard_rfx_excel_template
+from backend.app.services.questionnaire_service import (
+    add_rfx_question,
+    reorder_rfx_questions,
+    reset_rfx_questions_to_defaults,
+    soft_delete_rfx_question,
 )
 from backend.app.services.rfx_copilot_service import (
     approve_rfx,
@@ -66,6 +73,54 @@ def patch_rfx_line(rfx_id: UUID, line_id: UUID, body: dict[str, Any]) -> dict[st
 def patch_question(rfx_id: UUID, question_id: UUID, body: dict[str, Any]) -> dict[str, Any]:
     _require_active(rfx_id)
     return update_question(rfx_id, question_id, body)
+
+
+@router.post("/questions", status_code=201, summary="Add custom questionnaire question", description="Appends a new question to an active RFx questionnaire and logs an audit event.")
+def create_question(rfx_id: UUID, body: dict[str, Any]) -> dict[str, Any]:
+    _require_active(rfx_id)
+    try:
+        return add_rfx_question(rfx_id, body)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/questions/{question_id}", summary="Soft-delete questionnaire question", description="Soft-deletes a question from the RFx questionnaire while preserving history.")
+def delete_question(rfx_id: UUID, question_id: UUID) -> dict[str, Any]:
+    _require_active(rfx_id)
+    try:
+        return soft_delete_rfx_question(rfx_id, question_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+class ReorderQuestionsRequest(BaseModel):
+    ordered_question_ids: list[UUID] = Field(default_factory=list)
+
+
+@router.post("/questions/reorder", summary="Reorder questionnaire questions", description="Atomically renumbers active questionnaire questions according to ordered_question_ids.")
+def reorder_questions(rfx_id: UUID, body: ReorderQuestionsRequest) -> list[dict[str, Any]]:
+    _require_active(rfx_id)
+    return reorder_rfx_questions(rfx_id, body.ordered_question_ids)
+
+
+@router.post("/questions/reset-defaults", summary="Reset questionnaire to org defaults", description="Soft-deletes active questions and re-seeds the 10 org-default template questions.")
+def reset_questions(rfx_id: UUID) -> list[dict[str, Any]]:
+    _require_active(rfx_id)
+    return reset_rfx_questions_to_defaults(rfx_id)
+
+
+@router.get("/template.xlsx", summary="Download standard org Excel quote template", description="Streams a formula-injection-safe 4-tab .xlsx vendor quotation workbook synced to the RFx line items and questionnaire.")
+def download_vendor_template(rfx_id: UUID) -> Response:
+    _require_active(rfx_id)
+    try:
+        content, filename = build_standard_rfx_excel_template(rfx_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.post("/approve")

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Lock, Send, Sparkles } from "lucide-react";
+import { CheckCircle2, Download, Lock, Plus, RotateCcw, Send, Sparkles, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 
 interface RfxFull {
   rfx: {
@@ -65,6 +65,57 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
   const [msgInput, setMsgInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [saveNote, setSaveNote] = useState<string | null>(null);
+  const [newQCat, setNewQCat] = useState("Commercial & Terms");
+  const [newQText, setNewQText] = useState("");
+  const [newQMand, setNewQMand] = useState(false);
+  const [newQAttach, setNewQAttach] = useState(false);
+
+  const addQuestion = async () => {
+    if (!newQText.trim()) return;
+    await fetch(`/api/rfx/${rfxId}/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        category: newQCat.trim() || "General",
+        question_text: newQText.trim(),
+        is_mandatory: newQMand,
+        requires_attachment: newQAttach,
+      }),
+    });
+    setNewQText("");
+    setNewQMand(false);
+    setNewQAttach(false);
+    setSaveNote("Added questionnaire question.");
+    await load();
+  };
+
+  const deleteQuestion = async (qid: string) => {
+    await fetch(`/api/rfx/${rfxId}/questions/${qid}`, { method: "DELETE" });
+    setSaveNote("Question removed (soft-deleted).");
+    await load();
+  };
+
+  const moveQuestion = async (idx: number, dir: -1 | 1) => {
+    if (!full) return;
+    const arr = [...full.questions];
+    const swap = idx + dir;
+    if (swap < 0 || swap >= arr.length) return;
+    const tmp = arr[idx];
+    arr[idx] = arr[swap];
+    arr[swap] = tmp;
+    await fetch(`/api/rfx/${rfxId}/questions/reorder`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ordered_question_ids: arr.map((q) => q.id) }),
+    });
+    await load();
+  };
+
+  const resetQuestions = async () => {
+    await fetch(`/api/rfx/${rfxId}/questions/reset-defaults`, { method: "POST" });
+    setSaveNote("Questionnaire reset to org default 10 questions.");
+    await load();
+  };
 
   const load = async () => {
     const res = await fetch(`/api/rfx/${rfxId}/full`);
@@ -225,9 +276,18 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
             </div>
             <div style={{ fontWeight: 500, fontSize: 16 }}>Editable Structured RFx</div>
           </div>
-          <button className="btn-primary" onClick={() => void handleApprove()}>
-            <Lock size={12} /> Approve &amp; Snapshot RFx
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <a
+              className="btn-outline"
+              href={`/api/rfx/${rfxId}/template.xlsx`}
+              style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 5 }}
+            >
+              <Download size={12} /> Vendor Excel Template
+            </a>
+            <button className="btn-primary" onClick={() => void handleApprove()}>
+              <Lock size={12} /> Approve &amp; Snapshot RFx
+            </button>
+          </div>
         </div>
 
         {saveNote && <div className="mono" style={{ fontSize: 11, color: "#065f46", background: "#e4fbf7", padding: "6px 8px", borderRadius: 4 }}>{saveNote}</div>}
@@ -296,25 +356,64 @@ export function RfxCopilotView({ rfxId, onApproved }: { rfxId: string; onApprove
         )}
 
         {full && rightTab === "questions" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: "55vh", overflowY: "auto" }}>
-            {full.questions.map((q) => (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: "58vh", overflowY: "auto" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span className="mono" style={{ fontSize: 10.5, color: "var(--body-muted)" }}>
+                Synced directly to the downloadable Vendor Excel Template (.xlsx)
+              </span>
+              <button className="btn-outline" style={{ padding: "4px 8px", fontSize: 11 }} onClick={() => void resetQuestions()}>
+                <RotateCcw size={11} /> Reset to Org Defaults
+              </button>
+            </div>
+            <div style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: 8, background: "#f8fafc", display: "grid", gap: 6 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 6 }}>
+                <input value={newQCat} onChange={(e) => setNewQCat(e.target.value)} placeholder="Category" style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "6px 8px", fontSize: 12 }} />
+                <input value={newQText} onChange={(e) => setNewQText(e.target.value)} placeholder="Add a custom question (e.g., Confirm interstate toll liability or palletization specs)…" style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "6px 8px", fontSize: 12 }} />
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                <div style={{ display: "flex", gap: 12, fontSize: 11.5 }}>
+                  <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                    <input type="checkbox" checked={newQMand} onChange={(e) => setNewQMand(e.target.checked)} /> Mandatory
+                  </label>
+                  <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                    <input type="checkbox" checked={newQAttach} onChange={(e) => setNewQAttach(e.target.checked)} /> Requires proof doc
+                  </label>
+                </div>
+                <button className="btn-primary" style={{ padding: "4px 10px", fontSize: 11.5 }} disabled={!newQText.trim()} onClick={() => void addQuestion()}>
+                  <Plus size={11} /> Add Question
+                </button>
+              </div>
+            </div>
+            {full.questions.map((q, idx) => (
               <div key={q.id} style={{ border: "1px solid var(--hairline)", borderRadius: 4, padding: 10, display: "flex", justifyContent: "space-between", gap: 10 }}>
-                <div>
+                <div style={{ flex: 1 }}>
                   <div className="mono" style={{ fontSize: 10.5, color: "#2e2689" }}>Q{q.q_num} · {q.category}</div>
                   <div style={{ fontSize: 12.5, marginTop: 2 }}>{q.question_text}</div>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 4, flexShrink: 0, fontSize: 11 }}>
-                  <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                    <input type="checkbox" checked={q.is_mandatory} onChange={(e) => void toggleQuestion(q.id, "is_mandatory", e.target.checked)} />
-                    Mandatory
-                  </label>
-                  <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                    <input type="checkbox" checked={q.requires_attachment} onChange={(e) => void toggleQuestion(q.id, "requires_attachment", e.target.checked)} />
-                    Proof doc
-                  </label>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, flexShrink: 0, fontSize: 11, alignItems: "flex-end" }}>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                      <input type="checkbox" checked={q.is_mandatory} onChange={(e) => void toggleQuestion(q.id, "is_mandatory", e.target.checked)} />
+                      Mandatory
+                    </label>
+                    <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                      <input type="checkbox" checked={q.requires_attachment} onChange={(e) => void toggleQuestion(q.id, "requires_attachment", e.target.checked)} />
+                      Proof doc
+                    </label>
+                  </div>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button className="btn-outline" style={{ padding: "2px 5px" }} disabled={idx === 0} onClick={() => void moveQuestion(idx, -1)} title="Move up"><ArrowUp size={11} /></button>
+                    <button className="btn-outline" style={{ padding: "2px 5px" }} disabled={idx === full.questions.length - 1} onClick={() => void moveQuestion(idx, 1)} title="Move down"><ArrowDown size={11} /></button>
+                    <button className="btn-outline" style={{ padding: "2px 5px", color: "#991b1b" }} onClick={() => void deleteQuestion(q.id)} title="Delete question"><Trash2 size={11} /></button>
+                  </div>
                 </div>
               </div>
             ))}
+            {full.questions.length === 0 && (
+              <div style={{ padding: 14, textAlign: "center", fontSize: 12.5, color: "var(--body-muted)" }}>
+                No questions yet — click “Reset to Org Defaults” or add a custom question above.
+              </div>
+            )}
           </div>
         )}
       </div>

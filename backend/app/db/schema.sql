@@ -740,6 +740,60 @@ BEGIN
     ALTER TABLE extracted_header_terms
         ADD COLUMN IF NOT EXISTS revision_status TEXT NOT NULL DEFAULT 'accepted';
 
+    -- Org-wide vendor persona, logistics, credit, lead-time & toll/duty columns
+    ALTER TABLE vendors
+        ADD COLUMN IF NOT EXISTS origin_city TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS origin_state TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS origin_country TEXT NOT NULL DEFAULT 'IN',
+        ADD COLUMN IF NOT EXISTS default_currency TEXT NOT NULL DEFAULT 'INR',
+        ADD COLUMN IF NOT EXISTS shipping_responsibility TEXT NOT NULL DEFAULT 'unknown',
+        ADD COLUMN IF NOT EXISTS includes_shipping_usually BOOLEAN,
+        ADD COLUMN IF NOT EXISTS typical_lead_time_days INTEGER,
+        ADD COLUMN IF NOT EXISTS typical_credit_days INTEGER,
+        ADD COLUMN IF NOT EXISTS typical_tax_basis TEXT NOT NULL DEFAULT 'unknown',
+        ADD COLUMN IF NOT EXISTS requires_tolls_or_duties BOOLEAN,
+        ADD COLUMN IF NOT EXISTS typical_toll_duty_pct NUMERIC(20,6),
+        ADD COLUMN IF NOT EXISTS typical_toll_duty_fixed_inr NUMERIC(20,6),
+        ADD COLUMN IF NOT EXISTS structured_persona_jsonb JSONB NOT NULL DEFAULT '{}'::jsonb,
+        ADD COLUMN IF NOT EXISTS profile_updated_at TIMESTAMPTZ;
+
+    -- RFx TCO & buyer location columns (0% = explicitly disabled until buyer configures)
+    ALTER TABLE rfx
+        ADD COLUMN IF NOT EXISTS buyer_state TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS buyer_country TEXT NOT NULL DEFAULT 'IN',
+        ADD COLUMN IF NOT EXISTS cost_of_capital_pct_annual NUMERIC(20,6) NOT NULL DEFAULT 0.000000,
+        ADD COLUMN IF NOT EXISTS target_lead_time_days INTEGER,
+        ADD COLUMN IF NOT EXISTS delay_cost_pct_per_day NUMERIC(20,6) NOT NULL DEFAULT 0.000000,
+        ADD COLUMN IF NOT EXISTS credit_benchmark_days INTEGER NOT NULL DEFAULT 30;
+
+    -- RFx vendor logistics / lead-time / credit / toll-duty columns
+    ALTER TABLE rfx_vendors
+        ADD COLUMN IF NOT EXISTS origin_city TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS origin_state TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS origin_country TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS quoted_lead_time_days INTEGER,
+        ADD COLUMN IF NOT EXISTS lead_time_status TEXT NOT NULL DEFAULT 'missing',
+        ADD COLUMN IF NOT EXISTS quoted_credit_days INTEGER,
+        ADD COLUMN IF NOT EXISTS credit_status TEXT NOT NULL DEFAULT 'missing',
+        ADD COLUMN IF NOT EXISTS shipping_responsibility TEXT NOT NULL DEFAULT 'unknown',
+        ADD COLUMN IF NOT EXISTS cross_border_kind TEXT NOT NULL DEFAULT 'unknown',
+        ADD COLUMN IF NOT EXISTS toll_duty_pct NUMERIC(20,6),
+        ADD COLUMN IF NOT EXISTS toll_duty_fixed_inr NUMERIC(20,6),
+        ADD COLUMN IF NOT EXISTS toll_duty_status TEXT NOT NULL DEFAULT 'missing',
+        ADD COLUMN IF NOT EXISTS vendor_feedback_summary_snapshot_jsonb JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+    -- TCO & uncertainty signal columns on normalized_values
+    ALTER TABLE normalized_values
+        ADD COLUMN IF NOT EXISTS toll_duty_per_piece_inr NUMERIC(20,6),
+        ADD COLUMN IF NOT EXISTS credit_cost_per_piece_inr NUMERIC(20,6),
+        ADD COLUMN IF NOT EXISTS lead_time_cost_per_piece_inr NUMERIC(20,6),
+        ADD COLUMN IF NOT EXISTS tco_unit_inr NUMERIC(20,6),
+        ADD COLUMN IF NOT EXISTS uncertainty_signals_jsonb JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+    -- Optional catalog / category tags on RFx line items
+    ALTER TABLE rfx_line_items
+        ADD COLUMN IF NOT EXISTS category_tags_jsonb JSONB NOT NULL DEFAULT '[]'::jsonb;
+
     -- Expand audit_events.event_type and decisions.action_type CHECK constraints idempotently
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.audit_events')::regclass AND conname = 'audit_events_event_type_check') THEN
         ALTER TABLE audit_events DROP CONSTRAINT audit_events_event_type_check;
@@ -751,7 +805,10 @@ BEGIN
         'duplicate_detected', 'revision_created', 'revision_accepted',
         'revision_rejected', 'revision_partially_accepted',
         'revision_clarification_requested', 'email_share_saved',
-        'sudo_vendor_added', 'sudo_vendor_modified'
+        'sudo_vendor_added', 'sudo_vendor_modified',
+        'vendor_note_created', 'vendor_note_cleaned', 'vendor_note_updated',
+        'vendor_profile_updated', 'questionnaire_updated', 'template_downloaded',
+        'relative_rule_resolved', 'tco_config_updated'
     ));
 
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.decisions')::regclass AND conname = 'decisions_action_type_check') THEN
@@ -843,6 +900,201 @@ END $$;
 CREATE INDEX IF NOT EXISTS idx_rfx_active ON rfx(rfx_number DESC) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_rfx_deleted ON rfx(deleted_at DESC) WHERE deleted_at IS NOT NULL;
 
+-- ============================================================================
+-- 17. Org-Wide Vendor Feedback Notes, Taxonomy, Quote Ledger, Rules & Defaults
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS vendor_feedback_notes (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    vendor_id               UUID NOT NULL REFERENCES vendors(id) ON DELETE RESTRICT,
+    rfx_id                  UUID REFERENCES rfx(id) ON DELETE RESTRICT,
+    raw_note                TEXT NOT NULL,
+    cleaned_summary         TEXT NOT NULL DEFAULT '',
+    structured_traits_jsonb JSONB NOT NULL DEFAULT '{}'::jsonb,
+    tags_jsonb              JSONB NOT NULL DEFAULT '[]'::jsonb,
+    source                  TEXT NOT NULL DEFAULT 'buyer_manual'
+                            CHECK (source IN ('buyer_manual', 'post_rfx_feedback', 'ai_cleaned_confirmed')),
+    status                  TEXT NOT NULL DEFAULT 'active'
+                            CHECK (status IN ('draft', 'active', 'archived')),
+    created_by              TEXT NOT NULL DEFAULT 'buyer',
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at              TIMESTAMPTZ,
+    deleted_batch_id        UUID
+);
+CREATE INDEX IF NOT EXISTS idx_vendor_notes_lookup ON vendor_feedback_notes(vendor_id, status, created_at DESC) WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS vendor_note_revisions (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    note_id                 UUID NOT NULL REFERENCES vendor_feedback_notes(id) ON DELETE RESTRICT,
+    vendor_id               UUID NOT NULL REFERENCES vendors(id) ON DELETE RESTRICT,
+    revision_num            INTEGER NOT NULL,
+    raw_note                TEXT NOT NULL,
+    cleaned_summary         TEXT NOT NULL DEFAULT '',
+    structured_traits_jsonb JSONB NOT NULL DEFAULT '{}'::jsonb,
+    tags_jsonb              JSONB NOT NULL DEFAULT '[]'::jsonb,
+    change_reason           TEXT NOT NULL DEFAULT '',
+    actor                   TEXT NOT NULL DEFAULT 'buyer',
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_vendor_note_rev_note ON vendor_note_revisions(note_id, revision_num DESC);
+
+DROP TRIGGER IF EXISTS trg_vendor_note_revisions_immutable ON vendor_note_revisions;
+CREATE TRIGGER trg_vendor_note_revisions_immutable
+    BEFORE UPDATE OR DELETE ON vendor_note_revisions
+    FOR EACH ROW EXECUTE FUNCTION prevent_decision_mutation();
+
+CREATE TABLE IF NOT EXISTS item_categories (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code                TEXT NOT NULL UNIQUE,
+    name                TEXT NOT NULL,
+    parent_id           UUID REFERENCES item_categories(id) ON DELETE RESTRICT,
+    description         TEXT NOT NULL DEFAULT '',
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at          TIMESTAMPTZ,
+    deleted_batch_id    UUID
+);
+
+CREATE TABLE IF NOT EXISTS catalog_items (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    sku_code            TEXT NOT NULL UNIQUE,
+    name                TEXT NOT NULL,
+    uom                 TEXT NOT NULL DEFAULT 'piece',
+    default_specs_jsonb JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at          TIMESTAMPTZ,
+    deleted_batch_id    UUID
+);
+
+CREATE TABLE IF NOT EXISTS item_category_links (
+    catalog_item_id     UUID NOT NULL REFERENCES catalog_items(id) ON DELETE RESTRICT,
+    category_id         UUID NOT NULL REFERENCES item_categories(id) ON DELETE RESTRICT,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (catalog_item_id, category_id)
+);
+
+ALTER TABLE rfx_line_items
+    ADD COLUMN IF NOT EXISTS catalog_item_id UUID REFERENCES catalog_items(id) ON DELETE RESTRICT;
+
+CREATE TABLE IF NOT EXISTS vendor_quote_history (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    vendor_id                   UUID NOT NULL REFERENCES vendors(id) ON DELETE RESTRICT,
+    catalog_item_id             UUID REFERENCES catalog_items(id) ON DELETE RESTRICT,
+    rfx_id                      UUID REFERENCES rfx(id) ON DELETE RESTRICT,
+    rfx_line_item_id            UUID REFERENCES rfx_line_items(id) ON DELETE RESTRICT,
+    item_description            TEXT NOT NULL,
+    item_code                   TEXT NOT NULL DEFAULT '',
+    category_tags_jsonb         JSONB NOT NULL DEFAULT '[]'::jsonb,
+    quote_kind                  TEXT NOT NULL DEFAULT 'last_quoted'
+                                CHECK (quote_kind IN ('last_awarded', 'last_quoted', 'contract_active', 'imported_benchmark')),
+    unit_price                  NUMERIC(20,6) NOT NULL,
+    currency                    TEXT NOT NULL DEFAULT 'INR',
+    unit_basis                  TEXT NOT NULL DEFAULT 'per_piece',
+    pack_size                   NUMERIC(20,6),
+    price_inr_per_piece         NUMERIC(20,6),
+    effective_date              TEXT NOT NULL DEFAULT '',
+    period_label                TEXT NOT NULL DEFAULT 'FY2025-26',
+    source_document_version_id  UUID REFERENCES document_versions(id) ON DELETE RESTRICT,
+    evidence_id                 UUID REFERENCES evidence(id) ON DELETE RESTRICT,
+    notes                       TEXT NOT NULL DEFAULT '',
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at                  TIMESTAMPTZ,
+    deleted_batch_id            UUID
+);
+CREATE INDEX IF NOT EXISTS idx_vqh_vendor_item ON vendor_quote_history(vendor_id, item_code, effective_date DESC) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_vqh_catalog ON vendor_quote_history(vendor_id, catalog_item_id, effective_date DESC) WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS relative_price_rules (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                  UUID NOT NULL REFERENCES rfx(id) ON DELETE RESTRICT,
+    vendor_id               UUID NOT NULL REFERENCES vendors(id) ON DELETE RESTRICT,
+    document_version_id     UUID REFERENCES document_versions(id) ON DELETE RESTRICT,
+    evidence_id             UUID REFERENCES evidence(id) ON DELETE RESTRICT,
+    scope_type              TEXT NOT NULL CHECK (scope_type IN ('all_items', 'category', 'sku', 'line_item', 'ply', 'print_type')),
+    scope_value             TEXT NOT NULL DEFAULT '*',
+    anchor_type             TEXT NOT NULL DEFAULT 'unspecified_last_year'
+                            CHECK (anchor_type IN ('last_awarded', 'last_quoted', 'last_contract', 'unspecified_last_year')),
+    operator                TEXT NOT NULL CHECK (operator IN ('percent_delta', 'abs_delta', 'exact_same')),
+    adjustment_value        NUMERIC(20,6),
+    adjustment_unit         TEXT,
+    raw_span                TEXT NOT NULL,
+    ambiguity_note          TEXT,
+    status                  TEXT NOT NULL DEFAULT 'derived'
+                            CHECK (status IN ('stated', 'derived', 'assumed', 'ambiguous', 'missing', 'buyer_confirmed')),
+    is_active               BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at              TIMESTAMPTZ,
+    deleted_batch_id        UUID
+);
+CREATE INDEX IF NOT EXISTS idx_rel_rules_rfx_vendor ON relative_price_rules(rfx_id, vendor_id) WHERE is_active = TRUE AND deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS default_questionnaire_templates (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    q_num                   INTEGER NOT NULL UNIQUE,
+    category                TEXT NOT NULL,
+    question_text           TEXT NOT NULL,
+    is_mandatory            BOOLEAN NOT NULL DEFAULT FALSE,
+    requires_attachment     BOOLEAN NOT NULL DEFAULT FALSE,
+    required_cert_type      TEXT,
+    expected_answer_type    TEXT NOT NULL DEFAULT 'yes_no',
+    is_active               BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at              TIMESTAMPTZ,
+    deleted_batch_id        UUID
+);
+
+-- Seed 10 generic procurement comparability & compliance defaults idempotently (only if empty)
+INSERT INTO default_questionnaire_templates
+    (q_num, category, question_text, is_mandatory, requires_attachment, required_cert_type, expected_answer_type)
+SELECT * FROM (VALUES
+    (1, 'Quality & Certification', 'Do you hold a valid ISO 9001:2015 (or equivalent QMS) certification for the supplying facility? Please attach the certificate.', TRUE, TRUE, 'ISO_9001', 'yes_no'),
+    (2, 'Quality & Testing', 'Can you provide a recent independent lab quality/performance test report (e.g., ECT/BCT or material compliance certificate)? Please attach.', TRUE, TRUE, 'ECT_TEST', 'yes_no'),
+    (3, 'Commercial & Tax', 'Confirm quoted currency, GST/tax treatment (exclusive vs inclusive + exact rate %), and HSN/SAC classification.', TRUE, FALSE, NULL, 'text'),
+    (4, 'Freight & Responsibility', 'Specify incoterms / shipping responsibility (Ex-Works, FOB, CIF, Delivered/FOR). Are you taking transit risk and insurance responsibility?', TRUE, FALSE, NULL, 'text'),
+    (5, 'Origin & Statutory Tolls', 'State dispatch city, state, and country, and disclose any applicable interstate entry taxes, highway tolls, customs duties, or port charges.', TRUE, FALSE, NULL, 'text'),
+    (6, 'Lead Time & Turnaround', 'Confirm standard production + shipping lead time (calendar days from PO to delivery at buyer dock) and rush turnaround capacity.', TRUE, FALSE, NULL, 'number_days'),
+    (7, 'Credit & Payment Terms', 'State offered credit period (days from GRN/invoice), advance requirements (if any), and early-payment discount terms.', TRUE, FALSE, NULL, 'text'),
+    (8, 'MOQ & Supply Capacity', 'Confirm minimum order quantity (MOQ) per SKU, batch lead times, and ability to meet estimated annual volume with peak-season buffer.', FALSE, FALSE, NULL, 'text'),
+    (9, 'Quote Validity & Price Lock', 'Confirm quote validity period (days) and whether pricing is fixed or indexed to raw-material movements during the contract term.', FALSE, FALSE, NULL, 'number_days'),
+    (10, 'Sustainability (Optional)', 'Do you hold FSC / PEFC / recycled-content sustainability certification? Please attach proof if available.', FALSE, TRUE, 'FSC', 'yes_no')
+) AS seed(q_num, category, question_text, is_mandatory, requires_attachment, required_cert_type, expected_answer_type)
+WHERE NOT EXISTS (SELECT 1 FROM default_questionnaire_templates);
+
+-- Seed common generic packaging & indirect spend categories idempotently
+INSERT INTO item_categories (code, name, description)
+VALUES
+    ('corrugated_3ply', 'Corrugated 3-Ply', '3-ply corrugated cartons and shippers'),
+    ('corrugated_5ply', 'Corrugated 5-Ply', '5-ply corrugated master cartons'),
+    ('corrugated_7ply', 'Corrugated 7-Ply', 'Heavy-duty 7-ply export cartons'),
+    ('paper_products', 'Paper Products', 'Kraft paper, board, paper cartons, paper tapes'),
+    ('plastics', 'Plastics & Films', 'Stretch film, poly bags, shrink wrap, PP/PET strapping'),
+    ('packing_tape', 'Packing Tape & Adhesives', 'BOPP tape, kraft paper tape, sealing adhesives'),
+    ('die_cut', 'Die-Cut & Partitions', 'Custom die-cut inserts, dividers, and partitions')
+ON CONFLICT (code) DO NOTHING;
+
+-- Backfill vendor_quote_history from existing vendor-specific historical_prices idempotently
+INSERT INTO vendor_quote_history (
+    vendor_id, rfx_id, rfx_line_item_id, item_description, item_code,
+    quote_kind, unit_price, currency, unit_basis, price_inr_per_piece,
+    period_label, source_document_version_id, evidence_id, notes
+)
+SELECT
+    hp.vendor_id, hp.rfx_id, hp.rfx_line_item_id, l.description, l.item_code,
+    'imported_benchmark', hp.original_price, 'INR', hp.original_unit, hp.price_inr_per_piece,
+    hp.period_label, hp.source_document_version_id, hp.evidence_id, hp.notes
+FROM historical_prices hp
+JOIN rfx_line_items l ON l.id = hp.rfx_line_item_id
+WHERE hp.vendor_id IS NOT NULL
+  AND hp.deleted_at IS NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM vendor_quote_history vqh
+      WHERE vqh.vendor_id = hp.vendor_id
+        AND vqh.rfx_line_item_id = hp.rfx_line_item_id
+        AND vqh.period_label = hp.period_label
+        AND vqh.deleted_at IS NULL
+  );
+
 -- 16. Read-Only Analytical Views (exclude soft-deleted RFx and child rows)
 CREATE OR REPLACE VIEW v_comparison_grid AS
 SELECT
@@ -871,7 +1123,11 @@ SELECT
     ev.raw_price_str,
     ev.raw_currency,
     ev.raw_unit_basis,
-    r.rfx_number
+    r.rfx_number,
+    nv.toll_duty_per_piece_inr,
+    nv.credit_cost_per_piece_inr,
+    nv.lead_time_cost_per_piece_inr,
+    nv.tco_unit_inr
 FROM rfx_line_items l
 JOIN rfx r ON r.id = l.rfx_id AND r.deleted_at IS NULL
 CROSS JOIN vendors v
@@ -976,3 +1232,47 @@ FROM extracted_header_terms ht
 JOIN rfx r ON r.id = ht.rfx_id AND r.deleted_at IS NULL
 JOIN vendors v ON v.id = ht.vendor_id AND v.deleted_at IS NULL
 WHERE ht.is_active = TRUE AND ht.deleted_at IS NULL;
+
+CREATE OR REPLACE VIEW v_vendor_tco_summary AS
+SELECT
+    rv.rfx_id,
+    r.rfx_number,
+    v.vendor_code,
+    v.name AS vendor_name,
+    COALESCE(NULLIF(rv.origin_city, ''), v.origin_city) AS origin_city,
+    COALESCE(NULLIF(rv.origin_state, ''), v.origin_state) AS origin_state,
+    COALESCE(NULLIF(rv.origin_country, ''), v.origin_country) AS origin_country,
+    rv.cross_border_kind,
+    COALESCE(NULLIF(rv.shipping_responsibility, 'unknown'), v.shipping_responsibility) AS shipping_responsibility,
+    COALESCE(rv.quoted_lead_time_days, v.typical_lead_time_days) AS lead_time_days,
+    rv.lead_time_status,
+    COALESCE(rv.quoted_credit_days, v.typical_credit_days) AS credit_days,
+    rv.credit_status,
+    rv.toll_duty_pct,
+    rv.toll_duty_fixed_inr,
+    rv.toll_duty_status,
+    SUM(nv.annual_line_spend_inr) FILTER (WHERE nv.base_unit_inr IS NOT NULL) AS total_base_inr,
+    SUM(COALESCE(nv.tco_unit_inr, nv.landed_ex_tax_inr, nv.base_unit_inr) * l.annual_qty)
+        FILTER (WHERE nv.base_unit_inr IS NOT NULL) AS total_tco_inr,
+    SUM(COALESCE(nv.toll_duty_per_piece_inr, 0) * l.annual_qty)
+        FILTER (WHERE nv.base_unit_inr IS NOT NULL) AS total_toll_duty_inr,
+    SUM(COALESCE(nv.credit_cost_per_piece_inr, 0) * l.annual_qty)
+        FILTER (WHERE nv.base_unit_inr IS NOT NULL) AS total_credit_cost_inr,
+    SUM(COALESCE(nv.lead_time_cost_per_piece_inr, 0) * l.annual_qty)
+        FILTER (WHERE nv.base_unit_inr IS NOT NULL) AS total_lead_time_cost_inr,
+    rv.qualification_status
+FROM rfx_vendors rv
+JOIN rfx r ON r.id = rv.rfx_id AND r.deleted_at IS NULL
+JOIN vendors v ON v.id = rv.vendor_id AND v.deleted_at IS NULL
+LEFT JOIN normalized_values nv
+    ON nv.rfx_id = rv.rfx_id AND nv.vendor_id = v.id AND nv.is_current = TRUE AND nv.deleted_at IS NULL
+LEFT JOIN rfx_line_items l ON l.id = nv.rfx_line_item_id AND l.deleted_at IS NULL
+WHERE rv.deleted_at IS NULL
+GROUP BY rv.rfx_id, r.rfx_number, v.vendor_code, v.name,
+         rv.origin_city, v.origin_city, rv.origin_state, v.origin_state,
+         rv.origin_country, v.origin_country, rv.cross_border_kind,
+         rv.shipping_responsibility, v.shipping_responsibility,
+         rv.quoted_lead_time_days, v.typical_lead_time_days, rv.lead_time_status,
+         rv.quoted_credit_days, v.typical_credit_days, rv.credit_status,
+         rv.toll_duty_pct, rv.toll_duty_fixed_inr, rv.toll_duty_status,
+         rv.qualification_status;

@@ -126,3 +126,18 @@ Append-only log of material choices, why they were made, and what was rejected.
   - **Rejected:** Adding a `Docs` tab in the main navigation bar; adding clickable `/sudo` links inside buyer-accessible pages.
 - **Choice:** Make entire active RFx dashboard tiles clickable (`role="button"`, keyboard `Enter`/`Space`) while stopping propagation on `Delete` and `Open`.
   - **Why:** Natural card interaction without breaking password-gated soft deletion or double-firing navigation.
+
+## 2026-12-30 — Org-Wide Vendor Memory, Rough-to-Clean Feedback Notes, Default Questionnaires, Excel Template, Relative Rules, TCO & Honest UQ
+- **Choice:** Promote vendor memory to an org-wide layer above individual RFx events (`vendors` logistics/persona columns, `vendor_feedback_notes`, immutable `vendor_note_revisions`, `item_categories`, `catalog_items`, many-to-many `item_category_links`, and `vendor_quote_history`).
+  - **Why:** Procurement relationships, quirks ("always quotes USD", "excludes shipping", "10d turnaround"), and historical quotes persist across RFx events and must survive individual RFx soft deletes.
+  - **Rejected:** Scoping feedback notes or quote archives inside a single `rfx_id`; letting untrusted vendor documents write directly to vendor profiles (prompt-injection risk).
+- **Choice:** Rough buyer feedback notes use zero-tool OpenAI structured cleaning (`clean_vendor_feedback_note()`) into editable preview traits, requiring explicit buyer click to apply to the org profile while preserving `raw_note` verbatim and appending immutable revisions.
+  - **Why:** Turns messy tribal knowledge into structured TCO priors without hallucinating unmentioned facts or silently overwriting confirmed vendor data.
+- **Choice:** Auto-seed 10 editable generic procurement questions from `default_questionnaire_templates` inside `create_rfx()`, add full CRUD/reorder/reset-defaults, and generate a formula-injection-safe 4-tab org-standard `.xlsx` quote template (`Instructions`, `Vendor Info & Terms`, `Line Items Quote`, `Questionnaire`).
+  - **Why:** Fixes empty questionnaires on new RFx creation and gives buyers a clean template to send vendors while preserving full ingestion of non-conforming replies.
+- **Choice:** Build a deterministic pure-`Decimal` Relative Commercial Rules Engine (`relative_rule_engine.py`) handling `+10% vs last year`, `-15% plastics`, `+5% paper` vs `+10% packing tape`, and missing anchors.
+  - **Why:** Overlapping rules within the same specificity tier MUST surface as `ambiguous` with all candidate prices and INR spread (never silently picking one); missing anchors return `missing` (never zero/averaged).
+- **Choice:** Pure-`Decimal` Total Landed & Risk-Adjusted Cost (`tco_service.py`) modeling interstate/international tolls/duties, working-capital credit cost, and lead-time delay cost using explicit buyer-configured rates (`0%` = disabled), plus ranking-stability flip thresholds.
+  - **Why:** Experienced buyers compare total delivered, financing-adjusted, and schedule-adjusted cost — never sticker price alone.
+- **Choice:** Honest multi-signal UQ (`uq_service.py`: cross-strategy Hunter-vs-Mapper disagreement + empirical selective-prediction risk/coverage curves) and deterministic edge-case detectors (`edge_case_detectors.py`: unit vocabulary drift, tiered pricing, ambiguous lead-time ranges, substitute products, European comma decimal locale parsing).
+  - **Why:** Formal Split Conformal Prediction requires exchangeability and >= 19 labeled samples per stratum; we explicitly avoid faking formal CP guarantees on small heterogeneous samples and instead lay the calibration foundation via the immutable `decisions` log.

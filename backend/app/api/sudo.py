@@ -335,7 +335,14 @@ def sudo_trigger(
 ) -> dict[str, Any]:
     if not body.confirmed:
         raise HTTPException(status_code=400, detail="Explicit confirmation (confirmed=true) is required.")
-    if body.action_type not in ("full_reprocess", "recalc_and_sync_issues", "refresh_award_memo"):
+    if body.action_type not in (
+        "full_reprocess",
+        "recalc_and_sync_issues",
+        "refresh_award_memo",
+        "recompute_tco",
+        "resolve_relative_rules",
+        "reset_default_questionnaire",
+    ):
         raise HTTPException(status_code=400, detail=f"Unsupported action_type {body.action_type!r}.")
 
     idem = (idempotency_key_header or "").strip() or None
@@ -386,6 +393,25 @@ def sudo_trigger(
         if body.action_type in ("full_reprocess", "recalc_and_sync_issues"):
             result_payload["recalc"] = run_recalculation(rfx_id, trigger_reason=f"sudo:{body.action_type}")
             result_payload["issues"] = sync_issues_from_state(rfx_id)
+        if body.action_type in ("full_reprocess", "recompute_tco"):
+            from backend.app.services.tco_service import recompute_rfx_tco
+            tco_res = recompute_rfx_tco(rfx_id)
+            result_payload["tco"] = {
+                "updated_cells": tco_res.get("updated_cells", 0),
+                "flip_thresholds_count": len(tco_res.get("flip_thresholds", [])),
+            }
+        if body.action_type == "resolve_relative_rules":
+            from backend.app.services.relative_rule_engine import resolve_rfx_relative_rules_preview
+            resolved = resolve_rfx_relative_rules_preview(rfx_id)
+            result_payload["relative_rules"] = {
+                "resolved_count": len(resolved),
+                "ambiguous_count": sum(1 for r in resolved if r.get("status") == "ambiguous"),
+                "missing_anchor_count": sum(1 for r in resolved if r.get("status") == "missing"),
+            }
+        if body.action_type == "reset_default_questionnaire":
+            from backend.app.services.questionnaire_service import reset_rfx_questions_to_defaults
+            qs = reset_rfx_questions_to_defaults(rfx_id, actor="operator")
+            result_payload["questionnaire"] = {"reset_count": len(qs)}
         if body.action_type in ("full_reprocess", "refresh_award_memo"):
             memo = build_award_memo(rfx_id)
             rec = memo["recommended_scenario"]

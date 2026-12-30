@@ -34,6 +34,8 @@ class RfxCreateRequest(BaseModel):
     category: str = Field("Corrugated Packaging", max_length=120)
     description: str = Field("", max_length=2000)
     delivery_location: str = Field("", max_length=200)
+    buyer_state: str = Field("", max_length=100)
+    buyer_country: str = Field("IN", max_length=8)
     incoterm_freight_basis: str = Field("", max_length=200)
     tax_treatment: str = Field("", max_length=200)
     payment_terms: str = Field("", max_length=200)
@@ -42,6 +44,7 @@ class RfxCreateRequest(BaseModel):
     fx_rate_usd_inr: Decimal = Field(Decimal("86.50"), gt=0)
     fx_rate_source: str = Field("Reference rate (editable buyer assumption)", max_length=200)
     fx_rate_date: str = Field("2026-10-15", max_length=32)
+    seed_default_questionnaire: bool = Field(True, description="Automatically seed editable org-default questionnaire items.")
     idempotency_key: str | None = Field(None, max_length=200, description="Optional deduplication key.")
 
 
@@ -144,6 +147,8 @@ def create_rfx_endpoint(
         category=body.category,
         description=body.description,
         delivery_location=body.delivery_location,
+        buyer_state=body.buyer_state,
+        buyer_country=body.buyer_country,
         incoterm_freight_basis=body.incoterm_freight_basis,
         tax_treatment=body.tax_treatment,
         payment_terms=body.payment_terms,
@@ -152,6 +157,7 @@ def create_rfx_endpoint(
         fx_rate_usd_inr=body.fx_rate_usd_inr,
         fx_rate_source=body.fx_rate_source,
         fx_rate_date=body.fx_rate_date,
+        seed_default_questionnaire=body.seed_default_questionnaire,
         idempotency_key=idem,
     )
     if is_replay:
