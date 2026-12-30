@@ -32,6 +32,11 @@ from backend.app.services.rfx_copilot_service import (
     update_rfx_line,
 )
 from backend.app.services.rfx_lifecycle_service import RfxNotFoundError, ensure_active_rfx
+from backend.app.services.vendor_approval_service import (
+    decide_pending_vendor_approval,
+    list_pending_vendor_approvals,
+    submit_new_vendor_response,
+)
 
 router = APIRouter(prefix="/api/rfx/{rfx_id}", tags=["copilot-and-comms"])
 
@@ -255,3 +260,82 @@ async def reply_upload(
         doc_kind=doc_kind,
         run_extraction=run_extraction,
     )
+
+
+@router.get("/pending-vendors", summary="List new-vendor responses awaiting cross-check & buyer approval")
+def get_pending_vendors(rfx_id: UUID, include_resolved: bool = False) -> list[dict[str, Any]]:
+    _require_active(rfx_id)
+    return list_pending_vendor_approvals(rfx_id, include_resolved=include_resolved)
+
+
+@router.post("/pending-vendors/submit", status_code=201, summary="Stage a new/unlinked vendor response for buyer approval")
+async def submit_pending_vendor(
+    rfx_id: UUID,
+    vendor_name: str = Form(...),
+    vendor_email: str = Form(""),
+    vendor_gstin: str = Form(""),
+    vendor_city: str = Form(""),
+    vendor_state: str = Form(""),
+    contact_name: str = Form(""),
+    proposed_vendor_code: str = Form(""),
+    subject: str = Form("Unsolicited Vendor Response"),
+    body_text: str = Form(""),
+    doc_kind: str = Form("quote"),
+    file: UploadFile | None = File(None),
+) -> dict[str, Any]:
+    _require_active(rfx_id)
+    raw = await file.read() if file is not None else None
+    fname = file.filename if file is not None else None
+    mime = file.content_type if file is not None else None
+    try:
+        return submit_new_vendor_response(
+            rfx_id=rfx_id,
+            vendor_name=vendor_name,
+            vendor_email=vendor_email,
+            vendor_gstin=vendor_gstin,
+            vendor_city=vendor_city,
+            vendor_state=vendor_state,
+            contact_name=contact_name,
+            proposed_vendor_code=proposed_vendor_code,
+            subject=subject,
+            body_text=body_text,
+            doc_kind=doc_kind,
+            original_filename=fname,
+            mime_type=mime,
+            content=raw,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+class PendingVendorDecisionRequest(BaseModel):
+    decision: str = Field(..., description="approve_new | link_existing | reject")
+    existing_vendor_id: UUID | None = None
+    vendor_code_override: str = ""
+    review_note: str = ""
+    run_extraction: bool = True
+
+
+@router.post("/pending-vendors/{approval_id}/decide", summary="Approve, link, or reject a staged new-vendor response")
+def decide_pending_vendor(
+    rfx_id: UUID,
+    approval_id: UUID,
+    body: PendingVendorDecisionRequest,
+) -> dict[str, Any]:
+    _require_active(rfx_id)
+    try:
+        return decide_pending_vendor_approval(
+            rfx_id=rfx_id,
+            approval_id=approval_id,
+            decision=body.decision,
+            existing_vendor_id=body.existing_vendor_id,
+            vendor_code_override=body.vendor_code_override,
+            review_note=body.review_note,
+            run_extraction=body.run_extraction,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

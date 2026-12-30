@@ -25,15 +25,19 @@ interface RfxFull {
     line_number: number;
     item_code: string;
     description: string;
-    ply: number;
-    length_mm: string;
-    width_mm: string;
-    height_mm: string;
+    item_kind?: string;
+    ply: number | null;
+    length_mm: string | null;
+    width_mm: string | null;
+    height_mm: string | null;
+    thickness_mm?: string | null;
+    dimension_spec?: string;
     flute_type: string;
     gsm_label: string;
     print_spec: string;
     nominal_weight_kg: string | null;
     annual_qty: string;
+    uom?: string;
   }[];
   questions: {
     id: string;
@@ -390,15 +394,24 @@ export function RfxCopilotView({
                 </tr>
               </thead>
               <tbody>
-                {full.lines.map((l) => (
+                {full.lines.map((l) => {
+                  const isBox = !l.item_kind || l.item_kind === "corrugated_box";
+                  const specLabel =
+                    isBox && l.length_mm && l.width_mm && l.height_mm
+                      ? `${l.ply}P ${l.flute_type} · ${Number(l.length_mm)}×${Number(l.width_mm)}×${Number(l.height_mm)} mm · ${l.gsm_label}`
+                      : l.dimension_spec || (l.thickness_mm ? `${Number(l.thickness_mm)} mm thickness` : l.uom || "unit");
+                  return (
                   <tr key={l.id}>
                     <td className="mono">{l.line_number}</td>
                     <td><strong>{l.description}</strong></td>
-                    <td className="mono" style={{ fontSize: 10 }}>{l.ply}P {l.flute_type} · {Number(l.length_mm)}×{Number(l.width_mm)}×{Number(l.height_mm)} · {l.gsm_label}</td>
-                    <td className="mono">{l.nominal_weight_kg ?? <span style={{ color: "#9a3412" }}>RSC est.</span>}</td>
-                    <td className="mono">{Number(l.annual_qty).toLocaleString("en-IN")}</td>
+                    <td className="mono" style={{ fontSize: 10 }}>{specLabel}</td>
+                    <td className="mono">
+                      {!isBox ? <span style={{ color: "var(--body-muted)" }}>— ({l.uom || "unit"})</span> : l.nominal_weight_kg ?? <span style={{ color: "#9a3412" }}>RSC est.</span>}
+                    </td>
+                    <td className="mono">{Number(l.annual_qty).toLocaleString("en-IN")} {l.uom && l.uom !== "piece" ? l.uom : ""}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

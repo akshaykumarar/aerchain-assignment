@@ -27,6 +27,8 @@ ThemeKey = Literal[
 ]
 
 FluteType = Literal["B", "C", "E", "BC", "EB", "EC", "BCE", "BCB"]
+ItemKind = Literal["corrugated_box", "twine_or_strap", "film_or_tape", "consumable"]
+UomType = Literal["piece", "kg", "roll", "bundle", "meter", "set"]
 VolumeWeight = Literal["low", "medium", "high", "very_high"]
 AnswerType = Literal["yes_no", "text", "number_days"]
 
@@ -51,23 +53,31 @@ class RandomRfxOptions(BaseModel):
 
 
 class DraftLineItem(BaseModel):
-    """One SKU specification authored by OpenAI (no price, weight, or spend math)."""
+    """One SKU specification authored by OpenAI (no price, weight, or spend math).
+
+    Supports both corrugated boxes (L×W×H, ply, flute, GSM) and packaging consumables
+    (e.g. twine measured in kg with thickness_mm only, tape/film measured in rolls).
+    """
 
     item_code_suffix: str
     description: str
     product_context: str
-    ply: Literal[3, 5, 7]
-    length_mm: int
-    width_mm: int
-    height_mm: int
-    flute_type: FluteType
-    liner_gsms: list[int]
-    flute_gsms: list[int]
-    print_spec: str
-    is_printed: bool
-    is_die_cut: bool
-    has_nominal_weight: bool
-    relative_volume_weight: VolumeWeight
+    item_kind: ItemKind = "corrugated_box"
+    uom: UomType = "piece"
+    ply: Literal[3, 5, 7] | None = None
+    length_mm: int | None = None
+    width_mm: int | None = None
+    height_mm: int | None = None
+    thickness_mm: float | None = None
+    dimension_spec: str = ""
+    flute_type: FluteType | None = None
+    liner_gsms: list[int] = Field(default_factory=list)
+    flute_gsms: list[int] = Field(default_factory=list)
+    print_spec: str = "Plain unprinted kraft"
+    is_printed: bool = False
+    is_die_cut: bool = False
+    has_nominal_weight: bool = True
+    relative_volume_weight: VolumeWeight = "medium"
     notes: str = ""
 
 
@@ -106,27 +116,30 @@ class GeneratedRfxDraft(BaseModel):
 
 
 class PreviewLineItem(BaseModel):
-    """Validated SKU with deterministically computed RSC/nominal weight & FY25-26 benchmark."""
+    """Validated SKU with deterministically computed weight/benchmark matching its item_kind & UOM."""
 
     line_number: int
     item_code: str
     description: str
     product_context: str = ""
-    ply: Literal[3, 5, 7]
-    length_mm: str
-    width_mm: str
-    height_mm: str
-    flute_type: str
-    liner_gsms: list[int]
-    flute_gsms: list[int]
-    flute_codes: list[str]
-    gsm_label: str
-    print_spec: str
-    is_printed: bool
-    is_die_cut: bool
+    item_kind: ItemKind = "corrugated_box"
+    ply: Literal[3, 5, 7] | None = None
+    length_mm: str | None = None
+    width_mm: str | None = None
+    height_mm: str | None = None
+    thickness_mm: str | None = None
+    dimension_spec: str = ""
+    flute_type: str = ""
+    liner_gsms: list[int] = Field(default_factory=list)
+    flute_gsms: list[int] = Field(default_factory=list)
+    flute_codes: list[str] = Field(default_factory=list)
+    gsm_label: str = ""
+    print_spec: str = ""
+    is_printed: bool = False
+    is_die_cut: bool = False
     nominal_weight_kg: str | None = None
-    rsc_estimated_weight_kg: str
-    weight_source: Literal["nominal", "rsc_derived"]
+    rsc_estimated_weight_kg: str | None = None
+    weight_source: Literal["nominal", "rsc_derived", "not_applicable"] = "nominal"
     annual_qty: str
     uom: str = "piece"
     benchmark_inr_per_piece: str
@@ -187,14 +200,17 @@ class CommitLineItem(BaseModel):
 
     item_code: str = Field(..., min_length=2, max_length=64)
     description: str = Field(..., min_length=2, max_length=400)
-    ply: Literal[3, 5, 7]
-    length_mm: str
-    width_mm: str
-    height_mm: str
-    flute_type: str = Field(..., min_length=1, max_length=12)
-    liner_gsms: list[int]
-    flute_gsms: list[int]
-    flute_codes: list[str]
+    item_kind: ItemKind = "corrugated_box"
+    ply: Literal[3, 5, 7] | None = None
+    length_mm: str | None = None
+    width_mm: str | None = None
+    height_mm: str | None = None
+    thickness_mm: str | None = None
+    dimension_spec: str = Field("", max_length=160)
+    flute_type: str = Field("", max_length=12)
+    liner_gsms: list[int] = Field(default_factory=list)
+    flute_gsms: list[int] = Field(default_factory=list)
+    flute_codes: list[str] = Field(default_factory=list)
     print_spec: str = Field("Plain unprinted kraft", max_length=200)
     is_printed: bool = False
     is_die_cut: bool = False

@@ -41,6 +41,7 @@ DIRECT_RFX_CHILD_TABLES: tuple[str, ...] = (
     "sudo_execution_logs",
     "quotation_revisions",
     "relative_price_rules",
+    "pending_vendor_approvals",
 )
 
 # Indirect child tables scoped through parent FK belonging to an RFx.
@@ -383,8 +384,9 @@ def create_rfx(
     payment_terms: str = "",
     validity_days: int | None = None,
     contract_duration_months: int | None = None,
-    fx_rate_usd_inr: Decimal = Decimal("86.50"),
-    fx_rate_source: str = "Reference rate (editable buyer assumption)",
+    fx_rate_usd_inr: Decimal | None = None,
+    fx_rate_eur_inr: Decimal | None = None,
+    fx_rate_source: str = "Org default reference rate (editable buyer assumption)",
     fx_rate_date: str = "2026-10-15",
     seed_default_questionnaire: bool = True,
     idempotency_key: str | None = None,
@@ -426,6 +428,16 @@ def create_rfx(
         else:
             raise ValueError("Either delivery_office_id or buyer_company is required.")
 
+    resolved_usd_fx = fx_rate_usd_inr
+    resolved_eur_fx = fx_rate_eur_inr
+    if resolved_usd_fx is None or resolved_eur_fx is None:
+        from backend.app.services.org_service import get_org_profile_and_offices
+        org_prof = get_org_profile_and_offices().get("profile") or {}
+        if resolved_usd_fx is None:
+            resolved_usd_fx = Decimal(str(org_prof.get("default_fx_usd_inr") or "95.00"))
+        if resolved_eur_fx is None:
+            resolved_eur_fx = Decimal(str(org_prof.get("default_fx_eur_inr") or "100.00"))
+
     clean_idem = idempotency_key.strip() if idempotency_key and idempotency_key.strip() else None
     new_id = uuid4()
     placeholder_code = f"RFX-PENDING-{new_id.hex[:12]}"
@@ -448,9 +460,9 @@ def create_rfx(
                     id, rfx_code, idempotency_key, title, buyer_company, buyer_contact, buyer_email,
                     category, description, delivery_office_id, delivery_location, buyer_state, buyer_country,
                     incoterm_freight_basis, tax_treatment, payment_terms, validity_days, contract_duration_months,
-                    fx_rate_usd_inr, fx_rate_source, fx_rate_date
+                    fx_rate_usd_inr, fx_rate_eur_inr, fx_rate_source, fx_rate_date
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (idempotency_key) DO NOTHING
                 RETURNING *
                 """,
@@ -460,7 +472,7 @@ def create_rfx(
                     delivery_office_id, resolved_loc, resolved_state, resolved_country,
                     incoterm_freight_basis.strip(), resolved_tax, resolved_payment,
                     validity_days, contract_duration_months,
-                    fx_rate_usd_inr, fx_rate_source.strip(), fx_rate_date.strip(),
+                    resolved_usd_fx, resolved_eur_fx, fx_rate_source.strip(), fx_rate_date.strip(),
                 ),
             )
             inserted = cur.fetchone()

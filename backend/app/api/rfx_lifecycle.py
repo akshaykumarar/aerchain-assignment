@@ -52,8 +52,9 @@ class RfxCreateRequest(BaseModel):
     payment_terms: str = Field("", max_length=200)
     validity_days: int | None = Field(None, ge=1, le=3650)
     contract_duration_months: int | None = Field(None, ge=1, le=120)
-    fx_rate_usd_inr: Decimal = Field(Decimal("86.50"), gt=0)
-    fx_rate_source: str = Field("Reference rate (editable buyer assumption)", max_length=200)
+    fx_rate_usd_inr: Decimal | None = Field(None, gt=0, description="Optional override; defaults to org_profile.default_fx_usd_inr (95 INR).")
+    fx_rate_eur_inr: Decimal | None = Field(None, gt=0, description="Optional override; defaults to org_profile.default_fx_eur_inr (100 INR).")
+    fx_rate_source: str = Field("Org default reference rate (editable buyer assumption)", max_length=200)
     fx_rate_date: str = Field("2026-10-15", max_length=32)
     seed_default_questionnaire: bool = Field(True, description="Automatically seed editable org-default questionnaire items.")
     idempotency_key: str | None = Field(None, max_length=200, description="Optional deduplication key.")
@@ -178,6 +179,7 @@ def create_rfx_endpoint(
             validity_days=body.validity_days,
             contract_duration_months=body.contract_duration_months,
             fx_rate_usd_inr=body.fx_rate_usd_inr,
+            fx_rate_eur_inr=body.fx_rate_eur_inr,
             fx_rate_source=body.fx_rate_source,
             fx_rate_date=body.fx_rate_date,
             seed_default_questionnaire=body.seed_default_questionnaire,

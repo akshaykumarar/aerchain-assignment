@@ -778,6 +778,26 @@ BEGIN
           OR EXISTS (SELECT 1 FROM normalized_values nv WHERE nv.rfx_id = r.id AND nv.deleted_at IS NULL)
       );
 
+    -- Org-wide FX defaults (USD=95 INR, EUR=100 INR)
+    ALTER TABLE rfx ALTER COLUMN fx_rate_usd_inr SET DEFAULT 95.000000;
+    ALTER TABLE rfx ALTER COLUMN fx_rate_eur_inr SET DEFAULT 100.000000;
+
+    -- Flexible line-item specs for non-box packaging items (e.g., twine in kg with thickness mm, tape/film in rolls)
+    ALTER TABLE rfx_line_items
+        ALTER COLUMN ply DROP NOT NULL,
+        ALTER COLUMN length_mm DROP NOT NULL,
+        ALTER COLUMN width_mm DROP NOT NULL,
+        ALTER COLUMN height_mm DROP NOT NULL,
+        ALTER COLUMN flute_type SET DEFAULT '';
+    ALTER TABLE rfx_line_items
+        ADD COLUMN IF NOT EXISTS item_kind TEXT NOT NULL DEFAULT 'corrugated_box',
+        ADD COLUMN IF NOT EXISTS thickness_mm NUMERIC(20,6),
+        ADD COLUMN IF NOT EXISTS dimension_spec TEXT NOT NULL DEFAULT '';
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.rfx_line_items')::regclass AND conname = 'rfx_line_items_ply_check') THEN
+        ALTER TABLE rfx_line_items DROP CONSTRAINT rfx_line_items_ply_check;
+    END IF;
+    ALTER TABLE rfx_line_items ADD CONSTRAINT rfx_line_items_ply_check CHECK (ply IS NULL OR ply IN (3, 5, 7));
+
     -- RFx vendor logistics / lead-time / credit / toll-duty columns
     ALTER TABLE rfx_vendors
         ADD COLUMN IF NOT EXISTS origin_city TEXT NOT NULL DEFAULT '',
@@ -1114,12 +1134,50 @@ CREATE TABLE IF NOT EXISTS org_profile (
     legal_name                      TEXT NOT NULL,
     short_name                      TEXT NOT NULL DEFAULT '',
     default_currency                TEXT NOT NULL DEFAULT 'INR',
+    default_fx_usd_inr              NUMERIC(20,6) NOT NULL DEFAULT 95.000000,
+    default_fx_eur_inr              NUMERIC(20,6) NOT NULL DEFAULT 100.000000,
     default_cost_of_capital_pct     NUMERIC(20,6) NOT NULL DEFAULT 0.000000,
     default_credit_benchmark_days   INTEGER NOT NULL DEFAULT 30,
     default_payment_terms           TEXT NOT NULL DEFAULT 'Net 30 days',
     default_tax_treatment           TEXT NOT NULL DEFAULT 'GST extra as applicable',
     updated_at                      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Idempotent org_profile FX default columns + pending new vendor approval staging table
+ALTER TABLE org_profile
+    ADD COLUMN IF NOT EXISTS default_fx_usd_inr NUMERIC(20,6) NOT NULL DEFAULT 95.000000,
+    ADD COLUMN IF NOT EXISTS default_fx_eur_inr NUMERIC(20,6) NOT NULL DEFAULT 100.000000;
+
+CREATE TABLE IF NOT EXISTS pending_vendor_approvals (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id                  UUID NOT NULL REFERENCES rfx(id) ON DELETE RESTRICT,
+    vendor_name             TEXT NOT NULL,
+    vendor_email            TEXT NOT NULL DEFAULT '',
+    vendor_gstin            TEXT NOT NULL DEFAULT '',
+    vendor_city             TEXT NOT NULL DEFAULT '',
+    vendor_state            TEXT NOT NULL DEFAULT '',
+    contact_name            TEXT NOT NULL DEFAULT '',
+    proposed_vendor_code    TEXT NOT NULL DEFAULT '',
+    subject                 TEXT NOT NULL DEFAULT '',
+    body_text               TEXT NOT NULL DEFAULT '',
+    original_filename       TEXT,
+    mime_type               TEXT,
+    file_sha256             TEXT,
+    attachment_blob         BYTEA,
+    doc_kind                TEXT NOT NULL DEFAULT 'quote',
+    cross_check_jsonb       JSONB NOT NULL DEFAULT '{}'::jsonb,
+    status                  TEXT NOT NULL DEFAULT 'pending'
+                            CHECK (status IN ('pending', 'approved_new', 'linked_existing', 'rejected')),
+    matched_vendor_id       UUID REFERENCES vendors(id) ON DELETE RESTRICT,
+    created_vendor_id       UUID REFERENCES vendors(id) ON DELETE RESTRICT,
+    review_note             TEXT NOT NULL DEFAULT '',
+    reviewed_by             TEXT,
+    reviewed_at             TIMESTAMPTZ,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at              TIMESTAMPTZ,
+    deleted_batch_id        UUID
+);
+CREATE INDEX IF NOT EXISTS idx_pending_vendor_rfx ON pending_vendor_approvals(rfx_id, status, created_at DESC) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS org_offices (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),

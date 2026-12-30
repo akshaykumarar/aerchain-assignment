@@ -46,6 +46,8 @@ export interface OrgProfile {
   legal_name: string;
   short_name: string;
   default_currency: string;
+  default_fx_usd_inr?: string;
+  default_fx_eur_inr?: string;
   default_cost_of_capital_pct: string;
   default_credit_benchmark_days: number;
   default_payment_terms: string;
@@ -331,10 +333,13 @@ export interface RandomRfxPreviewLine {
   item_code: string;
   description: string;
   product_context: string;
-  ply: 3 | 5 | 7;
-  length_mm: string;
-  width_mm: string;
-  height_mm: string;
+  item_kind?: "corrugated_box" | "twine_or_strap" | "film_or_tape" | "consumable";
+  ply: 3 | 5 | 7 | null;
+  length_mm: string | null;
+  width_mm: string | null;
+  height_mm: string | null;
+  thickness_mm?: string | null;
+  dimension_spec?: string;
   flute_type: string;
   liner_gsms: number[];
   flute_gsms: number[];
@@ -344,8 +349,8 @@ export interface RandomRfxPreviewLine {
   is_printed: boolean;
   is_die_cut: boolean;
   nominal_weight_kg: string | null;
-  rsc_estimated_weight_kg: string;
-  weight_source: "nominal" | "rsc_derived";
+  rsc_estimated_weight_kg: string | null;
+  weight_source: "nominal" | "rsc_derived" | "not_applicable";
   annual_qty: string;
   uom: string;
   benchmark_inr_per_piece: string;
@@ -436,10 +441,13 @@ export async function commitRandomRfx(payload: {
   lines: {
     item_code: string;
     description: string;
-    ply: 3 | 5 | 7;
-    length_mm: string;
-    width_mm: string;
-    height_mm: string;
+    item_kind?: "corrugated_box" | "twine_or_strap" | "film_or_tape" | "consumable";
+    ply: 3 | 5 | 7 | null;
+    length_mm: string | null;
+    width_mm: string | null;
+    height_mm: string | null;
+    thickness_mm?: string | null;
+    dimension_spec?: string;
     flute_type: string;
     liner_gsms: number[];
     flute_gsms: number[];

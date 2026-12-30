@@ -40,7 +40,8 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             cur.execute(
                 """
                 SELECT id, line_number, item_code, description, ply, length_mm, width_mm, height_mm,
-                       flute_type, gsm_label, print_spec, is_printed, is_die_cut, nominal_weight_kg, annual_qty, uom, notes
+                       flute_type, gsm_label, print_spec, is_printed, is_die_cut, nominal_weight_kg,
+                       annual_qty, uom, notes, item_kind, thickness_mm, dimension_spec
                 FROM rfx_line_items
                 WHERE rfx_id = %s AND active = TRUE AND deleted_at IS NULL
                 ORDER BY line_number
@@ -156,6 +157,20 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             invites_sent_count = int(cur.fetchone()["cnt"])
             cur.execute("SELECT COUNT(*) AS cnt FROM emails WHERE rfx_id = %s AND direction = 'inbound' AND deleted_at IS NULL", (rfx_id,))
             inbound_emails_count = int(cur.fetchone()["cnt"])
+            cur.execute("SELECT DISTINCT vendor_id FROM emails WHERE rfx_id = %s AND direction = 'inbound' AND deleted_at IS NULL", (rfx_id,))
+            inbound_vendor_ids = {r["vendor_id"] for r in cur.fetchall()}
+            cur.execute(
+                """
+                SELECT vendor_id, MAX(sent_at) AS invited_at
+                FROM emails
+                WHERE rfx_id = %s AND email_type = 'rfx_invite' AND direction = 'outbound' AND deleted_at IS NULL
+                GROUP BY vendor_id
+                """,
+                (rfx_id,),
+            )
+            invited_at_by_vendor = {r["vendor_id"]: r["invited_at"].isoformat() if r["invited_at"] else None for r in cur.fetchall()}
+            cur.execute("SELECT COUNT(*) AS cnt FROM pending_vendor_approvals WHERE rfx_id = %s AND status = 'pending' AND deleted_at IS NULL", (rfx_id,))
+            pending_vendor_approvals_count = int(cur.fetchone()["cnt"])
             cur.execute(
                 """
                 SELECT COUNT(*) AS total_q,
@@ -216,19 +231,31 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             vt["assumed_lines"] += 1
 
     default_gst = Decimal(str(rfx["gst_default_rate_pct"]))
-    vendor_payload = []
+    responded_vendors: list[dict[str, Any]] = []
+    awaiting_vendors: list[dict[str, Any]] = []
+    all_invited_vendors: list[dict[str, Any]] = []
     for v in vendors:
         vid = v["id"]
         hts = ht_by_vendor.get(vid, [])
         profile = _parse_vendor_header_profile(hts, default_gst)
         vt = vendor_totals[vid]
-        vendor_payload.append({
+        v_docs = docs_by_vendor.get(vid, [])
+        has_responded = (
+            v["response_status"] in ("received", "partial", "clarified")
+            or vt["priced_lines"] > 0
+            or vid in inbound_vendor_ids
+            or len(v_docs) > 0
+        )
+        v_obj = {
             "id": str(vid),
             "vendor_code": v["vendor_code"],
             "name": v["name"],
             "city": v["city"],
             "state": v["state"],
             "email": v["email"],
+            "response_status": v["response_status"],
+            "has_responded": has_responded,
+            "invited_at": invited_at_by_vendor.get(vid),
             "qualification_status": v["qualification_status"],
             "qualification_reasons": v["qualification_reasons_jsonb"] or {},
             "priced_lines": vt["priced_lines"],
@@ -242,9 +269,16 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             "tax_rate_pct": _s(profile["tax_rate_pct"]),
             "conditional_discount": profile["conditional_discount"],
             "header_terms": [{"term_type": h["term_type"], "raw_value": h["raw_value"]} for h in hts],
-            "documents": docs_by_vendor.get(vid, []),
+            "documents": v_docs,
             "questionnaire": q_by_vendor.get(vid, []),
-        })
+        }
+        all_invited_vendors.append(v_obj)
+        if has_responded:
+            responded_vendors.append(v_obj)
+        else:
+            awaiting_vendors.append(v_obj)
+    vendor_payload = responded_vendors
+    responded_vendor_id_set = {UUID(v["id"]) for v in responded_vendors}
 
     rows_payload = []
     best_qual_base_total = Decimal("0")
@@ -273,6 +307,8 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
         all_base: list[Decimal] = []
         cells: dict[str, Any] = {}
         for v in vendors:
+            if v["id"] not in responded_vendor_id_set:
+                continue
             cell = cell_map.get((lid, v["id"]))
             cells[v["vendor_code"]] = cell
             if not cell:
@@ -303,19 +339,32 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
         if lowest_q_landed_pair is not None:
             best_qual_landed_total += lowest_q_landed_pair[0] * qty
 
+        if l.get("length_mm") is not None and l.get("width_mm") is not None and l.get("height_mm") is not None:
+            size_label = f"{int(l['length_mm'])}×{int(l['width_mm'])}×{int(l['height_mm'])} mm"
+        elif l.get("dimension_spec"):
+            size_label = str(l["dimension_spec"])
+        elif l.get("thickness_mm") is not None:
+            size_label = f"{Decimal(str(l['thickness_mm'])).normalize()} mm thickness"
+        else:
+            size_label = str(l.get("uom") or "unit")
+
         rows_payload.append({
             "id": str(lid),
             "line_number": l["line_number"],
             "item_code": l["item_code"],
             "description": l["description"],
+            "item_kind": l.get("item_kind") or "corrugated_box",
             "ply": l["ply"],
-            "size_label": f"{int(l['length_mm'])}×{int(l['width_mm'])}×{int(l['height_mm'])} mm",
-            "flute_type": l["flute_type"],
-            "gsm_label": l["gsm_label"],
-            "print_spec": l["print_spec"],
+            "size_label": size_label,
+            "thickness_mm": _s(l.get("thickness_mm")),
+            "dimension_spec": l.get("dimension_spec") or "",
+            "flute_type": l["flute_type"] or "",
+            "gsm_label": l["gsm_label"] or "",
+            "print_spec": l["print_spec"] or "",
             "is_die_cut": l["is_die_cut"],
             "nominal_weight_kg": _s(l["nominal_weight_kg"]),
             "annual_qty": str(int(qty)),
+            "uom": l.get("uom") or "piece",
             "last_year_benchmark_inr": _s(ly.quantize(Decimal("0.01"))) if ly is not None else None,
             "lowest_all_inr": _s(lowest_all) if lowest_all is not None else None,
             "lowest_qualified_inr": _s(lowest_q_base_pair[0]) if lowest_q_base_pair is not None else None,
@@ -328,16 +377,15 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
         and (rfx.get("approved_at") is not None or rfx["status"] in ("approved", "closed"))
     )
     questionnaire_locked = rfx.get("questionnaire_locked_at") is not None
-    responses_received_count = sum(
-        1 for v in vendors if v.get("response_status") in ("received", "partial", "clarified")
-    )
+    responses_received_count = len(responded_vendors)
     norm_count = len(norm_rows)
-    suppliers_unlocked = questionnaire_locked
-    compare_unlocked = norm_count > 0 or responses_received_count > 0
-    resolve_unlocked = (
-        compare_unlocked or open_issues_count > 0 or pending_revisions_count > 0
-    )
-    award_unlocked = norm_count > 0
+    # Per user requirement: lock-out applies ONLY to Setup & Questionnaire.
+    # Post-questionnaire, ALL stages (Suppliers, Compare, Resolve, Award) are accessible!
+    post_q_unlocked = questionnaire_locked
+    suppliers_unlocked = post_q_unlocked
+    compare_unlocked = post_q_unlocked
+    resolve_unlocked = post_q_unlocked
+    award_unlocked = post_q_unlocked
 
     return {
         "rfx": {
@@ -376,6 +424,9 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
             "award_unlocked": award_unlocked,
             "line_count": len(lines),
             "vendor_count": len(vendors),
+            "responded_count": len(responded_vendors),
+            "awaiting_count": len(awaiting_vendors),
+            "pending_vendor_approvals_count": pending_vendor_approvals_count,
             "invites_sent_count": invites_sent_count,
             "inbound_emails_count": inbound_emails_count,
             "responses_received_count": responses_received_count,
@@ -395,7 +446,10 @@ def get_comparison_grid(rfx_id: UUID) -> dict[str, Any]:
         },
         "open_issues_count": open_issues_count,
         "pending_revisions_count": pending_revisions_count,
+        "pending_vendor_approvals_count": pending_vendor_approvals_count,
         "vendors": vendor_payload,
+        "awaiting_vendors": awaiting_vendors,
+        "all_invited_vendors": all_invited_vendors,
         "lines": rows_payload,
         "unmatched_rows": unmatched_rows,
     }

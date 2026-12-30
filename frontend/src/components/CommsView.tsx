@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, Inbox, Loader2, Mail, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Inbox, Loader2, Mail, ShieldCheck, Upload, UserPlus, XCircle } from "lucide-react";
 import type { ComparisonVendor } from "../types/comparison";
 
 interface EmailItem {
@@ -34,6 +34,31 @@ interface OrgVendor {
   email?: string;
 }
 
+interface PendingVendorApproval {
+  id: string;
+  vendor_name: string;
+  vendor_email: string;
+  vendor_gstin: string;
+  vendor_city: string;
+  vendor_state: string;
+  contact_name: string;
+  proposed_vendor_code: string;
+  subject: string;
+  body_text: string;
+  original_filename: string | null;
+  byte_size: number;
+  doc_kind: string;
+  cross_check: {
+    risk_level?: "clear" | "medium" | "high";
+    flags?: string[];
+    exact_gstin_matches?: OrgVendor[];
+    exact_email_matches?: OrgVendor[];
+    similar_name_matches?: (OrgVendor & { similarity?: number })[];
+  };
+  status: string;
+  created_at: string;
+}
+
 export function CommsView({
   rfxId,
   vendors,
@@ -45,10 +70,11 @@ export function CommsView({
 }) {
   const [emails, setEmails] = useState<EmailItem[]>([]);
   const [orgVendors, setOrgVendors] = useState<OrgVendor[]>([]);
+  const [pendingApprovals, setPendingApprovals] = useState<PendingVendorApproval[]>([]);
   const [selectedInviteIds, setSelectedInviteIds] = useState<string[]>([]);
   const [inviting, setInviting] = useState(false);
   const [inviteNote, setInviteNote] = useState<string | null>(null);
-  const [subTab, setSubTab] = useState<"outbox" | "inbox" | "upload">("outbox");
+  const [subTab, setSubTab] = useState<"outbox" | "inbox" | "upload" | "approvals">("outbox");
 
   // Live evaluator upload form state
   const [vendorId, setVendorId] = useState<string>(vendors[0]?.id || "");
@@ -58,6 +84,24 @@ export function CommsView({
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<string | null>(null);
+
+  // New-vendor cross-check submission & review state
+  const [nvDraft, setNvDraft] = useState({
+    vendor_name: "",
+    vendor_email: "",
+    vendor_gstin: "",
+    vendor_city: "",
+    vendor_state: "",
+    contact_name: "",
+    subject: "Unsolicited Vendor Quotation",
+    body_text: "",
+  });
+  const [nvFile, setNvFile] = useState<File | null>(null);
+  const [nvBusy, setNvBusy] = useState(false);
+  const [nvNote, setNvNote] = useState<string | null>(null);
+  const [linkChoiceByApproval, setLinkChoiceByApproval] = useState<Record<string, string>>({});
+  const [reviewNoteByApproval, setReviewNoteByApproval] = useState<Record<string, string>>({});
+  const [decidingId, setDecidingId] = useState<string | null>(null);
 
   const loadEmails = useCallback(async () => {
     const res = await fetch(`/api/rfx/${rfxId}/emails`);
@@ -72,10 +116,16 @@ export function CommsView({
     }
   }, []);
 
+  const loadPendingApprovals = useCallback(async () => {
+    const res = await fetch(`/api/rfx/${rfxId}/pending-vendors`);
+    if (res.ok) setPendingApprovals(await res.json());
+  }, [rfxId]);
+
   useEffect(() => {
     void loadEmails();
     void loadOrgVendors();
-  }, [loadEmails, loadOrgVendors]);
+    void loadPendingApprovals();
+  }, [loadEmails, loadOrgVendors, loadPendingApprovals]);
 
   useEffect(() => {
     if (!vendorId && vendors[0]) setVendorId(vendors[0].id);
@@ -155,12 +205,78 @@ export function CommsView({
     }
   };
 
+  const handleStageNewVendor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (nvDraft.vendor_name.trim().length < 2) return;
+    setNvBusy(true);
+    setNvNote(null);
+    try {
+      const fd = new FormData();
+      Object.entries(nvDraft).forEach(([k, v]) => fd.append(k, v));
+      fd.append("doc_kind", "quote");
+      if (nvFile) fd.append("file", nvFile);
+      const res = await fetch(`/api/rfx/${rfxId}/pending-vendors/submit`, { method: "POST", body: fd });
+      const out = await res.json();
+      if (!res.ok) {
+        setNvNote(out?.detail || "Could not stage new vendor response.");
+        return;
+      }
+      setNvDraft({
+        vendor_name: "",
+        vendor_email: "",
+        vendor_gstin: "",
+        vendor_city: "",
+        vendor_state: "",
+        contact_name: "",
+        subject: "Unsolicited Vendor Quotation",
+        body_text: "",
+      });
+      setNvFile(null);
+      setNvNote(`Staged "${out.vendor_name}" for cross-check & buyer approval (risk: ${out.cross_check?.risk_level || "clear"}). Nothing added to vendors table yet.`);
+      await loadPendingApprovals();
+      await onUploaded();
+    } finally {
+      setNvBusy(false);
+    }
+  };
+
+  const handleDecision = async (approvalId: string, decision: "approve_new" | "link_existing" | "reject") => {
+    const existingVendorId = linkChoiceByApproval[approvalId] || "";
+    if (decision === "link_existing" && !existingVendorId) {
+      setNvNote("Select an existing vendor from the dropdown before clicking Link Existing.");
+      return;
+    }
+    setDecidingId(approvalId);
+    setNvNote(null);
+    try {
+      const res = await fetch(`/api/rfx/${rfxId}/pending-vendors/${approvalId}/decide`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          decision,
+          existing_vendor_id: decision === "link_existing" ? existingVendorId : null,
+          review_note: reviewNoteByApproval[approvalId] || "",
+          run_extraction: true,
+        }),
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        setNvNote(out?.detail || "Approval action failed.");
+        return;
+      }
+      setNvNote(`Decision applied: ${out.status}.`);
+      await Promise.all([loadPendingApprovals(), loadOrgVendors(), loadEmails(), onUploaded()]);
+    } finally {
+      setDecidingId(null);
+    }
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div className="section-card" style={{ background: "#fff6e0", borderColor: "#f59e0b" }}>
         <div className="eyebrow" style={{ color: "#9a3412" }}>Simulated / Stubbed Email Plumbing (No Real SMTP)</div>
         <div style={{ fontSize: 13, color: "#78350f", marginTop: 2 }}>
-          <strong>Outbox</strong> shows the invitation &amp; clarification emails generated automatically for suppliers (stored in PostgreSQL — no external emails sent). <strong>Inbox</strong> reflects inbound vendor replies submitted via API calls or Live Evaluator Upload.
+          <strong>Outbox</strong> shows the invitation &amp; clarification emails generated automatically for suppliers (stored in PostgreSQL — no external emails sent). <strong>Inbox</strong> reflects inbound vendor replies submitted via API calls or Live Evaluator Upload. Replies from unknown vendors are staged in <strong>New Vendor Approvals</strong> for cross-check before entering the vendor database.
         </div>
       </div>
 
@@ -231,12 +347,141 @@ export function CommsView({
         <button className={`toggle-pill ${subTab === "inbox" ? "active" : ""}`} onClick={() => setSubTab("inbox")}>
           <Inbox size={11} style={{ marginRight: 4, verticalAlign: "-1px" }} /> Inbox ({inbox.length})
         </button>
+        <button className={`toggle-pill ${subTab === "approvals" ? "active" : ""}`} onClick={() => setSubTab("approvals")}>
+          <ShieldCheck size={11} style={{ marginRight: 4, verticalAlign: "-1px" }} /> New Vendor Approvals ({pendingApprovals.length})
+        </button>
         <button className={`toggle-pill ${subTab === "upload" ? "active" : ""}`} onClick={() => setSubTab("upload")}>
           <Upload size={11} style={{ marginRight: 4, verticalAlign: "-1px" }} /> Live Evaluator Upload
         </button>
       </div>
 
-      {subTab !== "upload" ? (
+      {subTab === "approvals" && (
+        <div style={{ display: "grid", gap: 14 }}>
+          {nvNote && (
+            <div className="mono" style={{ fontSize: 11.5, background: "#e4fbf7", color: "#065f46", padding: "8px 12px", borderRadius: 4 }}>
+              {nvNote}
+            </div>
+          )}
+
+          {pendingApprovals.length === 0 ? (
+            <div className="section-card" style={{ color: "var(--body-muted)", fontSize: 13 }}>
+              No new-vendor responses awaiting approval right now. Unknown vendors submitting replies are cross-checked against GSTIN, email, and name similarity before entering the vendor directory.
+            </div>
+          ) : (
+            pendingApprovals.map((ap) => {
+              const risk = ap.cross_check.risk_level || "clear";
+              const riskStyle =
+                risk === "high"
+                  ? { bg: "#fee2e2", fg: "#991b1b" }
+                  : risk === "medium"
+                    ? { bg: "#fef3c7", fg: "#92400e" }
+                    : { bg: "#e4fbf7", fg: "#065f46" };
+              return (
+                <div key={ap.id} className="section-card" style={{ display: "grid", gap: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                    <div>
+                      <div className="eyebrow" style={{ color: "#2e2689" }}>Pending New Vendor Response</div>
+                      <h4 style={{ margin: "3px 0 2px", fontSize: 16, fontWeight: 500 }}>{ap.vendor_name}</h4>
+                      <div className="mono" style={{ fontSize: 11, color: "var(--body-muted)" }}>
+                        {ap.vendor_email || "No email"} · GSTIN: {ap.vendor_gstin || "Not provided"} · {[ap.vendor_city, ap.vendor_state].filter(Boolean).join(", ") || "Location unknown"}
+                      </div>
+                    </div>
+                    <span className="mono" style={{ fontSize: 10.5, padding: "2px 7px", borderRadius: 3, background: riskStyle.bg, color: riskStyle.fg }}>
+                      Cross-Check: {risk.toUpperCase()}
+                    </span>
+                  </div>
+
+                  {(ap.cross_check.flags?.length ?? 0) > 0 && (
+                    <div style={{ background: "#fff6e0", border: "1px solid #fcd34d", padding: "7px 10px", borderRadius: 4, fontSize: 12, color: "#78350f", display: "grid", gap: 3 }}>
+                      {ap.cross_check.flags!.map((f, i) => (
+                        <div key={i} style={{ display: "flex", gap: 5, alignItems: "center" }}>
+                          <AlertTriangle size={12} /> <span>{f}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {ap.body_text && (
+                    <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-sans)", fontSize: 12, background: "#f8fafc", padding: 8, borderRadius: 4, margin: 0 }}>
+                      {ap.body_text}
+                    </pre>
+                  )}
+                  {ap.original_filename && (
+                    <div className="mono" style={{ fontSize: 11, color: "#2e2689" }}>
+                      Attachment staged: {ap.original_filename} ({ap.byte_size} bytes)
+                    </div>
+                  )}
+
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", paddingTop: 8, borderTop: "1px solid var(--hairline)" }}>
+                    <input
+                      type="text"
+                      placeholder="Review rationale / note"
+                      value={reviewNoteByApproval[ap.id] || ""}
+                      onChange={(e) => setReviewNoteByApproval((p) => ({ ...p, [ap.id]: e.target.value }))}
+                      style={{ flex: 1, minWidth: 180, padding: "6px 8px", border: "1px solid var(--hairline-strong)", borderRadius: 4, fontSize: 12 }}
+                    />
+                    <button
+                      className="btn-primary"
+                      disabled={decidingId === ap.id}
+                      onClick={() => void handleDecision(ap.id, "approve_new")}
+                    >
+                      <CheckCircle2 size={12} /> Approve as New Vendor
+                    </button>
+                    <select
+                      value={linkChoiceByApproval[ap.id] || ""}
+                      onChange={(e) => setLinkChoiceByApproval((p) => ({ ...p, [ap.id]: e.target.value }))}
+                      className="btn-outline"
+                      style={{ textTransform: "none" }}
+                    >
+                      <option value="">Link to existing…</option>
+                      {orgVendors.map((v) => (
+                        <option key={v.id} value={v.id}>{v.vendor_code} — {v.name}</option>
+                      ))}
+                    </select>
+                    <button
+                      className="btn-outline"
+                      disabled={decidingId === ap.id || !linkChoiceByApproval[ap.id]}
+                      onClick={() => void handleDecision(ap.id, "link_existing")}
+                    >
+                      Link Existing
+                    </button>
+                    <button
+                      className="btn-outline"
+                      style={{ color: "#991b1b" }}
+                      disabled={decidingId === ap.id}
+                      onClick={() => void handleDecision(ap.id, "reject")}
+                    >
+                      <XCircle size={12} /> Reject
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+
+          {/* Stage an unsolicited/new vendor response */}
+          <form onSubmit={handleStageNewVendor} className="section-card" style={{ background: "#fafafa", display: "grid", gap: 10 }}>
+            <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Stage New / Unlisted Vendor Response (Cross-Check Queue)</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8 }}>
+              <input required placeholder="Vendor legal name *" value={nvDraft.vendor_name} onChange={(e) => setNvDraft((p) => ({ ...p, vendor_name: e.target.value }))} style={{ padding: 7, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontSize: 12.5 }} />
+              <input placeholder="Email" value={nvDraft.vendor_email} onChange={(e) => setNvDraft((p) => ({ ...p, vendor_email: e.target.value }))} style={{ padding: 7, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontSize: 12.5 }} />
+              <input placeholder="GSTIN" value={nvDraft.vendor_gstin} onChange={(e) => setNvDraft((p) => ({ ...p, vendor_gstin: e.target.value }))} style={{ padding: 7, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontSize: 12.5 }} />
+              <input placeholder="City" value={nvDraft.vendor_city} onChange={(e) => setNvDraft((p) => ({ ...p, vendor_city: e.target.value }))} style={{ padding: 7, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontSize: 12.5 }} />
+              <input placeholder="State" value={nvDraft.vendor_state} onChange={(e) => setNvDraft((p) => ({ ...p, vendor_state: e.target.value }))} style={{ padding: 7, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontSize: 12.5 }} />
+              <input placeholder="Contact person" value={nvDraft.contact_name} onChange={(e) => setNvDraft((p) => ({ ...p, contact_name: e.target.value }))} style={{ padding: 7, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontSize: 12.5 }} />
+            </div>
+            <textarea rows={2} placeholder="Quote email body / notes" value={nvDraft.body_text} onChange={(e) => setNvDraft((p) => ({ ...p, body_text: e.target.value }))} style={{ padding: 7, border: "1px solid var(--hairline-strong)", borderRadius: 4, fontSize: 12.5 }} />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <input type="file" accept=".xlsx,.pdf,.docx,.jpg,.jpeg,.png,.eml,.txt,.csv" onChange={(e) => setNvFile(e.target.files?.[0] || null)} />
+              <button className="btn-primary" type="submit" disabled={nvBusy || nvDraft.vendor_name.trim().length < 2}>
+                {nvBusy ? "Running Cross-Check…" : "Submit for Buyer Approval"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {(subTab === "outbox" || subTab === "inbox") && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {(subTab === "outbox" ? outbox : inbox).length === 0 && (
             <div className="section-card" style={{ color: "var(--body-muted)" }}>
@@ -272,12 +517,14 @@ export function CommsView({
             </div>
           ))}
         </div>
-      ) : (
+      )}
+
+      {subTab === "upload" && (
         <form onSubmit={handleUpload} className="section-card" style={{ maxWidth: 680, display: "flex", flexDirection: "column", gap: 12 }}>
           <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Live Vendor Document Upload &amp; Real OpenAI Extraction</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span className="eyebrow" style={{ fontSize: 10 }}>Associate With Vendor</span>
+              <span className="eyebrow" style={{ fontSize: 10 }}>Associate With Invited Vendor</span>
               <select className="btn-outline" value={vendorId} onChange={(e) => setVendorId(e.target.value)} style={{ textTransform: "none" }}>
                 {vendors.map((v) => (
                   <option key={v.id} value={v.id}>Vendor {v.vendor_code} — {v.name}</option>
