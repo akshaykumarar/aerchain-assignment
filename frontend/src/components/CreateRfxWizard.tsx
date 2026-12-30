@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Building2, Check, MapPin, X } from "lucide-react";
+import { ArrowRight, Building2, Check, MapPin, Sparkles, X } from "lucide-react";
 import { createRfx, fetchOrg, type OrgOffice, type OrgProfile, type RfxSummary } from "../api/client";
 
 function generateIdempotencyKey(): string {
@@ -12,9 +12,11 @@ function generateIdempotencyKey(): string {
 export function CreateRfxWizard({
   onClose,
   onCreated,
+  onOpenRandomGenerator,
 }: {
   onClose: () => void;
   onCreated: (created: RfxSummary) => Promise<void>;
+  onOpenRandomGenerator?: (officeId?: string) => void;
 }) {
   const [profile, setProfile] = useState<OrgProfile | null>(null);
   const [offices, setOffices] = useState<OrgOffice[]>([]);
@@ -205,10 +207,22 @@ export function CreateRfxWizard({
           </div>
         )}
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 6, borderTop: "1px solid var(--hairline)" }}>
-          <span className="mono" style={{ fontSize: 10.5, color: "var(--body-muted)" }}>
-            Next: Review &amp; customize questionnaire + download Excel template
-          </span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, paddingTop: 6, borderTop: "1px solid var(--hairline)" }}>
+          {onOpenRandomGenerator ? (
+            <button
+              type="button"
+              className="btn-outline"
+              disabled={creating}
+              style={{ fontSize: 11.5, padding: "5px 9px", display: "inline-flex", alignItems: "center", gap: 4 }}
+              onClick={() => onOpenRandomGenerator(officeId || undefined)}
+            >
+              <Sparkles size={12} /> Generate realistic RFx with AI
+            </button>
+          ) : (
+            <span className="mono" style={{ fontSize: 10.5, color: "var(--body-muted)" }}>
+              Next: Review &amp; customize questionnaire + download Excel template
+            </span>
+          )}
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" className="btn-outline" disabled={creating} onClick={onClose}>
               Cancel

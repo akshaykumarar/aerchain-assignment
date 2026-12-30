@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Archive, ArchiveRestore, ArrowRight, MapPin, Plus, Search, ShieldAlert } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRight, MapPin, Plus, Search, ShieldAlert, Sparkles } from "lucide-react";
 import { restoreRfx, softDeleteRfx, type RfxSummary } from "../api/client";
 import { CreateRfxWizard } from "./CreateRfxWizard";
+import { RandomRfxModal } from "./RandomRfxModal";
 
 interface RfxDashboardProps {
   mode: "active" | "archived";
@@ -49,6 +50,8 @@ export function RfxDashboard({
   const [restoring, setRestoring] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [randomOpen, setRandomOpen] = useState(false);
+  const [randomInitialOfficeId, setRandomInitialOfficeId] = useState<string | undefined>(undefined);
 
   const items = mode === "active" ? activeItems : archivedItems;
 
@@ -110,9 +113,21 @@ export function RfxDashboard({
           />
         </div>
         {mode === "active" && (
-          <button className="btn-primary" onClick={() => setCreateOpen(true)}>
-            <Plus size={13} /> New RFx
-          </button>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <button
+              className="btn-outline"
+              style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+              onClick={() => {
+                setRandomInitialOfficeId(undefined);
+                setRandomOpen(true);
+              }}
+            >
+              <Sparkles size={13} /> Generate Random RFx
+            </button>
+            <button className="btn-primary" onClick={() => setCreateOpen(true)}>
+              <Plus size={13} /> New RFx
+            </button>
+          </div>
         )}
       </div>
 
@@ -392,8 +407,25 @@ export function RfxDashboard({
       {createOpen && (
         <CreateRfxWizard
           onClose={() => setCreateOpen(false)}
+          onOpenRandomGenerator={(selectedOfficeId) => {
+            setCreateOpen(false);
+            setRandomInitialOfficeId(selectedOfficeId || undefined);
+            setRandomOpen(true);
+          }}
           onCreated={async (created) => {
             setCreateOpen(false);
+            await onCreatedRfx(created);
+          }}
+        />
+      )}
+
+      {/* AI-Authored + Deterministic Decimal Random RFx Generator Modal */}
+      {randomOpen && (
+        <RandomRfxModal
+          initialOfficeId={randomInitialOfficeId}
+          onClose={() => setRandomOpen(false)}
+          onCreated={async (created) => {
+            setRandomOpen(false);
             await onCreatedRfx(created);
           }}
         />

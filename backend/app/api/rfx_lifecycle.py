@@ -9,6 +9,16 @@ from uuid import UUID
 from fastapi import APIRouter, Header, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 
+from backend.app.models.random_rfx import (
+    RandomRfxCommitRequest,
+    RandomRfxOptions,
+    RandomRfxPreview,
+)
+from backend.app.services.random_rfx_service import (
+    RandomRfxGenerationError,
+    commit_generated_rfx,
+    generate_random_rfx_preview,
+)
 from backend.app.services.rfx_lifecycle_service import (
     DeletePasswordConfigError,
     DeletePasswordError,
@@ -173,6 +183,70 @@ def create_rfx_endpoint(
             seed_default_questionnaire=body.seed_default_questionnaire,
             idempotency_key=idem,
         )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if is_replay:
+        response.status_code = status.HTTP_200_OK
+        response.headers["X-Idempotent-Replay"] = "true"
+    return payload
+
+
+class RandomRfxCommitResponse(RfxSummaryResponse):
+    estimated_annual_spend_inr: str
+    benchmark_document_version_id: str | None = None
+    questions_count: int = 0
+    missing_weight_count: int = 0
+
+
+@router.post(
+    "/generate-preview",
+    response_model=RandomRfxPreview,
+    summary="Generate an AI-authored, deterministically priced random RFx preview",
+    description=(
+        "Uses OpenAI (zero tools) to author a coherent corrugated packaging procurement scenario, "
+        "line-item specs, and optional tailored compliance questions. Pure Python Decimal logic "
+        "validates board physics, computes RSC/nominal weights, calculates FY2025-26 benchmarks, "
+        "and scales MOQ quantities to hit the target spend band. Performs zero RFx DB writes."
+    ),
+    responses={
+        400: {"description": "Invalid options or missing organization configuration."},
+        404: {"description": "Selected delivery office not found."},
+        502: {"description": "OpenAI returned an empty, refused, or unusable draft."},
+        503: {"description": "OpenAI timed out while authoring the draft."},
+    },
+)
+def generate_random_rfx_preview_endpoint(body: RandomRfxOptions) -> RandomRfxPreview:
+    try:
+        return generate_random_rfx_preview(body)
+    except RandomRfxGenerationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post(
+    "/generate-commit",
+    response_model=RandomRfxCommitResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Commit an edited random RFx preview atomically",
+    description=(
+        "Re-validates all line specs and recomputes weights, FY2025-26 benchmark prices, and "
+        "spend totals server-side in Decimal before inserting the RFx, line items, questionnaire, "
+        "historical benchmarks, and optional `last_year_prices.xlsx` blob. Supports `Idempotency-Key`."
+    ),
+)
+def commit_random_rfx_endpoint(
+    body: RandomRfxCommitRequest,
+    response: Response,
+    idempotency_key_header: str | None = Header(None, alias="Idempotency-Key"),
+) -> dict[str, Any]:
+    idem = idempotency_key_header or body.idempotency_key
+    try:
+        payload, is_replay = commit_generated_rfx(body, idempotency_key=idem)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:

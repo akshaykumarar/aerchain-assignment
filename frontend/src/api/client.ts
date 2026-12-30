@@ -302,3 +302,178 @@ export async function runCustomScenario(
   if (!res.ok) throw new Error(`Scenario failed (${res.status})`);
   return res.json();
 }
+
+export type RandomRfxSpendBand = "small_25l_1cr" | "mid_1cr_4cr" | "large_4cr_10cr";
+
+export type RandomRfxThemeKey =
+  | "random"
+  | "cold_chain_dairy"
+  | "ecommerce_d2c"
+  | "pharma_export"
+  | "automotive_ckd"
+  | "craft_beverage"
+  | "consumer_electronics"
+  | "agro_export"
+  | "personal_care_retail";
+
+export interface RandomRfxOptions {
+  theme: RandomRfxThemeKey;
+  custom_hint?: string;
+  line_count: number;
+  spend_band: RandomRfxSpendBand;
+  delivery_office_id?: string | null;
+  include_tailored_questionnaire: boolean;
+  include_historical_benchmarks: boolean;
+}
+
+export interface RandomRfxPreviewLine {
+  line_number: number;
+  item_code: string;
+  description: string;
+  product_context: string;
+  ply: 3 | 5 | 7;
+  length_mm: string;
+  width_mm: string;
+  height_mm: string;
+  flute_type: string;
+  liner_gsms: number[];
+  flute_gsms: number[];
+  flute_codes: string[];
+  gsm_label: string;
+  print_spec: string;
+  is_printed: boolean;
+  is_die_cut: boolean;
+  nominal_weight_kg: string | null;
+  rsc_estimated_weight_kg: string;
+  weight_source: "nominal" | "rsc_derived";
+  annual_qty: string;
+  uom: string;
+  benchmark_inr_per_piece: string;
+  benchmark_annual_spend_inr: string;
+  category_tags: string[];
+  notes: string;
+}
+
+export interface RandomRfxPreviewQuestion {
+  q_num: number;
+  category: string;
+  question_text: string;
+  is_mandatory: boolean;
+  requires_attachment: boolean;
+  required_cert_type: string | null;
+  expected_answer_type: "yes_no" | "text" | "number_days" | string;
+  source: "org_default" | "scenario_ai";
+}
+
+export interface RandomRfxPreview {
+  theme_key: string;
+  theme_label: string;
+  theme_summary: string;
+  model_id: string;
+  title: string;
+  category: string;
+  description: string;
+  buyer_company: string;
+  buyer_contact: string;
+  buyer_email: string;
+  delivery_office_id: string | null;
+  delivery_office_label: string;
+  delivery_location: string;
+  buyer_state: string;
+  buyer_country: string;
+  incoterm_freight_basis: string;
+  tax_treatment: string;
+  payment_terms: string;
+  validity_days: number;
+  contract_duration_months: number;
+  spend_band: RandomRfxSpendBand;
+  estimated_annual_spend_inr: string;
+  ply_mix: Record<string, number>;
+  missing_weight_count: number;
+  include_tailored_questionnaire: boolean;
+  include_historical_benchmarks: boolean;
+  lines: RandomRfxPreviewLine[];
+  questions: RandomRfxPreviewQuestion[];
+  warnings: string[];
+}
+
+export interface RandomRfxCommitResponse extends RfxSummary {
+  estimated_annual_spend_inr: string;
+  benchmark_document_version_id: string | null;
+  questions_count: number;
+  missing_weight_count: number;
+}
+
+export async function generateRandomRfxPreview(options: RandomRfxOptions): Promise<RandomRfxPreview> {
+  const res = await fetch("/api/rfx/generate-preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(options),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.detail || `Failed to generate RFx preview (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function commitRandomRfx(payload: {
+  title: string;
+  category: string;
+  description: string;
+  buyer_contact: string;
+  buyer_email: string;
+  delivery_office_id: string | null;
+  incoterm_freight_basis: string;
+  tax_treatment: string;
+  payment_terms: string;
+  validity_days: number | null;
+  contract_duration_months: number | null;
+  theme_key: string;
+  theme_label: string;
+  model_id: string;
+  include_historical_benchmarks: boolean;
+  lines: {
+    item_code: string;
+    description: string;
+    ply: 3 | 5 | 7;
+    length_mm: string;
+    width_mm: string;
+    height_mm: string;
+    flute_type: string;
+    liner_gsms: number[];
+    flute_gsms: number[];
+    flute_codes: string[];
+    print_spec: string;
+    is_printed: boolean;
+    is_die_cut: boolean;
+    has_nominal_weight: boolean;
+    nominal_weight_kg: string | null;
+    annual_qty: string;
+    uom: string;
+    notes: string;
+  }[];
+  questions: {
+    category: string;
+    question_text: string;
+    is_mandatory: boolean;
+    requires_attachment: boolean;
+    required_cert_type: string | null;
+    expected_answer_type: string;
+  }[];
+  idempotency_key: string;
+}): Promise<RandomRfxCommitResponse> {
+  const res = await fetch("/api/rfx/generate-commit", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": payload.idempotency_key,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.detail || `Failed to create generated RFx (${res.status})`);
+  }
+  return res.json();
+}

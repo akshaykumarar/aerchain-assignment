@@ -151,3 +151,8 @@ Append-only log of material choices, why they were made, and what was rejected.
   - **Why:** Matches how a senior procurement specialist runs a sourcing event instead of exposing flat backend module tabs.
 - **Choice:** Remove the redundant `Active / Deleted` toggle rail from the main body of `RfxDashboard.tsx` (top nav already controls switching) and rename **Delete / Deleted RFx** → **Archive / Archived RFx** across UI and docs (keeping `/deleted` and `/delete` backend routes working alongside `/archived` alias).
   - **Why:** Soft delete IS archiving — honest terminology prevents user fear and matches procurement audit expectations.
+
+## Random RFx Generator (AI-Authored + Deterministic Decimal Math)
+- **Choice:** Split generation cleanly into OpenAI authoring (`resolve_models().copilot`, zero tools, zero arithmetic fields in schema) followed by pure Python `Decimal` physics validation, RSC weight estimation (`normalization.compute_rsc_weight_kg`), FY2025–26 benchmark pricing, MOQ quantity scaling, and formula-safe Excel generation — with an editable preview modal before atomic commit.
+  - **Why:** Pure random templating produces incoherent filler rows ("Box 1"), while letting an LLM output prices/weights/totals violates Non-Negotiable #1. Preview-before-commit lets buyers review/edit/regenerate before burning a sequential `rfx_number`.
+  - **Rejected:** Generating fake vendor quote files automatically (slow, costly, and unnecessary for creating a clean buyer-side RFx); silent hardcoded fallback fixtures on OpenAI failure (violates honest uncertainty); adding new DB tables/enum values (zero schema migration reuses `rfx_created`, `purpose='copilot'`, and existing blob/history tables cleanly).

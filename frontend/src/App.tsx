@@ -422,8 +422,16 @@ export function App() {
             }}
             onCreatedRfx={async (created) => {
               await loadDashboardLists(searchQuery);
-              setToast(`${created.display_ref} created with 10 editable org-default questions. Customize your questionnaire below.`);
-              setActiveTab("questionnaire");
+              if ((created.line_count ?? 0) > 0) {
+                const hasBench = "benchmark_document_version_id" in created && Boolean(created.benchmark_document_version_id);
+                setToast(
+                  `${created.display_ref} created with ${created.line_count} realistic SKUs, questionnaire${hasBench ? ", and FY2025–26 benchmark Excel" : ""}. Review specs below.`
+                );
+                setActiveTab("setup");
+              } else {
+                setToast(`${created.display_ref} created with 10 editable org-default questions. Customize your questionnaire below.`);
+                setActiveTab("questionnaire");
+              }
               navigate(`/rfx/${created.id}`);
             }}
             onSwitchMode={(m) => navigate(m === "archived" ? "/archived" : "/")}
