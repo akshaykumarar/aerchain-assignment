@@ -75,13 +75,25 @@ def get_rfx_full(rfx_id: UUID) -> dict[str, Any]:
 
 
 def update_rfx_header(rfx_id: UUID, patch: dict[str, Any]) -> dict[str, Any]:
-    """Edit RFx header commercial terms and scope."""
+    """Edit RFx header commercial terms, delivery office, and scope."""
     allowed = {
         "title", "description", "delivery_location", "buyer_state", "buyer_country",
         "incoterm_freight_basis", "tax_treatment", "payment_terms",
         "validity_days", "contract_duration_months",
     }
     updates = {k: v for k, v in patch.items() if k in allowed and v is not None}
+    office_changed = False
+    new_office_id = patch.get("delivery_office_id")
+    if new_office_id:
+        from backend.app.services.org_service import get_office_with_org
+        office = get_office_with_org(UUID(str(new_office_id)))
+        updates["delivery_office_id"] = UUID(str(new_office_id))
+        addr_bits = [office.get("office_name"), office.get("address_line"), office.get("city"), office.get("state")]
+        updates["delivery_location"] = ", ".join(str(b).strip() for b in addr_bits if b and str(b).strip())
+        updates["buyer_state"] = str(office.get("state") or "")
+        updates["buyer_country"] = str(office.get("country") or "IN").upper()
+        updates["buyer_company"] = str(office.get("org_legal_name") or "")
+        office_changed = True
     if not updates:
         return {"updated": False}
     set_clause = ", ".join(f"{k} = %s" for k in updates)
@@ -93,7 +105,21 @@ def update_rfx_header(rfx_id: UUID, patch: dict[str, Any]) -> dict[str, Any]:
             )
             if not cur.fetchone():
                 raise KeyError("RFx not found")
-    return {"updated": True, "fields": list(updates.keys())}
+            if office_changed:
+                cur.execute(
+                    """
+                    INSERT INTO audit_events (rfx_id, entity_type, entity_id, event_type, actor, reason, metadata_jsonb)
+                    VALUES (%s, 'rfx', %s, 'rfx_office_changed', 'buyer', 'Changed delivery office', %s::jsonb)
+                    """,
+                    (rfx_id, rfx_id, json.dumps({"delivery_office_id": str(new_office_id), "buyer_state": updates["buyer_state"]})),
+                )
+    if office_changed:
+        try:
+            from backend.app.services.tco_service import recompute_rfx_tco
+            recompute_rfx_tco(rfx_id)
+        except Exception:
+            pass
+    return {"updated": True, "fields": [str(k) for k in updates.keys()], "office_changed": office_changed}
 
 
 def update_rfx_line(rfx_id: UUID, line_id: UUID, patch: dict[str, Any]) -> dict[str, Any]:

@@ -8,6 +8,8 @@ import { CurrencyConverterModal } from "./components/CurrencyConverterModal";
 import { DocumentationPage } from "./components/DocumentationPage";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { IssuesView } from "./components/IssuesView";
+import { OrgSettingsView } from "./components/OrgSettingsView";
+import { QuestionnaireStageView } from "./components/QuestionnaireStageView";
 import { RevisionReviewView } from "./components/RevisionReviewView";
 import { RfxCopilotView } from "./components/RfxCopilotView";
 import { RfxDashboard } from "./components/RfxDashboard";
@@ -19,11 +21,14 @@ import { VendorsDirectoryView } from "./components/VendorsDirectoryView";
 import type { CellEvidenceResponse, ComparisonData, ComparisonVendor } from "./types/comparison";
 
 type PriceViewMode = "base" | "landed" | "quoted";
-type ActiveTab = "copilot" | "comms" | "comparison" | "revisions" | "issues" | "analyst" | "award";
+type WorkspaceStage = "setup" | "questionnaire" | "suppliers" | "compare" | "resolve" | "award";
+type ResolveSubTab = "revisions" | "issues";
+type AwardSubTab = "memo" | "analyst";
 type RouteState =
   | { view: "dashboard" }
   | { view: "vendors" }
-  | { view: "deleted" }
+  | { view: "settings" }
+  | { view: "archived" }
   | { view: "share" }
   | { view: "documentation" }
   | { view: "sudo" }
@@ -44,8 +49,11 @@ function parseRoute(pathname: string): RouteState {
   if (pathname === "/share" || pathname.startsWith("/share/")) {
     return { view: "share" };
   }
-  if (pathname === "/deleted" || pathname.startsWith("/deleted/")) {
-    return { view: "deleted" };
+  if (pathname === "/settings" || pathname.startsWith("/settings/")) {
+    return { view: "settings" };
+  }
+  if (pathname === "/archived" || pathname.startsWith("/archived/") || pathname === "/deleted" || pathname.startsWith("/deleted/")) {
+    return { view: "archived" };
   }
   const m = pathname.match(/^\/rfx\/([^/]+)/);
   if (m && UUID_RE.test(m[1])) {
@@ -89,7 +97,9 @@ export function App() {
   const [recalcing, setRecalcing] = useState(false);
   const [selectedVendorDocs, setSelectedVendorDocs] = useState<ComparisonVendor | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>("comparison");
+  const [activeTab, setActiveTab] = useState<WorkspaceStage>("compare");
+  const [resolveSub, setResolveSub] = useState<ResolveSubTab>("issues");
+  const [awardSub, setAwardSub] = useState<AwardSubTab>("memo");
   const [fxModalOpen, setFxModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerLoading, setDrawerLoading] = useState(false);
@@ -242,19 +252,18 @@ export function App() {
           </button>
 
           {inWorkspace ? (
-            <nav className="nav-tabs" aria-label="Workspace navigation">
+            <nav className="nav-tabs" aria-label="Sourcing lifecycle stages">
               <button className="nav-tab" onClick={() => navigate("/")} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                <ArrowLeft size={12} /> Dashboard
+                <ArrowLeft size={12} /> RFx List
               </button>
-              <button className={`nav-tab ${activeTab === "copilot" ? "active" : ""}`} onClick={() => setActiveTab("copilot")}>Co-pilot</button>
-              <button className={`nav-tab ${activeTab === "comms" ? "active" : ""}`} onClick={() => setActiveTab("comms")}>Comms (Stubbed)</button>
-              <button className={`nav-tab ${activeTab === "comparison" ? "active" : ""}`} onClick={() => setActiveTab("comparison")}>Comparison Grid</button>
-              <button className={`nav-tab ${activeTab === "revisions" ? "active" : ""}`} onClick={() => setActiveTab("revisions")}>
-                Revisions{data?.pending_revisions_count ? ` (${data.pending_revisions_count})` : ""}
+              <button className={`nav-tab ${activeTab === "setup" ? "active" : ""}`} onClick={() => setActiveTab("setup")}>1. Setup</button>
+              <button className={`nav-tab ${activeTab === "questionnaire" ? "active" : ""}`} onClick={() => setActiveTab("questionnaire")}>2. Questionnaire</button>
+              <button className={`nav-tab ${activeTab === "suppliers" ? "active" : ""}`} onClick={() => setActiveTab("suppliers")}>3. Suppliers</button>
+              <button className={`nav-tab ${activeTab === "compare" ? "active" : ""}`} onClick={() => setActiveTab("compare")}>4. Compare</button>
+              <button className={`nav-tab ${activeTab === "resolve" ? "active" : ""}`} onClick={() => setActiveTab("resolve")}>
+                5. Resolve{(data?.pending_revisions_count || 0) + (data?.open_issues_count || 0) > 0 ? ` (${(data?.pending_revisions_count || 0) + (data?.open_issues_count || 0)})` : ""}
               </button>
-              <button className={`nav-tab ${activeTab === "issues" ? "active" : ""}`} onClick={() => setActiveTab("issues")}>Issues ({data?.open_issues_count ?? 0})</button>
-              <button className={`nav-tab ${activeTab === "analyst" ? "active" : ""}`} onClick={() => setActiveTab("analyst")}>Analyst</button>
-              <button className={`nav-tab ${activeTab === "award" ? "active" : ""}`} onClick={() => setActiveTab("award")}>Award Memo</button>
+              <button className={`nav-tab ${activeTab === "award" ? "active" : ""}`} onClick={() => setActiveTab("award")}>6. Award</button>
             </nav>
           ) : (
             <nav className="nav-tabs" aria-label="Dashboard navigation">
@@ -267,8 +276,11 @@ export function App() {
               <button className={`nav-tab ${route.view === "share" ? "active" : ""}`} onClick={() => navigate("/share")}>
                 Share Data
               </button>
-              <button className={`nav-tab ${route.view === "deleted" ? "active" : ""}`} onClick={() => navigate("/deleted")}>
-                Deleted RFx ({deletedRfxList.length})
+              <button className={`nav-tab ${route.view === "settings" ? "active" : ""}`} onClick={() => navigate("/settings")}>
+                Org &amp; Offices
+              </button>
+              <button className={`nav-tab ${route.view === "archived" ? "active" : ""}`} onClick={() => navigate("/archived")}>
+                Archived RFx ({deletedRfxList.length})
               </button>
             </nav>
           )}
@@ -300,37 +312,43 @@ export function App() {
           <div className="hero-ribbon" aria-hidden="true" />
           <div className="hero-inner">
             <div className="eyebrow" style={{ color: "#c8f6f9" }}>
-              {route.view === "deleted"
-                ? "Recovery Console · Soft-Deleted Records"
-                : route.view === "vendors"
-                  ? "Organization-Wide Memory · Personas & Historical Quotes"
-                  : route.view === "share"
-                  ? "Data Sharing & Audit-Logged Exports"
-                  : route.view === "documentation"
-                    ? "Product & API Guide · Searchable Reference"
-                    : "Procurement Event Dashboard"}
+              {route.view === "archived"
+                ? "Archive Console · Preserved Records"
+                : route.view === "settings"
+                  ? "Organization Settings · Multi-Plant Delivery Offices"
+                  : route.view === "vendors"
+                    ? "Organization-Wide Memory · Personas & Historical Quotes"
+                    : route.view === "share"
+                      ? "Data Sharing & Audit-Logged Exports"
+                      : route.view === "documentation"
+                        ? "Product & API Guide · Searchable Reference"
+                        : "Procurement Event Dashboard"}
             </div>
             <h1 className="hero-title">
-              {route.view === "deleted"
-                ? "Deleted RFx Records"
-                : route.view === "vendors"
-                  ? "Vendor Directory & Feedback"
-                  : route.view === "share"
-                  ? "Share RFx Data"
-                  : route.view === "documentation"
-                    ? "Product Documentation"
-                    : "Active RFx Events"}
+              {route.view === "archived"
+                ? "Archived RFx Records"
+                : route.view === "settings"
+                  ? "Org Profile & Delivery Offices"
+                  : route.view === "vendors"
+                    ? "Vendor Directory & Feedback"
+                    : route.view === "share"
+                      ? "Share RFx Data"
+                      : route.view === "documentation"
+                        ? "Product Documentation"
+                        : "Active RFx Events"}
             </h1>
             <p className="hero-sub">
-              {route.view === "deleted"
-                ? "Review soft-deleted RFx events and restore them with their original RFx ID, documents, and audit history."
-                : route.view === "vendors"
-                  ? "Maintain org-wide vendor profiles, rough-to-clean buyer feedback notes, logistics terms, and longitudinal quote history across every RFx."
-                  : route.view === "share"
-                  ? "Export accepted RFx data packages in DOCX, PDF, XLSX, PNG, JPEG, or combined ZIP with original vendor attachments, or save a stubbed email share."
-                  : route.view === "documentation"
-                    ? "Complete step-by-step instructions for every workflow, seller onboarding & operations, and every backend API endpoint with copyable trigger examples."
-                    : "Open any RFx to start."}
+              {route.view === "archived"
+                ? "Review archived RFx events and restore them anytime with their original RFx ID, documents, and audit history."
+                : route.view === "settings"
+                  ? "Configure your legal company name, delivery offices/plants (Bangalore, Mysore, Mumbai, Chennai), and org-default questionnaire once."
+                  : route.view === "vendors"
+                    ? "Maintain org-wide vendor profiles, rough-to-clean buyer feedback notes, logistics terms, and longitudinal quote history across every RFx."
+                    : route.view === "share"
+                      ? "Export accepted RFx data packages in DOCX, PDF, XLSX, PNG, JPEG, or combined ZIP with original vendor attachments, or save a stubbed email share."
+                      : route.view === "documentation"
+                        ? "Complete step-by-step instructions for every workflow, seller onboarding & operations, and every backend API endpoint with copyable trigger examples."
+                        : "Select any RFx to continue, or click New RFx to choose a delivery office and customize your questionnaire."}
             </p>
           </div>
         </section>
@@ -376,27 +394,39 @@ export function App() {
         )}
 
         {!inWorkspace && route.view === "vendors" && (
-          <VendorsDirectoryView onOpenRfx={(id) => { setActiveTab("comparison"); navigate(`/rfx/${id}`); }} />
+          <VendorsDirectoryView onOpenRfx={(id) => { setActiveTab("compare"); navigate(`/rfx/${id}`); }} />
+        )}
+
+        {!inWorkspace && route.view === "settings" && (
+          <OrgSettingsView />
         )}
 
         {!inWorkspace && route.view === "share" && (
           <ShareDataView onNotify={(msg) => setToast(msg)} />
         )}
 
-        {!inWorkspace && route.view !== "share" && route.view !== "documentation" && route.view !== "vendors" && (
+        {!inWorkspace && route.view !== "share" && route.view !== "documentation" && route.view !== "vendors" && route.view !== "settings" && (
           <RfxDashboard
-            mode={route.view === "deleted" ? "deleted" : "active"}
+            mode={route.view === "archived" ? "archived" : "active"}
             activeItems={activeRfxList}
-            deletedItems={deletedRfxList}
+            archivedItems={deletedRfxList}
             loading={listLoading}
             error={listError}
             search={searchQuery}
             onSearchChange={setSearchQuery}
             onOpenRfx={(id) => {
-              setActiveTab("comparison");
+              const found = activeRfxList.find((x) => x.id === id);
+              // Smart landing: open Compare when quotes/lines exist, else Setup!
+              setActiveTab(found && (found.vendor_count ?? 0) > 0 && (found.line_count ?? 0) > 0 ? "compare" : "setup");
               navigate(`/rfx/${id}`);
             }}
-            onSwitchMode={(m) => navigate(m === "deleted" ? "/deleted" : "/")}
+            onCreatedRfx={async (created) => {
+              await loadDashboardLists(searchQuery);
+              setToast(`${created.display_ref} created with 10 editable org-default questions. Customize your questionnaire below.`);
+              setActiveTab("questionnaire");
+              navigate(`/rfx/${created.id}`);
+            }}
+            onSwitchMode={(m) => navigate(m === "archived" ? "/archived" : "/")}
             onChanged={async (msg) => {
               if (msg) setToast(msg);
               await loadDashboardLists(searchQuery);
@@ -404,42 +434,76 @@ export function App() {
           />
         )}
 
-        {inWorkspace && loading && <div className="section-card mono">Loading comparison matrix from PostgreSQL…</div>}
+        {inWorkspace && loading && <div className="section-card mono">Loading sourcing event from PostgreSQL…</div>}
         {inWorkspace && error && (
           <div className="section-card" style={{ color: "#991b1b", display: "flex", flexDirection: "column", gap: 10 }}>
             <div>{error}</div>
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="btn-primary" onClick={() => navigate("/")}>Back to Active Dashboard</button>
-              <button className="btn-outline" onClick={() => navigate("/deleted")}>Open Deleted RFx</button>
+              <button className="btn-primary" onClick={() => navigate("/")}>Back to Active RFx</button>
+              <button className="btn-outline" onClick={() => navigate("/archived")}>Open Archived RFx</button>
             </div>
           </div>
         )}
 
-        {inWorkspace && data && activeTab === "copilot" && (
+        {/* Stage 1: Setup */}
+        {inWorkspace && data && activeTab === "setup" && (
           <RfxCopilotView rfxId={data.rfx.id} onApproved={() => loadData(data.rfx.id)} />
         )}
 
-        {inWorkspace && data && activeTab === "comms" && (
+        {/* Stage 2: Questionnaire & Org Excel Template */}
+        {inWorkspace && data && activeTab === "questionnaire" && (
+          <QuestionnaireStageView
+            rfxId={data.rfx.id}
+            displayRef={data.rfx.display_ref}
+            onContinueToSuppliers={() => setActiveTab("suppliers")}
+          />
+        )}
+
+        {/* Stage 3: Suppliers & Comms */}
+        {inWorkspace && data && activeTab === "suppliers" && (
           <CommsView rfxId={data.rfx.id} vendors={data.vendors} onUploaded={() => loadData(data.rfx.id)} />
         )}
 
-        {inWorkspace && data && activeTab === "revisions" && (
-          <RevisionReviewView rfxId={data.rfx.id} onMutated={() => loadData(data.rfx.id)} />
+        {/* Stage 5: Resolve (Unified Revisions + Issues + Decision Log) */}
+        {inWorkspace && data && activeTab === "resolve" && (
+          <div style={{ display: "grid", gap: 14 }}>
+            <div className="toggle-rail" style={{ justifySelf: "start" }}>
+              <button className={`toggle-pill ${resolveSub === "issues" ? "active" : ""}`} onClick={() => setResolveSub("issues")}>
+                Issues &amp; Decision Log ({data.open_issues_count ?? 0})
+              </button>
+              <button className={`toggle-pill ${resolveSub === "revisions" ? "active" : ""}`} onClick={() => setResolveSub("revisions")}>
+                Pending Revisions ({data.pending_revisions_count ?? 0})
+              </button>
+            </div>
+            {resolveSub === "revisions" ? (
+              <RevisionReviewView rfxId={data.rfx.id} onMutated={() => loadData(data.rfx.id)} />
+            ) : (
+              <IssuesView rfxId={data.rfx.id} onMutated={() => loadData(data.rfx.id)} />
+            )}
+          </div>
         )}
 
-        {inWorkspace && data && activeTab === "issues" && (
-          <IssuesView rfxId={data.rfx.id} onMutated={() => loadData(data.rfx.id)} />
-        )}
-
-        {inWorkspace && data && activeTab === "analyst" && (
-          <AnalystView rfxId={data.rfx.id} />
-        )}
-
+        {/* Stage 6: Award (Unified Award Memo + NL Analyst) */}
         {inWorkspace && data && activeTab === "award" && (
-          <AwardMemoView rfxId={data.rfx.id} displayRef={data.rfx.display_ref} />
+          <div style={{ display: "grid", gap: 14 }}>
+            <div className="toggle-rail" style={{ justifySelf: "start" }}>
+              <button className={`toggle-pill ${awardSub === "memo" ? "active" : ""}`} onClick={() => setAwardSub("memo")}>
+                Award Memo &amp; Scenarios
+              </button>
+              <button className={`toggle-pill ${awardSub === "analyst" ? "active" : ""}`} onClick={() => setAwardSub("analyst")}>
+                NL Analyst (Ask in Plain English)
+              </button>
+            </div>
+            {awardSub === "analyst" ? (
+              <AnalystView rfxId={data.rfx.id} />
+            ) : (
+              <AwardMemoView rfxId={data.rfx.id} displayRef={data.rfx.display_ref} />
+            )}
+          </div>
         )}
 
-        {inWorkspace && data && kpis && activeTab === "comparison" && (
+        {/* Stage 4: Compare & TCO */}
+        {inWorkspace && data && kpis && activeTab === "compare" && (
           <>
             {!!data.pending_revisions_count && data.pending_revisions_count > 0 && (
               <div
@@ -458,7 +522,7 @@ export function App() {
                 <div style={{ fontSize: 13, color: "#78350f" }}>
                   <strong>{data.pending_revisions_count} pending revised quotation(s)</strong> await buyer review. Active comparison prices remain unchanged until approved.
                 </div>
-                <button className="btn-primary" onClick={() => setActiveTab("revisions")}>
+                <button className="btn-primary" onClick={() => { setResolveSub("revisions"); setActiveTab("resolve"); }}>
                   Review Revised Quotation
                 </button>
               </div>
@@ -803,9 +867,9 @@ export function App() {
         </div>
       )}
       {/* DESIGN.md canonical circular floating orb (only rounded-full element) */}
-      {inWorkspace && data && activeTab !== "analyst" && (
+      {inWorkspace && data && !(activeTab === "award" && awardSub === "analyst") && (
         <button
-          onClick={() => setActiveTab("analyst")}
+          onClick={() => { setAwardSub("analyst"); setActiveTab("award"); }}
           title="Open Natural-Language Analyst"
           aria-label="Open Natural-Language Analyst"
           style={{

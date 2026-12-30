@@ -10,6 +10,10 @@ export interface RfxSummary {
   buyer_company: string;
   category?: string;
   status: string;
+  delivery_office_id?: string | null;
+  delivery_location?: string;
+  buyer_state?: string;
+  buyer_country?: string;
   fx_rate_usd_inr: string;
   fx_rate_source?: string;
   fx_rate_date?: string;
@@ -37,9 +41,42 @@ export async function fetchDeletedRfxList(search?: string): Promise<RfxSummary[]
   return res.json();
 }
 
+export interface OrgProfile {
+  id: string;
+  legal_name: string;
+  short_name: string;
+  default_currency: string;
+  default_cost_of_capital_pct: string;
+  default_credit_benchmark_days: number;
+  default_payment_terms: string;
+  default_tax_treatment: string;
+}
+
+export interface OrgOffice {
+  id: string;
+  office_code: string;
+  office_name: string;
+  address_line: string;
+  city: string;
+  state: string;
+  country: string;
+  postal_code: string;
+  gstin: string;
+  is_default: boolean;
+  is_active: boolean;
+  active_rfx_count?: number;
+}
+
+export async function fetchOrg(): Promise<{ profile: OrgProfile | null; offices: OrgOffice[] }> {
+  const res = await fetch("/api/org");
+  if (!res.ok) throw new Error(`Failed to load organization profile (${res.status})`);
+  return res.json();
+}
+
 export async function createRfx(payload: {
   title: string;
-  buyer_company: string;
+  buyer_company?: string;
+  delivery_office_id?: string | null;
   category?: string;
   delivery_location?: string;
   payment_terms?: string;

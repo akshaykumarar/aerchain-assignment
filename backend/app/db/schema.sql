@@ -808,7 +808,8 @@ BEGIN
         'sudo_vendor_added', 'sudo_vendor_modified',
         'vendor_note_created', 'vendor_note_cleaned', 'vendor_note_updated',
         'vendor_profile_updated', 'questionnaire_updated', 'template_downloaded',
-        'relative_rule_resolved', 'tco_config_updated'
+        'relative_rule_resolved', 'tco_config_updated',
+        'org_profile_updated', 'org_office_saved', 'rfx_office_changed'
     ));
 
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.decisions')::regclass AND conname = 'decisions_action_type_check') THEN
@@ -1094,6 +1095,58 @@ WHERE hp.vendor_id IS NOT NULL
         AND vqh.period_label = hp.period_label
         AND vqh.deleted_at IS NULL
   );
+
+-- 18. Organization Profile & Delivery Offices (Single-Org Multi-Plant Support)
+CREATE TABLE IF NOT EXISTS org_profile (
+    id                              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    legal_name                      TEXT NOT NULL,
+    short_name                      TEXT NOT NULL DEFAULT '',
+    default_currency                TEXT NOT NULL DEFAULT 'INR',
+    default_cost_of_capital_pct     NUMERIC(20,6) NOT NULL DEFAULT 0.000000,
+    default_credit_benchmark_days   INTEGER NOT NULL DEFAULT 30,
+    default_payment_terms           TEXT NOT NULL DEFAULT 'Net 30 days',
+    default_tax_treatment           TEXT NOT NULL DEFAULT 'GST extra as applicable',
+    updated_at                      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS org_offices (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_profile_id      UUID NOT NULL REFERENCES org_profile(id) ON DELETE RESTRICT,
+    office_code         TEXT NOT NULL UNIQUE,
+    office_name         TEXT NOT NULL,
+    address_line        TEXT NOT NULL DEFAULT '',
+    city                TEXT NOT NULL,
+    state               TEXT NOT NULL,
+    country             TEXT NOT NULL DEFAULT 'IN',
+    postal_code         TEXT NOT NULL DEFAULT '',
+    gstin               TEXT NOT NULL DEFAULT '',
+    is_default          BOOLEAN NOT NULL DEFAULT FALSE,
+    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at          TIMESTAMPTZ,
+    deleted_batch_id    UUID
+);
+
+ALTER TABLE rfx
+    ADD COLUMN IF NOT EXISTS delivery_office_id UUID REFERENCES org_offices(id) ON DELETE RESTRICT;
+
+-- Seed default org profile & 4 delivery offices idempotently (only when empty)
+INSERT INTO org_profile (legal_name, short_name, default_currency, default_payment_terms, default_tax_treatment)
+SELECT 'Sample Company Private Limited', 'Sample Co', 'INR', 'Net 30 days', 'GST 12% extra (HSN applicable)'
+WHERE NOT EXISTS (SELECT 1 FROM org_profile);
+
+INSERT INTO org_offices (org_profile_id, office_code, office_name, address_line, city, state, country, postal_code, is_default)
+SELECT
+    op.id, s.office_code, s.office_name, s.address_line, s.city, s.state, s.country, s.postal_code, s.is_default
+FROM (SELECT id FROM org_profile ORDER BY updated_at ASC LIMIT 1) op
+CROSS JOIN (VALUES
+    ('BLR-01', 'Bangalore HQ & Plant', 'Electronic City Phase 1, Hosur Road', 'Bangalore', 'Karnataka', 'IN', '560100', TRUE),
+    ('MYS-01', 'Mysore Plant', 'Hebbal Industrial Area, Outer Ring Road', 'Mysore', 'Karnataka', 'IN', '570016', FALSE),
+    ('MUM-01', 'Mumbai Regional Office', 'MIDC Industrial Estate, Andheri East', 'Mumbai', 'Maharashtra', 'IN', '400093', FALSE),
+    ('CHN-01', 'Chennai Plant & Warehouse', 'SIPCOT Industrial Park, Oragadam', 'Chennai', 'Tamil Nadu', 'IN', '602105', FALSE)
+) AS s(office_code, office_name, address_line, city, state, country, postal_code, is_default)
+WHERE NOT EXISTS (SELECT 1 FROM org_offices);
 
 -- 16. Read-Only Analytical Views (exclude soft-deleted RFx and child rows)
 CREATE OR REPLACE VIEW v_comparison_grid AS

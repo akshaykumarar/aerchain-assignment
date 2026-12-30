@@ -195,6 +195,10 @@ def _serialize_rfx_row(row: dict[str, Any]) -> dict[str, Any]:
         "buyer_company": row["buyer_company"],
         "category": row.get("category") or "Corrugated Packaging",
         "status": row["status"],
+        "delivery_office_id": str(row["delivery_office_id"]) if row.get("delivery_office_id") else None,
+        "delivery_location": row.get("delivery_location") or "",
+        "buyer_state": row.get("buyer_state") or "",
+        "buyer_country": row.get("buyer_country") or "IN",
         "fx_rate_usd_inr": str(row["fx_rate_usd_inr"]) if isinstance(row.get("fx_rate_usd_inr"), Decimal) else row.get("fx_rate_usd_inr"),
         "fx_rate_source": row.get("fx_rate_source", ""),
         "fx_rate_date": row.get("fx_rate_date", ""),
@@ -286,7 +290,8 @@ def list_active_rfx(*, search: str | None = None, status: str | None = None) -> 
             cur.execute(
                 f"""
                 SELECT r.id, r.rfx_number, r.rfx_code, r.title, r.buyer_company, r.category,
-                       r.status, r.fx_rate_usd_inr, r.fx_rate_source, r.fx_rate_date,
+                       r.status, r.delivery_office_id, r.delivery_location, r.buyer_state, r.buyer_country,
+                       r.fx_rate_usd_inr, r.fx_rate_source, r.fx_rate_date,
                        r.created_at, r.updated_at,
                        (SELECT COUNT(*) FROM rfx_line_items l WHERE l.rfx_id = r.id AND l.active = TRUE AND l.deleted_at IS NULL) AS line_count,
                        (SELECT COUNT(*) FROM rfx_vendors rv WHERE rv.rfx_id = r.id AND rv.deleted_at IS NULL) AS vendor_count,
@@ -322,7 +327,8 @@ def list_deleted_rfx(*, search: str | None = None) -> list[dict[str, Any]]:
             cur.execute(
                 f"""
                 SELECT r.id, r.rfx_number, r.rfx_code, r.title, r.buyer_company, r.category,
-                       r.status, r.fx_rate_usd_inr, r.fx_rate_source, r.fx_rate_date,
+                       r.status, r.delivery_office_id, r.delivery_location, r.buyer_state, r.buyer_country,
+                       r.fx_rate_usd_inr, r.fx_rate_source, r.fx_rate_date,
                        r.created_at, r.updated_at, r.deleted_at, r.deleted_by, r.delete_reason,
                        (SELECT COUNT(*) FROM rfx_line_items l WHERE l.rfx_id = r.id AND l.deleted_batch_id = r.deleted_batch_id) AS line_count,
                        (SELECT COUNT(*) FROM rfx_vendors rv WHERE rv.rfx_id = r.id AND rv.deleted_batch_id = r.deleted_batch_id) AS vendor_count,
@@ -343,7 +349,8 @@ def get_active_rfx_detail(rfx_id: UUID) -> dict[str, Any]:
             cur.execute(
                 """
                 SELECT r.id, r.rfx_number, r.rfx_code, r.title, r.buyer_company, r.category,
-                       r.status, r.fx_rate_usd_inr, r.fx_rate_source, r.fx_rate_date,
+                       r.status, r.delivery_office_id, r.delivery_location, r.buyer_state, r.buyer_country,
+                       r.fx_rate_usd_inr, r.fx_rate_source, r.fx_rate_date,
                        r.created_at, r.updated_at,
                        (SELECT COUNT(*) FROM rfx_line_items l WHERE l.rfx_id = r.id AND l.active = TRUE AND l.deleted_at IS NULL) AS line_count,
                        (SELECT COUNT(*) FROM rfx_vendors rv WHERE rv.rfx_id = r.id AND rv.deleted_at IS NULL) AS vendor_count,
@@ -362,11 +369,12 @@ def get_active_rfx_detail(rfx_id: UUID) -> dict[str, Any]:
 def create_rfx(
     *,
     title: str,
-    buyer_company: str,
+    buyer_company: str = "",
     buyer_contact: str = "",
     buyer_email: str = "",
     category: str = "Corrugated Packaging",
     description: str = "",
+    delivery_office_id: UUID | None = None,
     delivery_location: str = "",
     buyer_state: str = "",
     buyer_country: str = "IN",
@@ -384,8 +392,40 @@ def create_rfx(
 ) -> tuple[dict[str, Any], bool]:
     """Create a new RFx with UUID PK and PostgreSQL sequence-owned rfx_number.
 
+    When `delivery_office_id` is provided, org legal name and delivery city/state/country
+    are resolved server-side from `org_profile` + `org_offices` (buyer never re-types company name).
     Returns (payload, is_idempotent_replay).
     """
+    resolved_company = buyer_company.strip()
+    resolved_loc = delivery_location.strip()
+    resolved_state = buyer_state.strip()
+    resolved_country = buyer_country.strip().upper() or "IN"
+    resolved_payment = payment_terms.strip()
+    resolved_tax = tax_treatment.strip()
+
+    if delivery_office_id is not None:
+        from backend.app.services.org_service import get_office_with_org
+        office = get_office_with_org(delivery_office_id)
+        if not resolved_company:
+            resolved_company = str(office["org_legal_name"])
+        if not resolved_loc:
+            addr_bits = [office.get("office_name"), office.get("address_line"), office.get("city"), office.get("state")]
+            resolved_loc = ", ".join(str(b).strip() for b in addr_bits if b and str(b).strip())
+        if not resolved_state:
+            resolved_state = str(office.get("state") or "")
+        resolved_country = str(office.get("country") or "IN").upper()
+        if not resolved_payment and office.get("default_payment_terms"):
+            resolved_payment = str(office["default_payment_terms"])
+        if not resolved_tax and office.get("default_tax_treatment"):
+            resolved_tax = str(office["default_tax_treatment"])
+    elif not resolved_company:
+        from backend.app.services.org_service import get_org_profile_and_offices
+        org = get_org_profile_and_offices()
+        if org["profile"]:
+            resolved_company = str(org["profile"]["legal_name"])
+        else:
+            raise ValueError("Either delivery_office_id or buyer_company is required.")
+
     clean_idem = idempotency_key.strip() if idempotency_key and idempotency_key.strip() else None
     new_id = uuid4()
     placeholder_code = f"RFX-PENDING-{new_id.hex[:12]}"
@@ -406,19 +446,19 @@ def create_rfx(
                 """
                 INSERT INTO rfx (
                     id, rfx_code, idempotency_key, title, buyer_company, buyer_contact, buyer_email,
-                    category, description, delivery_location, buyer_state, buyer_country,
+                    category, description, delivery_office_id, delivery_location, buyer_state, buyer_country,
                     incoterm_freight_basis, tax_treatment, payment_terms, validity_days, contract_duration_months,
                     fx_rate_usd_inr, fx_rate_source, fx_rate_date
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (idempotency_key) DO NOTHING
                 RETURNING *
                 """,
                 (
-                    new_id, placeholder_code, clean_idem, title.strip(), buyer_company.strip(),
+                    new_id, placeholder_code, clean_idem, title.strip(), resolved_company,
                     buyer_contact.strip(), buyer_email.strip(), category.strip(), description.strip(),
-                    delivery_location.strip(), buyer_state.strip(), (buyer_country.strip().upper() or "IN"),
-                    incoterm_freight_basis.strip(), tax_treatment.strip(), payment_terms.strip(),
+                    delivery_office_id, resolved_loc, resolved_state, resolved_country,
+                    incoterm_freight_basis.strip(), resolved_tax, resolved_payment,
                     validity_days, contract_duration_months,
                     fx_rate_usd_inr, fx_rate_source.strip(), fx_rate_date.strip(),
                 ),

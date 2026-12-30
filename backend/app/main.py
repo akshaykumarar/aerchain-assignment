@@ -13,6 +13,7 @@ from backend.app.api.comparison import router as comparison_router
 from backend.app.api.copilot_and_comms import router as copilot_comms_router
 from backend.app.api.intelligence import router as intelligence_router
 from backend.app.api.issues_and_award import router as issues_award_router
+from backend.app.api.org import router as org_router
 from backend.app.api.revisions import router as revisions_router
 from backend.app.api.rfx_lifecycle import router as rfx_lifecycle_router
 from backend.app.api.sharing import router as sharing_router
@@ -50,6 +51,7 @@ app.add_middleware(
 
 
 app.include_router(rfx_lifecycle_router)
+app.include_router(org_router)
 app.include_router(vendors_router)
 app.include_router(intelligence_router)
 app.include_router(comparison_router)

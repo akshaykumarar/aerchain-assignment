@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { ArchiveRestore, ArrowRight, Plus, Search, ShieldAlert, Trash2 } from "lucide-react";
-import { createRfx, restoreRfx, softDeleteRfx, type RfxSummary } from "../api/client";
+import { Archive, ArchiveRestore, ArrowRight, MapPin, Plus, Search, ShieldAlert } from "lucide-react";
+import { restoreRfx, softDeleteRfx, type RfxSummary } from "../api/client";
+import { CreateRfxWizard } from "./CreateRfxWizard";
 
 interface RfxDashboardProps {
-  mode: "active" | "deleted";
+  mode: "active" | "archived";
   activeItems: RfxSummary[];
-  deletedItems: RfxSummary[];
+  archivedItems: RfxSummary[];
   loading: boolean;
   error: string | null;
   search: string;
   onSearchChange: (q: string) => void;
   onOpenRfx: (id: string) => void;
-  onSwitchMode: (mode: "active" | "deleted") => void;
+  onCreatedRfx: (created: RfxSummary) => Promise<void>;
+  onSwitchMode: (mode: "active" | "archived") => void;
   onChanged: (message?: string) => Promise<void>;
 }
 
@@ -22,38 +24,24 @@ function formatDate(iso?: string | null): string {
   return d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
 
-function generateIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
-    const bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-  }
-  return `idem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
 export function RfxDashboard({
   mode,
   activeItems,
-  deletedItems,
+  archivedItems,
   loading,
   error,
   search,
   onSearchChange,
   onOpenRfx,
+  onCreatedRfx,
   onSwitchMode,
   onChanged,
 }: RfxDashboardProps) {
-  const [deleteTarget, setDeleteTarget] = useState<RfxSummary | null>(null);
-  const [deletePassword, setDeletePassword] = useState("");
-  const [deleteReason, setDeleteReason] = useState("");
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [archiveTarget, setArchiveTarget] = useState<RfxSummary | null>(null);
+  const [archivePassword, setArchivePassword] = useState("");
+  const [archiveReason, setArchiveReason] = useState("");
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [archiving, setArchiving] = useState(false);
 
   const [restoreTarget, setRestoreTarget] = useState<RfxSummary | null>(null);
   const [restoreReason, setRestoreReason] = useState("");
@@ -61,35 +49,26 @@ export function RfxDashboard({
   const [restoring, setRestoring] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newCompany, setNewCompany] = useState("");
-  const [newCategory, setNewCategory] = useState("Corrugated Packaging");
-  const [newBuyerState, setNewBuyerState] = useState("Maharashtra");
-  const [newBuyerCountry, setNewBuyerCountry] = useState("IN");
-  const [seedDefaults, setSeedDefaults] = useState(true);
-  const [createKey, setCreateKey] = useState(() => generateIdempotencyKey());
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
 
-  const items = mode === "active" ? activeItems : deletedItems;
+  const items = mode === "active" ? activeItems : archivedItems;
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget || !deletePassword) return;
-    setDeleting(true);
-    setDeleteError(null);
+  const handleConfirmArchive = async () => {
+    if (!archiveTarget || !archivePassword) return;
+    setArchiving(true);
+    setArchiveError(null);
     try {
-      const res = await softDeleteRfx(deleteTarget.id, {
-        password: deletePassword,
-        reason: deleteReason.trim(),
+      const res = await softDeleteRfx(archiveTarget.id, {
+        password: archivePassword,
+        reason: archiveReason.trim(),
       });
-      setDeleteTarget(null);
-      setDeletePassword("");
-      setDeleteReason("");
-      await onChanged(`${res.display_ref} moved to Deleted RFx. Its ID will never be reused.`);
+      setArchiveTarget(null);
+      setArchivePassword("");
+      setArchiveReason("");
+      await onChanged(`${res.display_ref} moved to Archived RFx. Its ID will never be reused.`);
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : "Deletion failed");
+      setArchiveError(e instanceof Error ? e.message : "Archive failed");
     } finally {
-      setDeleting(false);
+      setArchiving(false);
     }
   };
 
@@ -110,83 +89,34 @@ export function RfxDashboard({
     }
   };
 
-  const handleCreate = async () => {
-    if (newTitle.trim().length < 2 || newCompany.trim().length < 2) return;
-    setCreating(true);
-    setCreateError(null);
-    try {
-      const created = await createRfx({
-        title: newTitle.trim(),
-        buyer_company: newCompany.trim(),
-        category: newCategory.trim() || "Corrugated Packaging",
-        buyer_state: newBuyerState.trim(),
-        buyer_country: newBuyerCountry.trim() || "IN",
-        seed_default_questionnaire: seedDefaults,
-        idempotency_key: createKey,
-      });
-      setCreateOpen(false);
-      setNewTitle("");
-      setNewCompany("");
-      setCreateKey(generateIdempotencyKey());
-      await onChanged(`${created.display_ref} created.`);
-    } catch (e) {
-      setCreateError(e instanceof Error ? e.message : "Creation failed");
-    } finally {
-      setCreating(false);
-    }
-  };
-
   return (
     <div>
-      {/* Toolbar */}
+      {/* Clean single-row toolbar — redundant Active/Archived body tabs removed (handled in top nav) */}
       <div className="toolbar" style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-          <div className="toggle-rail" role="tablist" aria-label="RFx dashboard view">
-            <button
-              className={`toggle-pill ${mode === "active" ? "active" : ""}`}
-              onClick={() => onSwitchMode("active")}
-            >
-              Active RFx ({activeItems.length})
-            </button>
-            <button
-              className={`toggle-pill ${mode === "deleted" ? "active" : ""}`}
-              onClick={() => onSwitchMode("deleted")}
-            >
-              Deleted RFx ({deletedItems.length})
-            </button>
-          </div>
-          <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-            <Search size={13} style={{ position: "absolute", left: 10, color: "var(--body-muted)" }} />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search RFx #1343, title, company…"
-              style={{
-                padding: "7px 10px 7px 30px",
-                border: "1px solid var(--hairline-strong)",
-                borderRadius: 4,
-                fontSize: 12.5,
-                minWidth: 250,
-              }}
-            />
-          </div>
+        <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+          <Search size={13} style={{ position: "absolute", left: 10, color: "var(--body-muted)" }} />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={mode === "active" ? "Search active RFx #1343, title, office…" : "Search archived RFx…"}
+            style={{
+              padding: "7px 10px 7px 30px",
+              border: "1px solid var(--hairline-strong)",
+              borderRadius: 4,
+              fontSize: 12.5,
+              minWidth: 290,
+            }}
+          />
         </div>
         {mode === "active" && (
-          <button
-            className="btn-primary"
-            onClick={() => {
-              setCreateError(null);
-              setCreateKey(generateIdempotencyKey());
-              setCreateOpen(true);
-            }}
-          >
+          <button className="btn-primary" onClick={() => setCreateOpen(true)}>
             <Plus size={13} /> New RFx
           </button>
         )}
       </div>
 
-      {mode === "deleted" && (
+      {mode === "archived" && (
         <div
           className="section-card"
           style={{
@@ -200,7 +130,7 @@ export function RfxDashboard({
         >
           <ShieldAlert size={18} color="#9a3412" style={{ flexShrink: 0, marginTop: 2 }} />
           <div style={{ fontSize: 12.5, color: "#78350f" }}>
-            <strong>Soft-Deleted Recovery View.</strong> Records shown here are excluded from active dashboards, calculations, comparisons, exports, and analyst queries. Documents and audit history remain preserved, and deleted RFx IDs are never reused. Restoring preserves the original RFx ID and only restores child rows from that deletion event.
+            <strong>Archived RFx Recovery Console.</strong> Archived records are hidden from active dashboards, calculations, comparisons, exports, and analyst queries. All documents, versions, and audit history remain preserved, and archived RFx IDs are never reused. Restoring returns the RFx with its original ID.
           </div>
         </div>
       )}
@@ -211,12 +141,12 @@ export function RfxDashboard({
       {!loading && !error && items.length === 0 && (
         <div className="section-card" style={{ textAlign: "center", padding: "36px 20px", color: "var(--body-muted)" }}>
           <div className="eyebrow" style={{ marginBottom: 6 }}>
-            {mode === "active" ? "No Active RFx Records" : "No Deleted RFx Records"}
+            {mode === "active" ? "No Active RFx Records" : "No Archived RFx Records"}
           </div>
           <div style={{ fontSize: 13 }}>
             {mode === "active"
-              ? "Create a new RFx or adjust your search filter."
-              : "Soft-deleted RFx records will appear here for explicit recovery."}
+              ? "Click “New RFx” to pick a delivery office and launch a sourcing event."
+              : "Archived RFx events will appear here for explicit recovery."}
           </div>
         </div>
       )}
@@ -229,182 +159,155 @@ export function RfxDashboard({
             gap: 14,
           }}
         >
-          {items.map((item) => {
+          {items.map((rfx) => {
             const isActive = mode === "active";
+            const deliverLabel = rfx.buyer_state
+              ? `${rfx.delivery_location ? `${rfx.delivery_location.split(",")[0]} · ` : ""}${rfx.buyer_state}`
+              : rfx.buyer_company;
             return (
-            <div
-              key={item.id}
-              className={`section-card ${isActive ? "rfx-card-clickable" : ""}`}
-              role={isActive ? "button" : undefined}
-              tabIndex={isActive ? 0 : undefined}
-              aria-label={isActive ? `Open ${item.display_ref} — ${item.title}` : undefined}
-              onClick={isActive ? () => onOpenRfx(item.id) : undefined}
-              onKeyDown={
-                isActive
-                  ? (e) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        onOpenRfx(item.id);
-                      }
-                    }
-                  : undefined
-              }
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-                borderColor: mode === "deleted" ? "#f59e0b" : "var(--hairline-strong)",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-                <div>
-                  <div
-                    className="mono"
-                    style={{
-                      display: "inline-block",
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      padding: "2px 8px",
-                      borderRadius: 4,
-                      background: mode === "deleted" ? "#fff6e0" : "#010120",
-                      color: mode === "deleted" ? "#9a3412" : "#c8f6f9",
-                      letterSpacing: "0.03em",
-                    }}
-                  >
-                    {item.display_ref}
-                  </div>
-                  <h3 style={{ margin: "8px 0 0", fontSize: 16, fontWeight: 500, lineHeight: 1.3 }}>
-                    {item.title}
-                  </h3>
-                  <div style={{ fontSize: 12.5, color: "var(--body-muted)", marginTop: 4 }}>
-                    {item.buyer_company} · {item.category || "Corrugated Packaging"}
-                  </div>
-                </div>
-                <span
-                  className="status-pill"
-                  style={{
-                    background: mode === "deleted" ? "#fee2e2" : item.status === "approved" ? "#e4fbf7" : "#f3f4f6",
-                    color: mode === "deleted" ? "#991b1b" : item.status === "approved" ? "#065f46" : "#374151",
-                  }}
-                >
-                  {mode === "deleted" ? "Deleted" : item.status.toUpperCase()}
-                </span>
-              </div>
-
               <div
-                className="mono"
+                key={rfx.id}
+                role={isActive ? "button" : undefined}
+                tabIndex={isActive ? 0 : undefined}
+                onClick={() => {
+                  if (isActive) onOpenRfx(rfx.id);
+                }}
+                onKeyDown={(e) => {
+                  if (isActive && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    onOpenRfx(rfx.id);
+                  }
+                }}
+                className="section-card"
                 style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
-                  gap: 8,
-                  padding: "10px 0",
-                  borderTop: "1px solid var(--hairline)",
-                  borderBottom: "1px solid var(--hairline)",
-                  fontSize: 11,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                  cursor: isActive ? "pointer" : "default",
+                  borderColor: isActive ? "var(--hairline)" : "#fcd34d",
+                  background: isActive ? "#ffffff" : "#fffdf5",
+                  transition: "border-color 0.15s ease, box-shadow 0.15s ease",
                 }}
               >
-                <div>
-                  <div style={{ color: "var(--body-muted)" }}>Lines</div>
-                  <div style={{ fontWeight: 600, marginTop: 2 }}>{item.line_count ?? 0}</div>
-                </div>
-                <div>
-                  <div style={{ color: "var(--body-muted)" }}>Vendors</div>
-                  <div style={{ fontWeight: 600, marginTop: 2 }}>{item.vendor_count ?? 0}</div>
-                </div>
-                <div>
-                  <div style={{ color: "var(--body-muted)" }}>FX (USD→INR)</div>
-                  <div style={{ fontWeight: 600, marginTop: 2 }}>₹{Number(item.fx_rate_usd_inr).toFixed(2)}</div>
-                </div>
-              </div>
-
-              {mode === "active" ? (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto", gap: 8 }}>
-                  <span className="mono" style={{ fontSize: 10.5, color: "var(--body-muted)" }}>
-                    {item.open_issues_count ?? 0} open issues
-                  </span>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      style={{ color: "#991b1b", borderColor: "#fecaca" }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDeleteTarget(item);
-                        setDeletePassword("");
-                        setDeleteReason("");
-                        setDeleteError(null);
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                    >
-                      <Trash2 size={12} /> Delete
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenRfx(item.id);
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                    >
-                      Open <ArrowRight size={12} />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: "auto" }}>
-                  <div className="mono" style={{ fontSize: 11, color: "var(--body-muted)" }}>
-                    Deleted: {formatDate(item.deleted_at)} {item.deleted_by ? `by ${item.deleted_by}` : ""}
-                  </div>
-                  {item.delete_reason && (
-                    <div style={{ fontSize: 12, color: "#78350f", background: "#fff6e0", padding: "6px 8px", borderRadius: 4 }}>
-                      Reason: {item.delete_reason}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                  <div>
+                    <div className="eyebrow" style={{ color: isActive ? "#2e2689" : "#9a3412" }}>
+                      {rfx.display_ref} · {rfx.category || "Procurement"}
                     </div>
-                  )}
-                  <button
-                    className="btn-primary"
-                    style={{ alignSelf: "flex-end" }}
-                    onClick={() => {
-                      setRestoreTarget(item);
-                      setRestoreReason("");
-                      setRestoreError(null);
+                    <h3 style={{ margin: "4px 0 2px", fontSize: 16.5, fontWeight: 500, letterSpacing: "-0.01em" }}>
+                      {rfx.title}
+                    </h3>
+                    <div style={{ fontSize: 12, color: "var(--body-muted)", display: "flex", alignItems: "center", gap: 4 }}>
+                      <MapPin size={11} /> {deliverLabel}
+                    </div>
+                  </div>
+                  <span
+                    className="mono"
+                    style={{
+                      fontSize: 10,
+                      padding: "2px 6px",
+                      borderRadius: 3,
+                      background: isActive ? "#e4fbf7" : "#fef3c7",
+                      color: isActive ? "#065f46" : "#92400e",
+                      textTransform: "uppercase",
+                      flexShrink: 0,
                     }}
                   >
-                    <ArchiveRestore size={12} /> Restore {item.display_ref}
-                  </button>
+                    {isActive ? rfx.status : "archived"}
+                  </span>
                 </div>
-              )}
-            </div>
-          );
+
+                <div className="mono" style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 11, color: "var(--body-muted)" }}>
+                  <span>{rfx.line_count ?? 0} lines</span>
+                  <span>{rfx.vendor_count ?? 0} suppliers</span>
+                  <span>{rfx.open_issues_count ?? 0} open issues</span>
+                </div>
+
+                {!isActive && (
+                  <div className="mono" style={{ fontSize: 10.5, color: "#78350f", background: "#fef3c7", padding: "6px 8px", borderRadius: 4 }}>
+                    Archived {formatDate(rfx.deleted_at)}
+                    {rfx.delete_reason ? ` · Reason: ${rfx.delete_reason}` : ""}
+                  </div>
+                )}
+
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto", paddingTop: 8, borderTop: "1px solid var(--hairline)" }}>
+                  {isActive ? (
+                    <>
+                      <button
+                        type="button"
+                        className="btn-outline"
+                        style={{ padding: "5px 9px", fontSize: 11.5, color: "#9a3412", display: "inline-flex", alignItems: "center", gap: 4 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setArchiveError(null);
+                          setArchivePassword("");
+                          setArchiveReason("");
+                          setArchiveTarget(rfx);
+                        }}
+                      >
+                        <Archive size={12} /> Archive
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={{ padding: "5px 12px", fontSize: 12, display: "inline-flex", alignItems: "center", gap: 4 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenRfx(rfx.id);
+                        }}
+                      >
+                        Open <ArrowRight size={12} />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="mono" style={{ fontSize: 10, color: "var(--body-muted)" }}>ID reserved forever</span>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={{ padding: "5px 12px", fontSize: 12, display: "inline-flex", alignItems: "center", gap: 4 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setRestoreError(null);
+                          setRestoreReason("");
+                          setRestoreTarget(rfx);
+                        }}
+                      >
+                        <ArchiveRestore size={12} /> Restore
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
           })}
         </div>
       )}
 
-      {/* Password-Gated Soft Delete Confirmation Modal */}
-      {deleteTarget && (
-        <div className="drawer-scrim" onClick={() => !deleting && setDeleteTarget(null)}>
+      {/* Password-Gated Archive Confirmation Modal */}
+      {archiveTarget && (
+        <div className="drawer-scrim" onClick={() => !archiving && setArchiveTarget(null)}>
           <div
             className="section-card"
             style={{ width: 460, maxWidth: "92vw", margin: "auto", background: "#ffffff", boxShadow: "var(--shadow-float)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="eyebrow" style={{ color: "#991b1b" }}>Confirm Soft Deletion</div>
+            <div className="eyebrow" style={{ color: "#9a3412" }}>Confirm Archive</div>
             <h3 style={{ margin: "6px 0 8px", fontSize: 18, fontWeight: 500 }}>
-              Delete {deleteTarget.display_ref}
+              Archive {archiveTarget.display_ref}
             </h3>
             <p style={{ fontSize: 13, margin: "0 0 12px", color: "var(--body-muted)" }}>
-              <strong>{deleteTarget.title}</strong> ({deleteTarget.display_ref}) will be soft-deleted and hidden from the active dashboard, calculations, comparisons, and analyst queries. All documents, history, and decisions are preserved. <strong>{deleteTarget.display_ref}</strong> will never be reused.
+              <strong>{archiveTarget.title}</strong> ({archiveTarget.display_ref}) will be archived and hidden from active dashboards, calculations, comparisons, and analyst queries. All documents, history, and decisions remain preserved and can be restored anytime from <strong>Archived RFx</strong>. <strong>{archiveTarget.display_ref}</strong> will never be reused.
             </p>
             <div style={{ display: "grid", gap: 10 }}>
               <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
-                <span style={{ fontWeight: 500 }}>Deletion password</span>
+                <span style={{ fontWeight: 500 }}>Archive password</span>
                 <input
                   type="password"
                   autoComplete="off"
-                  value={deletePassword}
-                  onChange={(e) => setDeletePassword(e.target.value)}
-                  placeholder="Enter deletion password"
+                  value={archivePassword}
+                  onChange={(e) => setArchivePassword(e.target.value)}
+                  placeholder="Enter archive password"
                   style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }}
                 />
               </label>
@@ -412,28 +315,28 @@ export function RfxDashboard({
                 <span style={{ fontWeight: 500 }}>Reason (optional, saved to audit log)</span>
                 <input
                   type="text"
-                  value={deleteReason}
-                  onChange={(e) => setDeleteReason(e.target.value)}
-                  placeholder="e.g. Superseded or cancelled procurement event"
+                  value={archiveReason}
+                  onChange={(e) => setArchiveReason(e.target.value)}
+                  placeholder="e.g. Superseded or completed sourcing cycle"
                   style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }}
                 />
               </label>
-              {deleteError && (
+              {archiveError && (
                 <div style={{ fontSize: 12, color: "#991b1b", background: "#fee2e2", padding: "6px 8px", borderRadius: 4 }}>
-                  {deleteError}
+                  {archiveError}
                 </div>
               )}
               <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
-                <button className="btn-outline" disabled={deleting} onClick={() => setDeleteTarget(null)}>
+                <button className="btn-outline" disabled={archiving} onClick={() => setArchiveTarget(null)}>
                   Cancel
                 </button>
                 <button
                   className="btn-primary"
-                  style={{ background: "#991b1b", borderColor: "#991b1b" }}
-                  disabled={deleting || deletePassword.length === 0}
-                  onClick={() => void handleConfirmDelete()}
+                  style={{ background: "#9a3412", borderColor: "#9a3412" }}
+                  disabled={archiving || archivePassword.length === 0}
+                  onClick={() => void handleConfirmArchive()}
                 >
-                  {deleting ? "Deleting…" : `Confirm Delete ${deleteTarget.display_ref}`}
+                  {archiving ? "Archiving…" : `Archive ${archiveTarget.display_ref}`}
                 </button>
               </div>
             </div>
@@ -454,7 +357,7 @@ export function RfxDashboard({
               Restore {restoreTarget.display_ref}
             </h3>
             <p style={{ fontSize: 13, margin: "0 0 12px", color: "var(--body-muted)" }}>
-              Restore <strong>{restoreTarget.title}</strong> with its original reference (<strong>{restoreTarget.display_ref}</strong>), documents, binaries, decisions, and history? Records deleted independently prior to this RFx deletion will remain deleted.
+              Restore <strong>{restoreTarget.title}</strong> with its original reference (<strong>{restoreTarget.display_ref}</strong>), documents, binaries, decisions, and history?
             </p>
             <div style={{ display: "grid", gap: 10 }}>
               <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
@@ -476,11 +379,7 @@ export function RfxDashboard({
                 <button className="btn-outline" disabled={restoring} onClick={() => setRestoreTarget(null)}>
                   Cancel
                 </button>
-                <button
-                  className="btn-primary"
-                  disabled={restoring}
-                  onClick={() => void handleConfirmRestore()}
-                >
+                <button className="btn-primary" disabled={restoring} onClick={() => void handleConfirmRestore()}>
                   {restoring ? "Restoring…" : `Restore ${restoreTarget.display_ref}`}
                 </button>
               </div>
@@ -489,98 +388,15 @@ export function RfxDashboard({
         </div>
       )}
 
-      {/* Create New RFx Modal (idempotent) */}
+      {/* Guided Step-1 Create RFx Wizard (Delivery Office picker, zero dead buttons) */}
       {createOpen && (
-        <div className="drawer-scrim" onClick={() => !creating && setCreateOpen(false)}>
-          <div
-            className="section-card"
-            style={{ width: 440, maxWidth: "92vw", margin: "auto", background: "#ffffff", boxShadow: "var(--shadow-float)" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Create RFx</div>
-            <h3 style={{ margin: "6px 0 8px", fontSize: 18, fontWeight: 500 }}>New Procurement Event</h3>
-            <p style={{ fontSize: 12.5, margin: "0 0 12px", color: "var(--body-muted)" }}>
-              PostgreSQL will automatically assign the next sequential RFx ID.
-            </p>
-            <div style={{ display: "grid", gap: 10 }}>
-              <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
-                <span style={{ fontWeight: 500 }}>RFx title</span>
-                <input
-                  type="text"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. Corrugated Packaging Q3"
-                  style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }}
-                />
-              </label>
-              <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
-                <span style={{ fontWeight: 500 }}>Buyer company</span>
-                <input
-                  type="text"
-                  value={newCompany}
-                  onChange={(e) => setNewCompany(e.target.value)}
-                  placeholder="e.g. Sahyadri Foods Pvt Ltd"
-                  style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }}
-                />
-              </label>
-              <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
-                <span style={{ fontWeight: 500 }}>Category</span>
-                <input
-                  type="text"
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }}
-                />
-              </label>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 110px", gap: 8 }}>
-                <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
-                  <span style={{ fontWeight: 500 }}>Buyer state (for tolls)</span>
-                  <input
-                    type="text"
-                    value={newBuyerState}
-                    onChange={(e) => setNewBuyerState(e.target.value)}
-                    placeholder="Maharashtra"
-                    style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }}
-                  />
-                </label>
-                <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
-                  <span style={{ fontWeight: 500 }}>Country</span>
-                  <input
-                    type="text"
-                    value={newBuyerCountry}
-                    onChange={(e) => setNewBuyerCountry(e.target.value)}
-                    style={{ padding: 8, border: "1px solid var(--hairline-strong)", borderRadius: 4 }}
-                  />
-                </label>
-              </div>
-              <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, padding: "4px 0" }}>
-                <input
-                  type="checkbox"
-                  checked={seedDefaults}
-                  onChange={(e) => setSeedDefaults(e.target.checked)}
-                />
-                <span>Pre-load standard org questionnaire (10 editable questions)</span>
-              </label>
-              {createError && (
-                <div style={{ fontSize: 12, color: "#991b1b", background: "#fee2e2", padding: "6px 8px", borderRadius: 4 }}>
-                  {createError}
-                </div>
-              )}
-              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
-                <button className="btn-outline" disabled={creating} onClick={() => setCreateOpen(false)}>
-                  Cancel
-                </button>
-                <button
-                  className="btn-primary"
-                  disabled={creating || newTitle.trim().length < 2 || newCompany.trim().length < 2}
-                  onClick={() => void handleCreate()}
-                >
-                  {creating ? "Creating…" : "Create RFx"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <CreateRfxWizard
+          onClose={() => setCreateOpen(false)}
+          onCreated={async (created) => {
+            setCreateOpen(false);
+            await onCreatedRfx(created);
+          }}
+        />
       )}
     </div>
   );

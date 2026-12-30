@@ -110,9 +110,11 @@ export const DOC_SECTIONS: DocSection[] = [
         caption: "Application routes",
         columns: ["Path", "Who Uses It", "Purpose"],
         rows: [
-          ["/", "Buyers", "Active RFx Dashboard. Click anywhere on an RFx tile (or Open) to enter its workspace. Delete remains isolated behind password confirmation."],
+          ["/", "Buyers", "Active RFx Dashboard. Click anywhere on an RFx tile (or Open) to enter its workspace. Archive stays behind password confirmation."],
           ["/vendors", "Buyers", "Org-wide Vendor Directory, rough-to-clean internal buyer feedback notes (immutable revision history), logistics/credit/lead-time/toll profile, and longitudinal quote ledger shared across every RFx."],
-          ["/rfx/{uuid}", "Buyers", "Full 7-tab RFx workspace (Co-pilot, Comms, Comparison Grid + TCO Workbench, Revisions, Issues, Analyst, Award Memo)."],
+          ["/settings", "Buyers", "Organization legal profile, delivery offices/plants (Bangalore, Mysore, Mumbai, Chennai), and org-default 10-question template editor."],
+          ["/archived", "Buyers", "Archived RFx recovery console with selective batch-safe restore (legacy alias /deleted also supported)."],
+          ["/rfx/{uuid}", "Buyers", "6-stage sourcing workspace: 1. Setup → 2. Questionnaire → 3. Suppliers → 4. Compare → 5. Resolve → 6. Award."],
           ["/share", "Buyers", "Audit-logged export packages (ZIP, PDF, XLSX, DOCX, PNG, JPEG) and stubbed email shares."],
           ["/deleted", "Buyers", "Soft-deleted RFx recovery console with selective batch-safe restore."],
           ["/documentation", "All Users", "This searchable guide (opened in a new tab from the top-right document icon)."],
@@ -1055,7 +1057,8 @@ export const DOC_SECTIONS: DocSection[] = [
         rows: [
           ["System", "GET /api/health · GET /api/models", "DB connectivity & live OpenAI role mapping"],
           ["Documents", "GET /api/documents/{version_id}/blob · POST /api/documents/upload", "Immutable BYTEA binary storage & optional extraction"],
-          ["RFx Lifecycle", "GET /api/rfx · GET /api/rfx/deleted · POST /api/rfx · GET /api/rfx/{id} · DELETE /api/rfx/{id} · POST /api/rfx/{id}/delete · POST /api/rfx/{id}/restore · GET /api/rfx/{id}/audit-events", "Dual ID, idempotency key, password-gated soft delete & batch-safe restore"],
+          ["RFx Lifecycle", "GET /api/rfx · GET /api/rfx/archived (alias /deleted) · POST /api/rfx · GET /api/rfx/{id} · DELETE /api/rfx/{id} · POST /api/rfx/{id}/delete · POST /api/rfx/{id}/restore · GET /api/rfx/{id}/audit-events", "Dual ID, delivery_office_id auto-fill, idempotency key, password-gated Archive & batch-safe restore"],
+          ["Org Profile & Offices", "GET/PUT /api/org · GET/POST /api/org/offices · PATCH/DELETE /api/org/offices/{office_id}", "Single-org profile & multi-plant delivery offices (Bangalore, Mysore, Mumbai, Chennai) with 409 in-use archive guard"],
           ["Co-pilot & Comms", "GET /api/rfx/{id}/full · PATCH /api/rfx/{id} · PATCH /api/rfx/{id}/lines/{lid} · POST /api/rfx/{id}/questions · PATCH/DELETE /api/rfx/{id}/questions/{qid} · POST /api/rfx/{id}/questions/reorder · POST /api/rfx/{id}/questions/reset-defaults · GET /api/rfx/{id}/template.xlsx · POST /api/rfx/{id}/approve · POST /api/rfx/{id}/copilot/chat · GET /api/rfx/{id}/emails · POST /api/rfx/{id}/emails/generate-invites · POST /api/rfx/{id}/emails/reply-upload", "Editable default/custom questionnaire CRUD, 4-tab .xlsx vendor template, stubbed email outbox/inbox & live upload ingestion"],
           ["Org Vendors & Catalog", "GET/POST /api/vendors · GET/PATCH /api/vendors/{vid} · POST /api/vendors/{vid}/notes/clean · POST /api/vendors/{vid}/notes · PATCH /api/vendors/{vid}/notes/{nid} · GET /api/vendors/{vid}/notes/{nid}/revisions · POST /api/vendors/{vid}/notes/{nid}/apply-to-profile · POST /api/vendors/{vid}/quote-history · GET/POST /api/catalog/categories · GET/POST /api/catalog/items", "Org-wide vendor memory, rough-to-clean feedback notes with immutable revisions, multi-category catalog & longitudinal quote archive"],
           ["Procurement Intelligence (TCO & Rules)", "GET/POST /api/settings/default-questionnaire · GET/POST /api/rfx/{id}/relative-rules · POST /api/rfx/{id}/relative-rules/resolve · GET /api/rfx/{id}/tco · PUT /api/rfx/{id}/tco/config · POST /api/rfx/{id}/tco/recompute · PATCH /api/rfx/{id}/vendors/{vid}/logistics · GET /api/rfx/{id}/flip-thresholds · GET /api/rfx/{id}/vendor-org-notes", "Default questionnaires, relative pricing rule collision resolver, tolls/credit/lead-time TCO & ranking-stability flip thresholds"],

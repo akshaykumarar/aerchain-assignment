@@ -28,7 +28,8 @@ router = APIRouter(prefix="/api/rfx", tags=["rfx-lifecycle"])
 
 class RfxCreateRequest(BaseModel):
     title: str = Field(..., min_length=2, max_length=300, description="Human-readable RFx title.")
-    buyer_company: str = Field(..., min_length=2, max_length=200, description="Buying organization name.")
+    buyer_company: str = Field("", max_length=200, description="Optional override; auto-filled from org_profile when delivery_office_id is supplied.")
+    delivery_office_id: UUID | None = Field(None, description="Selected org delivery office UUID (auto-populates company, address, state & country).")
     buyer_contact: str = Field("", max_length=150)
     buyer_email: str = Field("", max_length=200)
     category: str = Field("Corrugated Packaging", max_length=120)
@@ -57,6 +58,10 @@ class RfxSummaryResponse(BaseModel):
     buyer_company: str
     category: str
     status: str
+    delivery_office_id: str | None = None
+    delivery_location: str = ""
+    buyer_state: str = ""
+    buyer_country: str = "IN"
     fx_rate_usd_inr: str
     fx_rate_source: str
     fx_rate_date: str
@@ -111,10 +116,16 @@ def list_rfx_endpoint(
 
 
 @router.get(
+    "/archived",
+    response_model=list[RfxSummaryResponse],
+    summary="List archived RFx records",
+    description="Alias for `/deleted` returning archived (soft-deleted) RFx records for the Archived RFx recovery view.",
+)
+@router.get(
     "/deleted",
     response_model=list[RfxSummaryResponse],
-    summary="List soft-deleted RFx records",
-    description="Returns soft-deleted RFx records for the Deleted RFx recovery view. Original UUIDs and RFx IDs are preserved.",
+    summary="List archived RFx records (legacy alias /deleted)",
+    description="Returns archived (soft-deleted) RFx records for the recovery view. Original UUIDs and RFx IDs are preserved.",
 )
 def list_deleted_rfx_endpoint(
     search: str | None = Query(None, description="Search soft-deleted RFx records by number, title, or company."),
@@ -139,27 +150,33 @@ def create_rfx_endpoint(
     idempotency_key_header: str | None = Header(None, alias="Idempotency-Key"),
 ) -> dict[str, Any]:
     idem = idempotency_key_header or body.idempotency_key
-    payload, is_replay = create_rfx(
-        title=body.title,
-        buyer_company=body.buyer_company,
-        buyer_contact=body.buyer_contact,
-        buyer_email=body.buyer_email,
-        category=body.category,
-        description=body.description,
-        delivery_location=body.delivery_location,
-        buyer_state=body.buyer_state,
-        buyer_country=body.buyer_country,
-        incoterm_freight_basis=body.incoterm_freight_basis,
-        tax_treatment=body.tax_treatment,
-        payment_terms=body.payment_terms,
-        validity_days=body.validity_days,
-        contract_duration_months=body.contract_duration_months,
-        fx_rate_usd_inr=body.fx_rate_usd_inr,
-        fx_rate_source=body.fx_rate_source,
-        fx_rate_date=body.fx_rate_date,
-        seed_default_questionnaire=body.seed_default_questionnaire,
-        idempotency_key=idem,
-    )
+    try:
+        payload, is_replay = create_rfx(
+            title=body.title,
+            buyer_company=body.buyer_company,
+            delivery_office_id=body.delivery_office_id,
+            buyer_contact=body.buyer_contact,
+            buyer_email=body.buyer_email,
+            category=body.category,
+            description=body.description,
+            delivery_location=body.delivery_location,
+            buyer_state=body.buyer_state,
+            buyer_country=body.buyer_country,
+            incoterm_freight_basis=body.incoterm_freight_basis,
+            tax_treatment=body.tax_treatment,
+            payment_terms=body.payment_terms,
+            validity_days=body.validity_days,
+            contract_duration_months=body.contract_duration_months,
+            fx_rate_usd_inr=body.fx_rate_usd_inr,
+            fx_rate_source=body.fx_rate_source,
+            fx_rate_date=body.fx_rate_date,
+            seed_default_questionnaire=body.seed_default_questionnaire,
+            idempotency_key=idem,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if is_replay:
         response.status_code = status.HTTP_200_OK
         response.headers["X-Idempotent-Replay"] = "true"
