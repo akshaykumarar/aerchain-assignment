@@ -114,7 +114,8 @@ export const DOC_SECTIONS: DocSection[] = [
           ["/vendors", "Buyers", "Org-wide Vendor Directory, Rankings & Area Fit scorecard, rough-to-clean internal buyer feedback notes (immutable revision history), logistics/credit/lead-time/toll profile, and longitudinal quote ledger shared across every RFx."],
           ["/settings", "Buyers", "Organization legal profile, delivery offices/plants (Bangalore, Mysore, Mumbai, Chennai), and org-default 10-question template editor."],
           ["/archived", "Buyers", "Archived RFx recovery console with selective batch-safe restore (legacy alias /deleted also supported)."],
-          ["/rfx/{uuid}", "Buyers", "6-stage sourcing workspace: 1. Setup → 2. Questionnaire (locked read-only once Suppliers starts) → 3. Suppliers → 4. Resolve → 5. Compare → 6. Award (side-by-side Award Memo + Talk with Analyst). Post-questionnaire stages are all accessible immediately."],
+          ["/rfx/{uuid}", "Buyers", "6-stage sourcing workspace: 1. Setup → 2. Questionnaire (locked read-only once Suppliers starts) → 3. Suppliers → 4. Resolve → 5. Compare → 6. Award (full-width Award Memo + Weighted Scorecard). A docked, collapsible RFx Agent Sidebar (⌘J / Ctrl+J) stays beside every stage and hides outside an RFx."],
+          ["Topbar Queue Badge", "All Users", "Live W:x/2 · Q:y status button showing PostgreSQL background workers (worker-1, worker-2), queued tasks, cancel, and retry controls."],
           ["/share", "Buyers", "Audit-logged export packages (ZIP, PDF, XLSX, DOCX, PNG, JPEG) and stubbed email shares."],
           ["/documentation", "All Users", "This searchable guide (opened in a new tab from the top-right document icon)."],
           ["/sudo", "Operators", "Direct-URL internal operations console (intentionally not linked in buyer navigation)."],
@@ -229,6 +230,9 @@ export const DOC_SECTIONS: DocSection[] = [
           ["full_reprocess", "Deterministic recalculation + issue sync + award scenario refresh", "After onboarding a new seller, bulk uploads, or FX/config updates."],
           ["recalc_and_sync_issues", "Recalculates normalized INR/pc matrix and refreshes INR-ranked issues", "When you only need updated grid math and issues without rebuilding the memo."],
           ["refresh_award_memo", "Recomputes exact subset award scenarios and PROVISIONAL gate", "After resolving blocker issues or updating qualification state."],
+          ["recompute_tco", "Recomputes cross-border tolls/duties, credit cost, and lead-time delay TCO", "After updating vendor logistics or org cost-of-capital assumptions."],
+          ["resolve_relative_rules", "Resolves relative pricing clauses (+10% vs last year, category discounts)", "After adding historical quote anchors or relative commercial rules."],
+          ["reset_default_questionnaire", "Resets an unlocked RFx questionnaire to the 10 org-default questions", "When starting fresh before locking the questionnaire."],
         ],
       },
     ],
@@ -326,13 +330,14 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         method: "POST",
         path: "/api/sudo/rfx/{rfx_id}/trigger",
-        summary: "Execute an idempotent operational trigger (full_reprocess, recalc_and_sync_issues, or refresh_award_memo) on one active RFx.",
+        summary: "Execute an idempotent operational trigger on one active RFx. Pass async_job=true (UI default) to queue onto the 2-worker PostgreSQL pool and receive HTTP 202.",
         headers: "Content-Type: application/json · Idempotency-Key: <unique-uuid>",
         bodyExample: JSON.stringify(
           {
             action_type: "full_reprocess",
             confirmed: true,
             note: "Reprocess after onboarding new seller",
+            async_job: true,
           },
           null,
           2
@@ -340,7 +345,7 @@ export const DOC_SECTIONS: DocSection[] = [
         curlExample: `curl -X POST http://127.0.0.1:8000/api/sudo/rfx/<RFX_UUID>/trigger \\
   -H "Content-Type: application/json" \\
   -H "Idempotency-Key: $(uuidgen)" \\
-  -d '{"action_type":"full_reprocess","confirmed":true,"note":"Reprocess after onboarding new seller"}'`,
+  -d '{"action_type":"full_reprocess","confirmed":true,"note":"Reprocess after onboarding new seller","async_job":true}'`,
       },
       {
         method: "GET",
@@ -487,15 +492,19 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "rfx-copilot",
     group: "orders-sellers",
-    title: "RFx Co-pilot & Approval Snapshots",
-    eyebrow: "Workspace Tab · Co-pilot",
+    title: "RFx Setup, BOQ Line Import & Approval Snapshots",
+    eyebrow: "Workspace Stage 1 · Setup",
     summary:
-      "Draft, audit, and edit RFx commercial terms, line items, and quality questionnaire gates alongside an AI co-pilot that flags missing specifications affecting quote comparability before locking an approved snapshot version.",
-    keywords: ["copilot", "terms", "lines", "questionnaire", "approve", "snapshot", "audit missing info"],
+      "Draft, audit, import BOQ/spec lines, and edit RFx commercial terms, line items, and quality questionnaire gates alongside an AI co-pilot that flags missing specifications affecting quote comparability before locking an approved snapshot version.",
+    keywords: ["copilot", "setup", "terms", "lines", "import", "boq", "questionnaire", "approve", "snapshot", "audit missing info"],
     steps: [
       {
         title: "Audit missing comparability info",
         detail: "Click Audit Missing Info or chat with the Co-pilot to surface gaps such as missing GSM, box weights, freight basis, GST treatment, or payment terms.",
+      },
+      {
+        title: "Import line items from an uploaded BOQ/spec file (optional)",
+        detail: "Use the Agent Sidebar upload menu (Import RFx Lines) or POST /api/rfx/{rfx_id}/lines/import-preview to extract structured preview rows with zero DB writes, then review and commit via import-commit.",
       },
       {
         title: "Edit structured Commercial Terms & Questionnaire flags",
@@ -503,7 +512,7 @@ export const DOC_SECTIONS: DocSection[] = [
       },
       {
         title: "Approve & Snapshot RFx",
-        detail: "Click Approve & Snapshot RFx to lock an immutable version snapshot and record an entry in PostgreSQL decisions.",
+        detail: "Click Complete Setup & Next: Questionnaire (or Approve & Snapshot RFx) to lock an immutable version snapshot and record an entry in PostgreSQL decisions.",
       },
     ],
     apis: [
@@ -552,6 +561,23 @@ export const DOC_SECTIONS: DocSection[] = [
         curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/copilot/chat \\
   -H "Content-Type: application/json" \\
   -d '{"message":"Audit this RFx for missing specs affecting quote comparability."}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/lines/import-preview",
+        summary: "Extract preview RFx line items (boxes & consumables) from an uploaded BOQ/spec file with zero DB writes.",
+        headers: "multipart/form-data",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/lines/import-preview \\
+  -F "file=@./boq_items.xlsx"`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/lines/import-commit",
+        summary: "Append reviewed preview line items atomically to an active RFx.",
+        headers: "Content-Type: application/json",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/lines/import-commit \\
+  -H "Content-Type: application/json" \\
+  -d '{"items":[{"item_code":"PKM-BOX-01","description":"5-Ply Shipping Carton","item_kind":"box","uom":"piece","annual_qty":"12000"}]}'`,
       },
     ],
   },
@@ -634,14 +660,21 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         method: "POST",
         path: "/api/rfx/{rfx_id}/emails/reply-upload",
-        summary: "Ingest an inbound reply from an invited vendor + optional attachment, run SHA-256 dedup, extract via OpenAI, queue pending revision if accepted quote exists, and recalculate.",
+        summary: "Ingest an inbound reply from an invited vendor + optional attachment across boxes and consumables (piece, kg, roll, meter, set). Runs latest-doc extraction, email-body reconciliation, SHA-256 dedup, and recalculation. Set async_job=true (UI default) to queue onto the 2-worker pool (HTTP 202).",
         headers: "multipart/form-data",
         curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/emails/reply-upload \\
   -F "vendor_id=<VENDOR_UUID>" \\
   -F "doc_kind=quote" \\
   -F "subject=Vendor Quotation" \\
   -F "run_extraction=true" \\
+  -F "async_job=true" \\
   -F "file=@./vendor_quote.xlsx"`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/documents/{document_version_id}/reingest",
+        summary: "Re-extract an existing document version directly from immutable document_blobs (soft-supersedes stale rows on that version; supports async_job=true).",
+        curlExample: `curl -X POST "http://127.0.0.1:8000/api/rfx/<RFX_UUID>/documents/<DOC_VERSION_UUID>/reingest?async_job=true"`,
       },
       {
         method: "POST",
@@ -782,36 +815,36 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "revisions-dedup",
     group: "evaluation",
-    title: "Quotation Revisions, Re-Quotes & Deduplication",
-    eyebrow: "Workspace Tab · Revisions",
+    title: "Quotation Revisions, Email Reconciliation, Ignore & Re-ingest",
+    eyebrow: "Workspace Stage 4 · Resolve → Revisions",
     summary:
-      "When an existing seller resends a quotation or sends a partial email amendment after an accepted quote already exists, active comparison prices remain locked until the buyer explicitly reviews the side-by-side Decimal diff and chooses Accept, Accept Selected, Clarify, or Keep Existing.",
-    keywords: ["revisions", "dedup", "duplicate", "sha256", "re-quote", "partial amendment", "accept", "reject", "clarify", "diff"],
+      "Every inbound submission runs a 3-step reconciliation: (1) extract the latest uploaded document, (2) compare the email body deterministically (plus zero-tool AI when substantive) for price/term conflicts, supplemental missing-item quotes, or prompt injections, and (3) auto-activate ONLY when zero conflicts/supplements/injections exist — otherwise hold in pending_review until the buyer explicitly decides (Accept, Accept Selected, Clarify, Keep Existing, or Ignore / Do Not Consider).",
+    keywords: ["revisions", "dedup", "duplicate", "sha256", "re-quote", "partial amendment", "accept", "reject", "clarify", "ignore", "reingest", "email body", "diff"],
     steps: [
       {
         title: "Automatic SHA-256 deduplication",
-        detail: "Uploading the exact same binary twice logs an immutable dedup_events entry (exact_sha256) and prevents double-counting.",
+        detail: "Uploading the exact same binary twice logs an immutable dedup_events entry (exact_sha256) and prevents double-counting. Soft-deleted uploads are ignored by the dedup lookup.",
       },
       {
-        title: "Side-by-side diff review",
-        detail: "Open the Revisions tab to inspect modified, added, or removed line prices, previous vs. proposed verbatim evidence, unit INR deltas, and total annual comparable impact.",
+        title: "Latest-Doc → Email-Body Check → Decision",
+        detail: "The Revisions banner shows findings side by side whenever an email body modifies, contradicts, or supplements the attached quote. Zero-conflict updates auto-activate with an audit event; conflicting or supplemental emails wait in pending_review.",
       },
       {
-        title: "Apply an explicit buyer decision",
-        detail: "Choose Accept Revised Quotation (supersedes prior version), Accept Selected Changes (partial acceptance logged via accepted_amendments), Request Clarification (drafts stubbed email), or Keep Existing Quotation (rejects revision).",
+        title: "Apply an explicit buyer decision (or Re-ingest)",
+        detail: "Choose Accept Revised Quotation, Accept Selected Changes (partial_accept via accepted_amendments), Request Clarification, Keep Existing Quotation (reject), or Ignore / Do Not Consider (status='ignored', decision action ignore_revision). Click Re-ingest on any attachment or revision card to re-run extraction directly from immutable document_blobs.",
       },
     ],
     apis: [
       {
         method: "GET",
         path: "/api/rfx/{rfx_id}/revisions?status=",
-        summary: "List quotation revisions and side-by-side Decimal diffs (optional filter: pending_review, accepted, rejected, etc.).",
+        summary: "List quotation revisions and side-by-side Decimal diffs (filter: pending_review, accepted, rejected, ignored, etc.).",
         curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/revisions",
       },
       {
         method: "POST",
         path: "/api/rfx/{rfx_id}/revisions/{revision_id}/decide",
-        summary: "Apply buyer decision (accept, reject, partial_accept, or clarify) to a pending quotation revision.",
+        summary: "Apply buyer decision (accept, reject, partial_accept, clarify, or ignore) to a pending quotation revision.",
         headers: "Content-Type: application/json",
         bodyExample: JSON.stringify(
           {
@@ -824,7 +857,7 @@ export const DOC_SECTIONS: DocSection[] = [
         ),
         curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/revisions/<REV_UUID>/decide \\
   -H "Content-Type: application/json" \\
-  -d '{"action":"accept","rationale":"Approved revised pricing"}'`,
+  -d '{"action":"ignore","rationale":"Outdated duplicate email — do not consider"}'`,
       },
       {
         method: "GET",
@@ -900,23 +933,27 @@ export const DOC_SECTIONS: DocSection[] = [
     id: "nl-analyst",
     group: "analysis-sharing",
     title: "Natural-Language Analyst, Follow-Ups & Exports",
-    eyebrow: "Workspace Stage 6 · Right Pane",
+    eyebrow: "Docked RFx Agent Sidebar · Read & Verify",
     summary:
-      "Ask open-ended procurement questions right beside the Award Memo inside 6. Award. The Analyst uses a 16-turn tool-calling loop over read-only PostgreSQL views plus the shared weighted scorecard (get_vendor_scorecard), opens scrolled to the most recent messages with a circular scroll-to-bottom arrow, verifies prose figures against persisted query_results, suggests clickable follow-up questions, renders bound charts, and exports exact XLSX, CSV, or PDF files.",
-    keywords: ["analyst", "chat", "sql", "chart", "export", "xlsx", "csv", "pdf", "tool trace", "verified numbers", "follow ups", "scorecard", "scroll to bottom"],
+      "Ask open-ended procurement questions from any stage inside an active RFx using the docked collapsible RFx Agent Sidebar (⌘J / Ctrl+J). The Analyst uses a 12-turn tool-calling loop over 8 read-only PostgreSQL views plus the shared weighted scorecard (get_vendor_scorecard), opens scrolled to the most recent messages with a circular scroll-to-bottom arrow, verifies prose figures against persisted query_results, suggests clickable follow-up questions, renders bound charts, and exports exact XLSX, CSV, or PDF files.",
+    keywords: ["analyst", "chat", "sql", "chart", "export", "xlsx", "csv", "pdf", "tool trace", "verified numbers", "follow ups", "scorecard", "scroll to bottom", "sidebar"],
     steps: [
       {
-        title: "Open a session & jump to recent messages",
-        detail: "The chat loads your latest conversation automatically scrolled to the bottom. When you scroll up to review older turns, a floating circular down-arrow button jumps smoothly back to the latest reply (showing an unread count badge if new replies arrive).",
+        title: "Open from any stage (⌘J / Ctrl+J)",
+        detail: "The Agent Sidebar stays docked beside all 6 stages inside /rfx/{uuid} and hides automatically on org-wide routes. When you scroll up to review older turns, a floating circular down-arrow button jumps smoothly back to the latest reply (showing an unread badge if new replies arrive).",
       },
       {
         title: "Ask balanced ranking or scenario questions",
-        detail: "Click one of the starter prompts or type any question across lines, vendors, weighted scorecard rankings, certificates, issues, or split scenarios. When a goal needs narrowing, clickable clarifying follow-up chips appear below the answer.",
+        detail: "Use / slash commands, starter prompts, or free text across lines, vendors, weighted scorecard rankings, TCO, revisions, certificates, issues, or split scenarios. When input is needed, structured Interactive Prompt cards and clickable follow-up chips appear below the answer.",
       },
       {
         title: "Verify numbers, inspect Tool Trace & export",
         detail: "Every assistant reply displays a deterministic verification pill (X/Y figures verified). Expand Tool Trace to see the exact SQL/scorecard/scenario tool calls, and download XLSX, CSV, or PDF strictly from persisted query_results.",
       },
+    ],
+    relatedIds: [
+      { id: "agent-sidebar-bulk", label: "Agent Sidebar, Pending Answers & Bulk Decisions" },
+      { id: "award-memo", label: "Weighted Scorecard & Award Memo" },
     ],
     apis: [
       {
@@ -1189,32 +1226,202 @@ export const DOC_SECTIONS: DocSection[] = [
     ],
   },
   {
+    id: "agent-sidebar-bulk",
+    group: "analysis-sharing",
+    title: "RFx Agent Sidebar, Action Feedback, Pending Answers & Bulk Decisions",
+    eyebrow: "IDE-Style Docked Workspace Agent",
+    summary:
+      "Inside any active RFx (/rfx/{uuid}), a persistent, drag-resizable (340px–640px, ⌘J / Ctrl+J) right-hand Agent Sidebar unifies live session logs, Pending Actions Checklist, grouped Review Summary, confirmation-gated Agent Skills, multi-purpose file uploads, pinned Pending Your Answer prompts, inline Feedback / Other Task redirection, and a 50+ item Bulk Decision matrix.",
+    keywords: ["agent", "sidebar", "cmd+j", "ctrl+j", "checklist", "explain", "pending answer", "feedback", "bulk decide", "50+", "slash commands", "skills", "updates", "upload"],
+    callouts: [
+      {
+        kind: "important",
+        title: "Zero silent AI mutations",
+        body: "Agent Skills propose structured confirmation cards (across Setup, Comms, Revisions, Commercial Controls, Award, and Sharing). Nothing is written to PostgreSQL until the buyer clicks Confirm & Execute — or uses Feedback / Other Task to redirect the AI.",
+      },
+      {
+        kind: "tip",
+        title: "Pinned Pending Your Answer dock",
+        body: "Whenever the latest assistant turn waits on a choice, number, text reply, vendor, file upload, clarifying follow-up, or unconfirmed action card, an amber Pending Your Answer banner stays pinned right above the chat composer across scroll, filters, and page reloads — with quick-click chips, Attach Expected File, Jump ↑ highlight, and a collapsed-rail indicator.",
+      },
+    ],
+    steps: [
+      {
+        title: "Filter stream & monitor live session Updates",
+        detail: "Switch between All | Chat | Updates | Actions. Updates captures live-session SUCCESS, FAILURE, WARNING, and INFO entries (plus failed model runs) via quiet 8s incremental polling, auto-pausing with a manual Retry banner if the backend returns HTTP 404.",
+      },
+      {
+        title: "Work through Pending Actions & Explain modals",
+        detail: "Expand the collapsible Pending Actions Checklist or run /review for grouped high-volume pointers with INR exposure and deep-link buttons (Open Issues →, Open Revisions →, Open Approvals →). Click Explain (?) on any item to inspect why it matters, step-by-step effects, live sample records from PostgreSQL, and payload preview.",
+      },
+      {
+        title: "Use / slash commands & multi-purpose file uploads",
+        detail: "Type / for quick commands (/review, /checklist, /compare, /issues, /revisions, /scorecard, /fx, /tco, /award, /export). Drag-drop or attach files via the paperclip menu as Vendor Quote, Certificate, Test Report, Questionnaire, New Vendor Quote, or Import RFx Lines.",
+      },
+      {
+        title: "Redirect actions with Feedback / Other Task",
+        detail: "Every Proposed Action card includes an inline feedback box so you can tell the AI to adjust scope (e.g., change a rate, filter vendors, or switch tasks) without executing the original proposal.",
+      },
+      {
+        title: "Resolve 50+ items at once with Bulk Decide",
+        detail: "Open Bulk Decide to filter across open issues, price confirmations, unanswered questions, and pending revisions by search term or vendor. Apply decisions per row or in bulk with ONE consolidated recalculation (batches >10 items auto-queue onto the 2-worker PostgreSQL pool as HTTP 202).",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/agent/activity",
+        summary: "Incremental live RFx activity feed (uploads, extraction runs, decisions, background jobs, revisions).",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/activity?limit=35",
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/agent/checklist",
+        summary: "Live deterministic Pending Actions Checklist with blockers, material gaps, awaiting vendors, and readiness state.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/checklist",
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/agent/review-summary",
+        summary: "Grouped high-volume review queue summary with INR exposure, tailored interactive_options, and deep links.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/review-summary",
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/agent/decision-items",
+        summary: "List filterable decision items (issues, price confirmations, unanswered questions, pending revisions) supporting 50+ rows.",
+        curlExample: 'curl "http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/decision-items?kind=issues"',
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/agent/bulk-decide",
+        summary: "Apply bulk buyer decisions with immutable logging and one consolidated recalculation (auto-queues batches >10 onto the worker pool with HTTP 202).",
+        headers: "Content-Type: application/json",
+        bodyExample: JSON.stringify(
+          {
+            items: [{ kind: "issue", item_id: "<ISSUE_UUID>", action: "dismiss", rationale: "Confirmed non-applicable" }],
+            async_job: true,
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/bulk-decide \\
+  -H "Content-Type: application/json" \\
+  -d '{"items":[{"kind":"issue","item_id":"<ISSUE_UUID>","action":"dismiss","rationale":"Confirmed non-applicable"}]}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/agent/execute-action",
+        summary: "Execute a buyer-confirmed action proposed by the modular RFx Agent Skills.",
+        headers: "Content-Type: application/json",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/execute-action \\
+  -H "Content-Type: application/json" \\
+  -d '{"action_kind":"recalculate_and_sync","payload":{}}'`,
+      },
+    ],
+    relatedIds: [
+      { id: "worker-queue", label: "PostgreSQL 2-Worker Queue System" },
+      { id: "nl-analyst", label: "Natural-Language Analyst & Exports" },
+    ],
+  },
+  {
+    id: "worker-queue",
+    group: "reference",
+    title: "PostgreSQL 2-Worker Queue System (W:x/2 · Q:y)",
+    eyebrow: "Background Processing & Durability",
+    summary:
+      "Heavy tasks (reply uploads, re-ingests, document uploads, bulk decisions >10 items, /sudo triggers, invite generation, and QGenerator MCP runs) run durably inside PostgreSQL (background_jobs table using FOR UPDATE SKIP LOCKED) with 2 concurrent workers (worker-1, worker-2). No Redis or Celery is required.",
+    keywords: ["queue", "workers", "background jobs", "202", "async_job", "cancel", "retry", "heartbeat", "lease", "standalone worker", "skip locked"],
+    callouts: [
+      {
+        kind: "important",
+        title: "Uploads survive restarts",
+        body: "Original document binaries commit synchronously to immutable document_blobs BEFORE a job is enqueued. Recalculation uses transaction-scoped pg_advisory_xact_lock per RFx so both workers extract in parallel without racing on current normalized flags.",
+      },
+    ],
+    tables: [
+      {
+        caption: "Worker environment configuration (.env)",
+        columns: ["Variable", "Default", "Purpose"],
+        rows: [
+          ["WORKER_ENABLED", "true", "Start embedded worker threads inside the FastAPI lifespan."],
+          ["WORKER_CONCURRENCY", "2", "Maximum concurrent jobs (worker-1, worker-2); extras wait FIFO in DB."],
+          ["WORKER_POLL_INTERVAL_SECONDS", "2.0", "Idle poll fallback interval (new enqueues wake workers immediately)."],
+          ["WORKER_STALE_LEASE_SECONDS", "300", "Re-queue abandoned running jobs after heartbeat lease expires."],
+        ],
+      },
+    ],
+    steps: [
+      {
+        title: "Monitor live status via the topbar W:x/2 · Q:y pill",
+        detail: "Click the Queue badge in the header to inspect active jobs on worker-1 and worker-2, pending queue positions (#1, #2, …), durations, error details, Cancel, and Retry actions.",
+      },
+      {
+        title: "Run an optional standalone worker process",
+        detail: "Set WORKER_ENABLED=false on web replicas and run .venv/bin/python -m backend.app.worker to scale background processing separately against the same PostgreSQL queue.",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/jobs/workers",
+        summary: "Return live worker slot activity (worker-1, worker-2), queued count, and running/recent totals.",
+        curlExample: "curl http://127.0.0.1:8000/api/jobs/workers",
+      },
+      {
+        method: "GET",
+        path: "/api/jobs?rfx_id=&status=&limit=",
+        summary: "List durable background jobs with queue positions and timestamps.",
+        curlExample: 'curl "http://127.0.0.1:8000/api/jobs?limit=25"',
+      },
+      {
+        method: "GET",
+        path: "/api/jobs/{job_id}",
+        summary: "Inspect status, progress, result payload, or failure details for one job.",
+        curlExample: "curl http://127.0.0.1:8000/api/jobs/<JOB_UUID>",
+      },
+      {
+        method: "POST",
+        path: "/api/jobs/{job_id}/cancel",
+        summary: "Cancel a queued background job before execution completes.",
+        curlExample: "curl -X POST http://127.0.0.1:8000/api/jobs/<JOB_UUID>/cancel",
+      },
+      {
+        method: "POST",
+        path: "/api/jobs/{job_id}/retry",
+        summary: "Re-enqueue a failed or cancelled job onto the PostgreSQL queue.",
+        curlExample: "curl -X POST http://127.0.0.1:8000/api/jobs/<JOB_UUID>/retry",
+      },
+    ],
+  },
+  {
     id: "api-reference",
     group: "reference",
     title: "Complete API Reference Matrix",
-    eyebrow: "Quick Lookup",
+    eyebrow: "Quick Lookup · 105 Paths / 121 Operations",
     summary:
       "Consolidated index of every FastAPI endpoint exposed by the backend. For live interactive schemas and Try-It-Out execution, open /docs on the backend host (default http://127.0.0.1:8000/docs).",
-    keywords: ["api", "reference", "endpoints", "swagger", "rest", "openapi", "matrix", "curl", "routes"],
+    keywords: ["api", "reference", "endpoints", "swagger", "rest", "openapi", "matrix", "curl", "routes", "jobs", "bulk"],
     tables: [
       {
-        caption: "All Backend Endpoint Groups",
+        caption: "All Backend Endpoint Groups (105 paths · 121 operations)",
         columns: ["Router / Area", "Method & Path", "Notes"],
         rows: [
           ["System", "GET /api/health · GET /api/models", "DB connectivity & live OpenAI role mapping"],
-          ["Documents", "GET /api/documents/{version_id}/blob · POST /api/documents/upload", "Immutable BYTEA binary storage & optional extraction"],
+          ["Background Jobs & Workers", "GET /api/jobs · GET /api/jobs/workers · GET /api/jobs/{job_id} · POST /api/jobs/{job_id}/cancel · POST /api/jobs/{job_id}/retry", "Durable PostgreSQL 2-worker queue (FOR UPDATE SKIP LOCKED), HTTP 202 async_job support"],
+          ["Documents", "GET /api/documents/{version_id}/blob · POST /api/documents/upload", "Immutable BYTEA binary storage & optional async/sync extraction"],
           ["RFx Lifecycle & Random Generator", "GET /api/rfx · GET /api/rfx/archived (alias /deleted) · POST /api/rfx · POST /api/rfx/generate-preview · POST /api/rfx/generate-commit · GET /api/rfx/{id} · DELETE /api/rfx/{id} · POST /api/rfx/{id}/delete · POST /api/rfx/{id}/restore · GET /api/rfx/{id}/audit-events", "Dual ID, AI-authored Random RFx (boxes, twine kg, tape/film roll), org FX inheritance, password-gated Archive & batch-safe restore"],
           ["Org Profile & Offices", "GET/PUT /api/org · GET/POST /api/org/offices · PATCH/DELETE /api/org/offices/{office_id}", "Single-org profile, default FX (USD=95, EUR=100 INR) & delivery offices with 409 in-use archive guard"],
-          ["Co-pilot, Lock, Comms & Approvals", "GET /api/rfx/{id}/full · PATCH /api/rfx/{id} · PATCH /api/rfx/{id}/lines/{lid} · POST /api/rfx/{id}/questions · PATCH/DELETE /api/rfx/{id}/questions/{qid} · POST /api/rfx/{id}/questions/reorder · POST /api/rfx/{id}/questions/reset-defaults · POST /api/rfx/{id}/questionnaire/lock-and-invite · POST /api/rfx/{id}/vendors/invite · GET /api/rfx/{id}/template.xlsx · POST /api/rfx/{id}/approve · POST /api/rfx/{id}/copilot/chat · GET /api/rfx/{id}/emails · POST /api/rfx/{id}/emails/reply-upload · GET /api/rfx/{id}/pending-vendors · POST /api/rfx/{id}/pending-vendors/submit · POST /api/rfx/{id}/pending-vendors/{aid}/decide", "409-enforced questionnaire lock, auto Outbox invites, new-vendor cross-check approval queue, 4-tab .xlsx template & inbound reply ingestion"],
+          ["Co-pilot, BOQ Import, Lock, Comms & Approvals", "GET /api/rfx/{id}/full · PATCH /api/rfx/{id} · PATCH /api/rfx/{id}/lines/{lid} · POST /api/rfx/{id}/lines/import-preview · POST /api/rfx/{id}/lines/import-commit · POST /api/rfx/{id}/questions · PATCH/DELETE /api/rfx/{id}/questions/{qid} · POST /api/rfx/{id}/questions/reorder · POST /api/rfx/{id}/questions/reset-defaults · POST /api/rfx/{id}/questionnaire/lock-and-invite · POST /api/rfx/{id}/vendors/invite · GET /api/rfx/{id}/template.xlsx · POST /api/rfx/{id}/approve · POST /api/rfx/{id}/copilot/chat · GET /api/rfx/{id}/emails · POST /api/rfx/{id}/emails/generate-invites · POST /api/rfx/{id}/emails/reply-upload · POST /api/rfx/{id}/documents/{vid}/reingest · GET /api/rfx/{id}/pending-vendors · POST /api/rfx/{id}/pending-vendors/submit · POST /api/rfx/{id}/pending-vendors/{aid}/decide", "409-enforced questionnaire lock, BOQ line import, auto Outbox invites, email-body reconciliation, re-ingest, new-vendor cross-check queue & 4-tab .xlsx template"],
           ["Org Vendors & Catalog", "GET/POST /api/vendors · GET /api/vendors/rankings · GET/PATCH /api/vendors/{vid} · POST /api/vendors/{vid}/notes/clean · POST /api/vendors/{vid}/notes · PATCH /api/vendors/{vid}/notes/{nid} · GET /api/vendors/{vid}/notes/{nid}/revisions · POST /api/vendors/{vid}/notes/{nid}/apply-to-profile · POST /api/vendors/{vid}/quote-history · GET/POST /api/catalog/categories · GET/POST /api/catalog/items", "Org-wide vendor memory, deterministic historical rankings & area-fit leaders, immutable note revisions, multi-category catalog & longitudinal quote archive"],
           ["Procurement Intelligence (TCO & Rules)", "GET/POST /api/settings/default-questionnaire · GET/POST /api/rfx/{id}/relative-rules · POST /api/rfx/{id}/relative-rules/resolve · GET /api/rfx/{id}/tco · PUT /api/rfx/{id}/tco/config · POST /api/rfx/{id}/tco/recompute · PATCH /api/rfx/{id}/vendors/{vid}/logistics · GET /api/rfx/{id}/flip-thresholds · GET /api/rfx/{id}/vendor-org-notes", "Default questionnaires, relative pricing rule collision resolver, tolls/credit/lead-time TCO & ranking-stability flip thresholds"],
           ["Comparison", "GET /api/rfx/{id}/comparison · GET /api/rfx/{id}/evidence/cell · GET /api/rfx/{id}/documents/{vid}/page/{n} · POST /api/rfx/{id}/recalc", "Normalized grid, 2-click provenance, PDF page PNG preview"],
-          ["Revisions & Dedup", "GET /api/rfx/{id}/revisions · POST /api/rfx/{id}/revisions/{rev_id}/decide · GET /api/rfx/{id}/dedup-events", "Immutable version control & SHA-256 deduplication"],
+          ["Revisions & Dedup", "GET /api/rfx/{id}/revisions · POST /api/rfx/{id}/revisions/{rev_id}/decide · GET /api/rfx/{id}/dedup-events", "Email reconciliation, Ignore/Do Not Consider, immutable version control & SHA-256 dedup"],
           ["Issues, FX, Scorecard & Award", "GET /api/rfx/{id}/issues · POST /api/rfx/{id}/issues/sync · POST /api/rfx/{id}/issues/{iid}/resolve · GET /api/rfx/{id}/decisions · GET/PUT /api/rfx/{id}/currency · POST /api/rfx/{id}/fx · GET /api/rfx/{id}/award/memo · GET /api/rfx/{id}/award/scorecard · PUT /api/rfx/{id}/award/scorecard/config · GET /api/rfx/{id}/award/final · POST /api/rfx/{id}/award/finalize · POST /api/rfx/{id}/award/scenario", "INR-ranked issues, trigger-protected decisions, USD/EUR FX, weighted 3-pillar scorecard, final award state & unrestricted max_vendors scenarios"],
-          ["NL Analyst", "GET/POST /api/rfx/{id}/analyst/sessions · GET /api/analyst/sessions/{sid}/messages · POST /api/analyst/sessions/{sid}/ask · GET /api/analyst/exports/{qid}", "16-turn tool-calling loop with get_vendor_scorecard, read-only SQL views, prose verifier, follow-up chips, XLSX/CSV/PDF exports"],
+          ["NL Analyst, Agent Sidebar & Bulk Decide", "GET/POST /api/rfx/{id}/analyst/sessions · GET /api/analyst/sessions/{sid}/messages · POST /api/analyst/sessions/{sid}/ask · GET /api/analyst/exports/{qid} · GET /api/rfx/{id}/agent/activity · GET /api/rfx/{id}/agent/checklist · GET /api/rfx/{id}/agent/review-summary · GET /api/rfx/{id}/agent/decision-items · POST /api/rfx/{id}/agent/bulk-decide · POST /api/rfx/{id}/agent/execute-action", "12-turn tool-calling loop over 8 read-only views + modular Agent Skills, live activity/checklist, grouped review summary, confirmation-gated actions, 50+ item Bulk Decide & XLSX/CSV/PDF exports"],
           ["QGenerator MCP Integration", "GET /api/integrations/qgenerator/health · GET /api/integrations/qgenerator/tools · POST /api/integrations/qgenerator/generate-package", "Streamable HTTP MCP client for test-packet generation (API keys never exposed to frontend)"],
           ["Data Sharing", "GET /api/rfx/share/eligible · GET /api/rfx/{id}/share/options · POST /api/rfx/{id}/share/export · POST /api/rfx/{id}/share/email-save", "6 export formats + stubbed email share"],
-          ["Operator (/sudo)", "GET /api/sudo/rfx · GET /api/sudo/vendors · GET /api/sudo/rfx/{id}/vendors · POST /api/sudo/rfx/{id}/vendors · POST /api/sudo/rfx/{id}/vendors/{vid}/ai-check · PATCH /api/sudo/rfx/{id}/vendors/{vid} · POST /api/sudo/rfx/{id}/vendors/{vid}/smart-modify · POST /api/sudo/rfx/{id}/trigger (incl. recompute_tco, resolve_relative_rules, reset_default_questionnaire) · GET /api/sudo/rfx/{id}/executions", "Idempotent seller create/link, AI-checked modify & re-quote routing, reprocessing, TCO, rule & questionnaire triggers"],
+          ["Operator (/sudo)", "GET /api/sudo/rfx · GET /api/sudo/vendors · GET /api/sudo/rfx/{id}/vendors · POST /api/sudo/rfx/{id}/vendors · POST /api/sudo/rfx/{id}/vendors/{vid}/ai-check · PATCH /api/sudo/rfx/{id}/vendors/{vid} · POST /api/sudo/rfx/{id}/vendors/{vid}/smart-modify · POST /api/sudo/rfx/{id}/trigger · GET /api/sudo/rfx/{id}/executions", "Idempotent seller create/link, AI-checked modify & re-quote routing, reprocessing, TCO, rule & questionnaire triggers (async_job queue support)"],
         ],
       },
     ],
@@ -1232,9 +1439,10 @@ export const DOC_SECTIONS: DocSection[] = [
         caption: "Common HTTP responses & how to resolve them",
         columns: ["Code", "Situation", "Resolution"],
         rows: [
-          ["400 Bad Request", "confirmed=false on a /sudo action, invalid action_type, or missing rationale.", "Confirm explicitly in the modal (confirmed=true) and supply required inputs."],
+          ["202 Accepted", "Heavy task queued onto the PostgreSQL 2-worker pool (async_job=true or bulk batch >10).", "Monitor progress in the topbar W:x/2 · Q:y Queue drawer or poll GET /api/jobs/{job_id}."],
+          ["400 Bad Request", "confirmed=false on a /sudo action, unsupported upload extension, invalid action_type, or missing rationale.", "Confirm explicitly in the modal (confirmed=true), use supported file formats, and supply required inputs."],
           ["403 Forbidden", "Incorrect RFX_DELETE_PASSWORD supplied during archive.", "Verify RFX_DELETE_PASSWORD in server .env; failed attempts are logged safely with zero secret stored."],
-          ["404 Not Found", "RFx ID does not exist or has been archived.", "Check Active RFx Dashboard (/) or restore the record from Archived RFx (/archived)."],
+          ["404 Not Found", "RFx ID does not exist/archived, OR a stale backend server lacks newer /agent/* or /api/jobs routes.", "Check Active RFx Dashboard (/) or restore from /archived. On Agent Sidebar 404, restart uvicorn so latest routes load, then click Retry."],
           ["409 Conflict", "Questionnaire already locked (read-only), delivery office in use, duplicate vendor_code, seller already linked, or Idempotency-Key reused across different RFx IDs.", "Once locked for Suppliers & Invites, questionnaires cannot be edited. For sellers, use Modify (AI Check) or set link_existing_if_code_exists=true."],
           ["503 Service Unavailable", "RFX_DELETE_PASSWORD unset on server, or OpenAI live model validation failed.", "Configure required .env keys and check GET /api/models."],
         ],

@@ -94,11 +94,13 @@ interface ChatMessage {
     open_blocker_material_issues?: number;
     is_provisional?: boolean;
     model_id?: string;
+    needs_clarification?: boolean;
     follow_up_questions?: string[];
     proposed_actions?: ProposedAction[];
     interactive_prompts?: InteractivePrompt[];
     ui_directives?: UiDirective[];
   };
+  needs_clarification?: boolean;
   follow_up_questions?: string[];
   proposed_actions?: ProposedAction[];
   interactive_prompts?: InteractivePrompt[];
@@ -311,6 +313,7 @@ export function AgentSidebar({
   const [bulkModal, setBulkModal] = useState<{ open: boolean; kind: DecisionKind; issueType?: string | null }>({ open: false, kind: "issues" });
   const [feedbackOpen, setFeedbackOpen] = useState<Record<string, boolean>>({});
   const [feedbackDraft, setFeedbackDraft] = useState<Record<string, string>>({});
+  const [highlightMsgId, setHighlightMsgId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!explainData) return;
@@ -961,6 +964,96 @@ export function AgentSidebar({
 
   const failCount = externalLogs.filter((l) => l.status === "failure").length;
 
+  // Detect any unanswered expected reply / confirmation from the latest assistant turn
+  // so users never lose track of what the Agent is waiting for (even across scroll/filter/reload).
+  const pendingExpected = useMemo(() => {
+    let lastUserIdx = -1;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === "user") {
+        lastUserIdx = i;
+        break;
+      }
+    }
+    const items: {
+      id: string;
+      msgId: string;
+      kind: "prompt" | "clarification" | "action";
+      expectedLabel: string;
+      text: string;
+      quickOptions?: { label: string; value: string }[];
+      inputMode?: InteractivePrompt["input_mode"];
+    }[] = [];
+
+    for (let i = lastUserIdx + 1; i < messages.length; i++) {
+      const m = messages[i];
+      if (m.role !== "assistant") continue;
+      const prompts = m.interactive_prompts || m.basis?.interactive_prompts || [];
+      prompts.forEach((pr, pi) => {
+        const pKey = `${m.id}:${pr.id || pi}`;
+        if (!promptAnswers[pKey]) {
+          const modeMap: Record<InteractivePrompt["input_mode"], string> = {
+            single_choice: "Single choice",
+            multi_choice: "Multi choice",
+            number: "Number",
+            text: "Text reply",
+            vendor_select: "Vendor",
+            file_upload: "File upload",
+          };
+          items.push({
+            id: `p:${pKey}`,
+            msgId: m.id,
+            kind: "prompt",
+            expectedLabel: modeMap[pr.input_mode] || "Answer",
+            text: pr.question,
+            inputMode: pr.input_mode,
+            quickOptions: (pr.options || []).slice(0, 3).map((o) => ({ label: o.label, value: `${pr.question} → ${o.value}` })),
+          });
+        }
+      });
+
+      const needsClar = Boolean(m.needs_clarification ?? m.basis?.needs_clarification);
+      const fqs = m.follow_up_questions || m.basis?.follow_up_questions || [];
+      if (needsClar && fqs.length > 0 && prompts.length === 0) {
+        items.push({
+          id: `c:${m.id}`,
+          msgId: m.id,
+          kind: "clarification",
+          expectedLabel: "Clarification",
+          text: fqs[0],
+          quickOptions: fqs.slice(0, 3).map((fq) => ({ label: fq, value: fq })),
+        });
+      }
+
+      const acts = m.proposed_actions || m.basis?.proposed_actions || [];
+      acts.forEach((a, ai) => {
+        const aKey = `${m.id}:${a.proposal_id || ai}`;
+        const st = actionStates[aKey]?.state || "idle";
+        if (st === "idle" || st === "error") {
+          items.push({
+            id: `a:${aKey}`,
+            msgId: m.id,
+            kind: "action",
+            expectedLabel: "Confirm / Feedback",
+            text: a.title,
+          });
+        }
+      });
+    }
+    return items;
+  }, [messages, promptAnswers, actionStates]);
+
+  const jumpToMessage = useCallback((msgId: string) => {
+    if (filter === "updates") setFilter("chat");
+    setHighlightMsgId(msgId);
+    window.setTimeout(() => {
+      const el = scrollRef.current?.querySelector(`[data-msg-id="${msgId}"]`);
+      if (el instanceof HTMLElement) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 40);
+    window.setTimeout(() => setHighlightMsgId((cur) => (cur === msgId ? null : cur)), 2000);
+  }, [filter]);
+
   if (collapsed) {
     return (
       <aside className="rfx-agent-rail" aria-label="Agent Sidebar Collapsed">
@@ -975,9 +1068,9 @@ export function AgentSidebar({
           <span className="eyebrow" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", fontSize: 10 }}>
             Agent
           </span>
-          {(checklist.blocker_count > 0 || unreadUpdates > 0 || failCount > 0) && (
-            <span className="mono" style={{ background: failCount > 0 ? "#dc2626" : "#fc4c02", color: "#fff", borderRadius: 4, fontSize: 10, padding: "2px 4px" }}>
-              {checklist.blocker_count + unreadUpdates + failCount}
+          {(checklist.blocker_count > 0 || unreadUpdates > 0 || failCount > 0 || pendingExpected.length > 0) && (
+            <span className="mono" style={{ background: failCount > 0 ? "#dc2626" : pendingExpected.length > 0 ? "#d97706" : "#fc4c02", color: "#fff", borderRadius: 4, fontSize: 10, padding: "2px 4px" }}>
+              {checklist.blocker_count + unreadUpdates + failCount + pendingExpected.length}
             </span>
           )}
         </button>
@@ -1350,11 +1443,14 @@ export function AgentSidebar({
             return (
               <div
                 key={m.id}
+                data-msg-id={m.id}
                 className="section-card"
                 style={{
                   padding: "10px 12px",
                   background: m.role === "user" ? "#f4f4f5" : "#ffffff",
                   borderLeft: m.role === "user" ? "3px solid #000000" : "3px solid #bdbbff",
+                  outline: highlightMsgId === m.id ? "2px solid #d97706" : "none",
+                  transition: "outline-color 200ms ease",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4 }}>
@@ -1531,22 +1627,42 @@ export function AgentSidebar({
                   );
                 })}
 
-                {(m.follow_up_questions || m.basis?.follow_up_questions || []).length > 0 && prompts.length === 0 && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
-                    {(m.follow_up_questions || m.basis?.follow_up_questions || []).slice(0, 3).map((fq, fi) => (
-                      <button
-                        key={fi}
-                        type="button"
-                        className="btn-outline"
-                        disabled={busy}
-                        onClick={() => void sendQuestion(fq)}
-                        style={{ fontSize: 10.5, textTransform: "none", fontFamily: "var(--font-sans)", padding: "3px 7px", whiteSpace: "normal", textAlign: "left" }}
-                      >
-                        {fq}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {(m.follow_up_questions || m.basis?.follow_up_questions || []).length > 0 && prompts.length === 0 && (() => {
+                  const needsClar = Boolean(m.needs_clarification ?? m.basis?.needs_clarification);
+                  const fqs = (m.follow_up_questions || m.basis?.follow_up_questions || []).slice(0, 3);
+                  return (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        padding: needsClar ? "8px 10px" : 0,
+                        background: needsClar ? "#fffdf5" : "transparent",
+                        border: needsClar ? "1px solid #f59e0b" : "none",
+                        borderLeft: needsClar ? "3px solid #d97706" : "none",
+                        borderRadius: 4,
+                      }}
+                    >
+                      {needsClar && (
+                        <div className="eyebrow" style={{ color: "#92400e", fontSize: 9.5, marginBottom: 4 }}>
+                          Waiting for your answer · Choose or reply below
+                        </div>
+                      )}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                        {fqs.map((fq, fi) => (
+                          <button
+                            key={fi}
+                            type="button"
+                            className="btn-outline"
+                            disabled={busy}
+                            onClick={() => void sendQuestion(fq)}
+                            style={{ fontSize: 10.5, textTransform: "none", fontFamily: "var(--font-sans)", padding: "3px 7px", whiteSpace: "normal", textAlign: "left", background: needsClar ? "#ffffff" : undefined }}
+                          >
+                            {fq}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {m.tool_calls && m.tool_calls.length > 0 && (
                   <details style={{ marginTop: 6 }}>
@@ -1589,6 +1705,71 @@ export function AgentSidebar({
           <button type="button" className="chat-scroll-btn" style={{ bottom: 96, right: 16, width: 34, height: 34 }} onClick={() => scrollToBottom("smooth")} title="Scroll to bottom">
             <ArrowDown size={15} />
           </button>
+        )}
+
+        {/* Pinned Pending Expected Answer Banner (so user is never lost across scroll/filters/reloads) */}
+        {pendingExpected.length > 0 && !busy && (
+          <div
+            style={{
+              background: "#fffbeb",
+              borderTop: "2px solid #d97706",
+              borderBottom: "1px solid #fcd34d",
+              padding: "7px 10px",
+              display: "grid",
+              gap: 5,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+              <span className="eyebrow" style={{ color: "#92400e", fontSize: 9.5 }}>
+                Pending Your Answer ({pendingExpected.length}) · {pendingExpected[0].expectedLabel}
+              </span>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ fontSize: 9.5, padding: "1px 6px", color: "#92400e", borderColor: "#f59e0b", background: "#ffffff" }}
+                onClick={() => jumpToMessage(pendingExpected[0].msgId)}
+              >
+                Jump ↑
+              </button>
+            </div>
+            <div style={{ fontSize: 11.5, color: "#451a03", fontWeight: 500, lineHeight: 1.35 }}>
+              {pendingExpected[0].text}
+            </div>
+            {pendingExpected[0].inputMode === "file_upload" && (
+              <div>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ fontSize: 10, padding: "2px 7px", background: "#ffffff" }}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <Paperclip size={10} /> Attach Expected File
+                </button>
+              </div>
+            )}
+            {pendingExpected[0].quickOptions && pendingExpected[0].quickOptions.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                {pendingExpected[0].quickOptions.map((opt, oi) => (
+                  <button
+                    key={oi}
+                    type="button"
+                    className="btn-outline"
+                    disabled={busy}
+                    style={{ fontSize: 10, padding: "2px 6px", textTransform: "none", fontFamily: "var(--font-sans)", background: "#ffffff", maxWidth: "100%", whiteSpace: "normal", textAlign: "left" }}
+                    onClick={() => {
+                      if (pendingExpected[0].kind === "prompt") {
+                        const pk = pendingExpected[0].id.replace(/^p:/, "");
+                        setPromptAnswers((prev) => ({ ...prev, [pk]: opt.value }));
+                      }
+                      void sendQuestion(opt.value);
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         {/* Composer */}
@@ -1665,7 +1846,13 @@ export function AgentSidebar({
                   void sendQuestion(input);
                 }
               }}
-              placeholder={attachedFile ? "Optional email body / note to reconcile with file…" : "Ask, run any action, type /review, or drop a file…"}
+              placeholder={
+                attachedFile
+                  ? "Optional email body / note to reconcile with file…"
+                  : pendingExpected.length > 0
+                    ? `Reply to pending ${pendingExpected[0].expectedLabel.toLowerCase()}…`
+                    : "Ask, run any action, type /review, or drop a file…"
+              }
               style={{ flex: 1, resize: "none", border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "7px 9px", fontSize: 12.5, fontFamily: "var(--font-sans)", lineHeight: 1.4 }}
             />
             <button type="button" className="btn-primary" disabled={busy || loading || (!input.trim() && !attachedFile)} onClick={() => void sendQuestion(input)} style={{ padding: "8px 11px" }} title={attachedFile ? "Upload & Process" : "Send"}>

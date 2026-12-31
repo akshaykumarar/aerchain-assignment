@@ -5,7 +5,7 @@
 > **Delivery Office:** Bangalore HQ & Plant (`BLR-01`, Karnataka, IN)
 > **Org FX Defaults:** `1 USD = ₹95.00` · `1 EUR = ₹100.00`
 > **Vendor Packets Folder:** `data/demo_runs/final-10sku-packing-blr/` (single zip: `final-10sku-packing-blr_packets.zip`)
-> **Pre-Demo State:** Approved, questionnaire locked (6 Qs), **10 stubbed (fake SMTP) Outbox invite emails sent**, **0 vendor replies ingested**.
+> **Pre-Demo State (originally staged):** Approved, questionnaire locked (6 Qs), **10 stubbed (fake SMTP) Outbox invite emails sent**. *(Update note: Sahyadri `v2` (`sahyadri_packwell_10sku_quote.xlsx`) was later recovered via immutable `Re-ingest` with `10/10` lines normalized cleanly, and the live **2-Worker Queue (`W:x/2 · Q:y`)**, **RFx Agent Sidebar (`⌘J / Ctrl+J`)**, **Email-Body Reconciliation / `Ignore`**, and **Bulk Decide** are now ready to demo during uploads.)*
 
 ---
 
@@ -97,8 +97,8 @@ Go back to **`3. Suppliers` → `Live Evaluator Upload`** and drop the 3 files f
 
 ---
 
-### Scene 5 — Weighted Award Memo + Side-by-Side Grounded Analyst (`6. Award`) *(~2 min)*
-- **Click:** **`6. Award`**.
+### Scene 5 — Weighted Award Memo + Docked RFx Agent Sidebar (`6. Award` & `⌘J / Ctrl+J`, ~2 min)
+- **Click:** **`6. Award`** (full-width **Weighted Vendor Scorecard & Award Memo**), with the **docked RFx Agent Sidebar** (`⌘J / Ctrl+J`) beside it.
 - **Left side — Weighted Vendor Scorecard & Award Memo:**
   - Walk through the **3 pillars**: **Commercial (35%) · Technical (35%) · Historical (30%)** — powered by the existing org-wide buyer feedback notes across all 10 suppliers!
   - Click **`Cost-First (60/25/15)`** → **`Balanced (35/35/30)`** → **`Quality-First`** to show live pure-`Decimal` re-ranking (no LLM arithmetic!).

@@ -90,6 +90,14 @@ export function InteractivePromptCard({
       : Boolean(customVal.trim() || selectedSingle);
 
   const opts = prompt.options || [];
+  const expectedModeLabel: Record<InteractivePrompt["input_mode"], string> = {
+    single_choice: "Single choice",
+    multi_choice: "Multiple choice",
+    number: "Number",
+    text: "Text reply",
+    vendor_select: "Select vendor",
+    file_upload: "File attachment",
+  };
 
   return (
     <div
@@ -97,15 +105,21 @@ export function InteractivePromptCard({
         marginTop: 8,
         padding: "10px 12px",
         background: "#fffdf5",
-        border: "1px solid #fcd34d",
+        border: "1px solid #f59e0b",
+        borderLeft: "3px solid #d97706",
         borderRadius: 4,
         display: "grid",
         gap: 8,
       }}
     >
       <div>
-        <div className="eyebrow" style={{ color: "#92400e" }}>Input Needed</div>
-        <div style={{ fontSize: 12.5, fontWeight: 500, color: "#1c1917", marginTop: 2 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
+          <div className="eyebrow" style={{ color: "#92400e" }}>Waiting for your answer</div>
+          <span className="mono" style={{ fontSize: 9.5, color: "#78350f", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 4, padding: "1px 5px" }}>
+            Expected: {expectedModeLabel[prompt.input_mode]}
+          </span>
+        </div>
+        <div style={{ fontSize: 12.5, fontWeight: 500, color: "#1c1917", marginTop: 3 }}>
           {prompt.question}
         </div>
         {prompt.why_it_matters && (

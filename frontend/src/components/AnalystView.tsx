@@ -619,6 +619,31 @@ export function AnalystView({
         )}
       </div>
 
+      {/* Pinned Waiting-for-Answer Strip */}
+      {(() => {
+        const last = messages[messages.length - 1];
+        if (!last || last.role !== "assistant" || busy) return null;
+        const needsClar = Boolean(last.needs_clarification ?? last.basis?.needs_clarification);
+        const fqs = last.follow_up_questions || last.basis?.follow_up_questions || [];
+        const pendingActs = (last.proposed_actions || last.basis?.proposed_actions || []).filter((p, idx) => {
+          const st = actionStates[`${last.id}:${p.proposal_id || idx}`]?.state || "idle";
+          return st === "idle" || st === "error";
+        });
+        if (!needsClar && pendingActs.length === 0) return null;
+        return (
+          <div style={{ background: "#fffbeb", border: "1px solid #f59e0b", borderLeft: "3px solid #d97706", borderRadius: 4, padding: "8px 12px", display: "grid", gap: 4 }}>
+            <div className="eyebrow" style={{ color: "#92400e", fontSize: 9.5 }}>
+              {pendingActs.length > 0
+                ? `Waiting for your confirmation (${pendingActs.length} pending action${pendingActs.length > 1 ? "s" : ""})`
+                : "Waiting for your answer to narrow the recommendation"}
+            </div>
+            <div style={{ fontSize: 12, color: "#451a03" }}>
+              {pendingActs.length > 0 ? pendingActs[0].title : fqs[0]}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Prompt Input Bar */}
       <form
         onSubmit={(e) => {
