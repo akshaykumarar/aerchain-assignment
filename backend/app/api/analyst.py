@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from backend.app.db.connection import get_conn
 from backend.app.services.agent_activity_service import (
     build_rfx_pending_checklist,
+    build_rfx_review_summary,
     list_rfx_activity,
 )
 from backend.app.services.analyst_service import ask_analyst, create_or_get_session, execute_agent_action
@@ -147,6 +148,15 @@ def get_agent_checklist(rfx_id: UUID) -> dict[str, Any]:
     except RfxNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return build_rfx_pending_checklist(rfx_id)
+
+
+@router.get("/api/rfx/{rfx_id}/agent/review-summary", summary="Grouped high-volume review summary with actionable pointers & deep links")
+def get_agent_review_summary(rfx_id: UUID) -> dict[str, Any]:
+    try:
+        ensure_active_rfx(rfx_id)
+    except RfxNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return build_rfx_review_summary(rfx_id)
 
 
 @router.post("/api/rfx/{rfx_id}/agent/execute-action", summary="Execute a buyer-confirmed action proposed by the Procurement Agent")

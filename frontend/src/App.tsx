@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Lock, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, PanelRightClose, PanelRightOpen, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fetchCellEvidence, fetchComparison, fetchDeletedRfxList, fetchRfxList, triggerRecalc, type RfxSummary } from "./api/client";
-import { AgentSidebar } from "./components/AgentSidebar";
+import { AgentSidebar, type SidebarLogEntry } from "./components/AgentSidebar";
 import { AwardMemoView } from "./components/AwardMemoView";
 import { CommsView } from "./components/CommsView";
 import { CurrencyConverterModal } from "./components/CurrencyConverterModal";
@@ -120,6 +120,22 @@ export function App() {
     }
   });
   const [sidebarRefresh, setSidebarRefresh] = useState(0);
+  const [sidebarLogs, setSidebarLogs] = useState<SidebarLogEntry[]>([]);
+  const pushSidebarLog = useCallback((entry: Omit<SidebarLogEntry, "id" | "created_at">) => {
+    setSidebarLogs((prev) => [
+      ...prev,
+      { ...entry, id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, created_at: new Date().toISOString() },
+    ].slice(-120));
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    pushSidebarLog({
+      title: toast.toLowerCase().includes("fail") || toast.toLowerCase().includes("error") ? "Error" : "Action Completed",
+      detail: toast,
+      status: toast.toLowerCase().includes("fail") || toast.toLowerCase().includes("error") ? "failure" : "success",
+    });
+  }, [toast, pushSidebarLog]);
   const [fxModalOpen, setFxModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerLoading, setDrawerLoading] = useState(false);
@@ -586,7 +602,11 @@ export function App() {
           <CommsView
             rfxId={data.rfx.id}
             vendors={data.all_invited_vendors || data.vendors}
-            onUploaded={() => loadData(data.rfx.id)}
+            onUploaded={async () => {
+              pushSidebarLog({ title: "Suppliers / Comms updated", detail: "Refreshed RFx state after vendor/upload action.", status: "success", link: { stage: "compare", sub_tab: null, label: "Open Compare →" } });
+              await loadData(data.rfx.id);
+              setSidebarRefresh((n) => n + 1);
+            }}
           />
         )}
 
@@ -602,11 +622,22 @@ export function App() {
               </button>
             </div>
             {resolveSub === "revisions" ? (
-              <RevisionReviewView rfxId={data.rfx.id} onMutated={() => loadData(data.rfx.id)} />
+              <RevisionReviewView
+                rfxId={data.rfx.id}
+                onMutated={async () => {
+                  pushSidebarLog({ title: "Revision decision applied", detail: "Recalculated active quote comparison.", status: "success", link: { stage: "compare", sub_tab: null, label: "Open Compare →" } });
+                  await loadData(data.rfx.id);
+                  setSidebarRefresh((n) => n + 1);
+                }}
+              />
             ) : (
               <IssuesView
                 rfxId={data.rfx.id}
-                onMutated={() => loadData(data.rfx.id)}
+                onMutated={async () => {
+                  pushSidebarLog({ title: "Issue updated", detail: "Decision logged and comparison synced.", status: "success" });
+                  await loadData(data.rfx.id);
+                  setSidebarRefresh((n) => n + 1);
+                }}
                 onOpenSuppliers={() => setActiveTab("suppliers")}
               />
             )}
@@ -1042,9 +1073,17 @@ export function App() {
           collapsed={sidebarCollapsed}
           width={sidebarWidth}
           refreshSignal={sidebarRefresh}
+          externalLogs={sidebarLogs}
+          onPushLog={pushSidebarLog}
+          onClearLogs={() => setSidebarLogs([])}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           onResizeWidth={setSidebarWidth}
-          onNavigateStage={(st) => setActiveTab(st)}
+          onNavigateStage={(st, subTab) => {
+            setActiveTab(st);
+            if (st === "resolve" && (subTab === "issues" || subTab === "revisions")) {
+              setResolveSub(subTab);
+            }
+          }}
           onMutated={async () => {
             await loadData(data.rfx.id);
             setSidebarRefresh((n) => n + 1);

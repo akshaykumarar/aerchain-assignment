@@ -251,8 +251,123 @@ def list_rfx_activity(rfx_id: UUID, *, after: str | None = None, limit: int = 50
                     created_at=_iso(r["created_at"]),
                 ))
 
+            # 8. Failed AI / extraction runs (so failures always appear live in red)
+            cur.execute(
+                """
+                SELECT id, purpose, model_id, status, error_message, created_at
+                FROM model_execution_runs
+                WHERE rfx_id = %s AND status IN ('failed', 'refused', 'timeout', 'invalid_output')
+                  AND (%s::timestamptz IS NULL OR created_at > %s::timestamptz)
+                ORDER BY created_at DESC LIMIT %s
+                """,
+                (rfx_id, after_dt, after_dt, min(cap, 15)),
+            )
+            for r in cur.fetchall():
+                events.append(ActivityEvent(
+                    id=f"runfail:{r['id']}",
+                    kind="document",
+                    title=f"AI Run Failed ({r['purpose']})",
+                    detail=str(r["error_message"] or f"Status: {r['status']} ({r['model_id']})")[:240],
+                    actor=str(r["model_id"] or "openai"),
+                    severity="blocker",
+                    created_at=_iso(r["created_at"]),
+                    metadata={"status": r["status"], "purpose": r["purpose"]},
+                ))
+
     events.sort(key=lambda e: e.created_at, reverse=True)
     return [e.model_dump() for e in events[:cap]]
+
+
+def build_rfx_review_summary(rfx_id: UUID) -> dict[str, Any]:
+    """Deterministically summarize high-volume review items into compact grouped pointers with deep links."""
+    pointers: list[dict[str, Any]] = []
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT i.issue_type, i.severity,
+                       COUNT(*) AS cnt,
+                       COALESCE(SUM(i.inr_impact), 0) AS total_inr,
+                       ARRAY_AGG(DISTINCT v.vendor_code ORDER BY v.vendor_code) FILTER (WHERE v.vendor_code IS NOT NULL) AS vendor_codes
+                FROM issues i
+                LEFT JOIN vendors v ON v.id = i.vendor_id
+                WHERE i.rfx_id = %s AND i.status = 'open' AND i.deleted_at IS NULL
+                GROUP BY i.issue_type, i.severity
+                ORDER BY CASE i.severity WHEN 'blocker' THEN 1 WHEN 'material' THEN 2 ELSE 3 END,
+                         COALESCE(SUM(i.inr_impact), 0) DESC,
+                         COUNT(*) DESC
+                """,
+                (rfx_id,),
+            )
+            issue_groups = [dict(r) for r in cur.fetchall()]
+
+            cur.execute(
+                """
+                SELECT COUNT(*) AS cnt, COALESCE(SUM(ABS(COALESCE(total_comparable_impact_inr, 0))), 0) AS total_inr
+                FROM quotation_revisions
+                WHERE rfx_id = %s AND status IN ('pending_review', 'clarification_requested') AND deleted_at IS NULL
+                """,
+                (rfx_id,),
+            )
+            rev_row = cur.fetchone()
+            rev_cnt = int(rev_row["cnt"])
+
+            cur.execute(
+                "SELECT COUNT(*) AS cnt FROM pending_vendor_approvals WHERE rfx_id = %s AND status = 'pending' AND deleted_at IS NULL",
+                (rfx_id,),
+            )
+            pv_cnt = int(cur.fetchone()["cnt"])
+
+    total_open_issues = sum(int(g["cnt"]) for g in issue_groups)
+    for g in issue_groups[:8]:
+        vcodes = g.get("vendor_codes") or []
+        label = str(g["issue_type"]).replace("_", " ").title()
+        pointers.append({
+            "id": f"grp:{g['issue_type']}:{g['severity']}",
+            "severity": g["severity"],
+            "title": f"{int(g['cnt'])}× {label}",
+            "vendors": vcodes,
+            "inr_at_stake": _fmt_inr(g["total_inr"]),
+            "ask_prompt": f"Summarize all open {label} issues (vendors: {', '.join(vcodes) or 'all'}) as crisp pointers and let me choose whether to confirm, draft clarifications, or dismiss them.",
+            "link": {"stage": "resolve", "sub_tab": "issues", "label": "Open Issues →"},
+        })
+
+    if rev_cnt > 0:
+        pointers.insert(0, {
+            "id": "grp:pending_revisions",
+            "severity": "blocker",
+            "title": f"{rev_cnt}× Pending Revision(s) / Email Conflicts",
+            "vendors": [],
+            "inr_at_stake": _fmt_inr(rev_row["total_inr"]),
+            "ask_prompt": "Summarize every pending revision and email-body conflict so I can approve, partially accept, clarify, or ignore each.",
+            "link": {"stage": "resolve", "sub_tab": "revisions", "label": "Open Revisions →"},
+        })
+
+    if pv_cnt > 0:
+        pointers.insert(0, {
+            "id": "grp:pending_vendors",
+            "severity": "blocker",
+            "title": f"{pv_cnt}× Unlisted New-Vendor Approval(s)",
+            "vendors": [],
+            "inr_at_stake": None,
+            "ask_prompt": "Summarize pending new-vendor submissions and help me approve, link, or reject them.",
+            "link": {"stage": "suppliers", "sub_tab": "approvals", "label": "Open Approvals →"},
+        })
+
+    return {
+        "total_open_issues": total_open_issues,
+        "pending_revisions": rev_cnt,
+        "pending_vendor_approvals": pv_cnt,
+        "group_count": len(issue_groups),
+        "pointers": pointers,
+        "review_links": [
+            {"stage": "resolve", "sub_tab": "issues", "label": f"Resolve Issues ({total_open_issues})"},
+            {"stage": "resolve", "sub_tab": "revisions", "label": f"Pending Revisions ({rev_cnt})"},
+            {"stage": "suppliers", "sub_tab": "approvals", "label": f"Vendor Approvals ({pv_cnt})"},
+            {"stage": "compare", "sub_tab": None, "label": "Comparison Grid"},
+            {"stage": "award", "sub_tab": None, "label": "Award Memo"},
+        ],
+    }
 
 
 def build_rfx_pending_checklist(rfx_id: UUID) -> dict[str, Any]:

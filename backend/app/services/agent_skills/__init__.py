@@ -118,6 +118,14 @@ SKILL_TOOL_SPECS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "summarize_review_queue",
+            "description": "Deterministically group high-volume open issues, pending revisions, and new-vendor approvals by type/vendor/INR impact with direct workspace links.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_template_download_link",
             "description": "Return the downloadable 4-tab standard org Excel quote template URL and share export options for this RFx.",
             "parameters": {"type": "object", "properties": {}, "required": []},
@@ -192,6 +200,9 @@ def dispatch_skill_read(name: str, args: dict[str, Any], rfx_id: UUID) -> dict[s
     if name == "get_checklist":
         from backend.app.services.agent_activity_service import build_rfx_pending_checklist
         return build_rfx_pending_checklist(rfx_id)
+    if name == "summarize_review_queue":
+        from backend.app.services.agent_activity_service import build_rfx_review_summary
+        return build_rfx_review_summary(rfx_id)
     if name == "get_template_download_link":
         return {
             "template_xlsx_url": f"/api/rfx/{rfx_id}/template.xlsx",
