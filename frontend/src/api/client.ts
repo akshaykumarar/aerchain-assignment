@@ -284,6 +284,55 @@ export async function fetchAwardMemo(rfxId: string): Promise<AwardMemoResponse> 
   return res.json();
 }
 
+export async function fetchVendorScorecard(
+  rfxId: string,
+  overrides?: {
+    commercial_weight?: number | string;
+    technical_weight?: number | string;
+    historical_weight?: number | string;
+    cost_basis?: "tco_if_known" | "landed_if_known" | "base";
+    qualified_only?: boolean;
+  }
+): Promise<import("../types/phase4").VendorScorecardResponse> {
+  const params = new URLSearchParams();
+  if (overrides) {
+    if (overrides.commercial_weight !== undefined) params.set("commercial_weight", String(overrides.commercial_weight));
+    if (overrides.technical_weight !== undefined) params.set("technical_weight", String(overrides.technical_weight));
+    if (overrides.historical_weight !== undefined) params.set("historical_weight", String(overrides.historical_weight));
+    if (overrides.cost_basis !== undefined) params.set("cost_basis", overrides.cost_basis);
+    if (overrides.qualified_only !== undefined) params.set("qualified_only", String(overrides.qualified_only));
+  }
+  const qs = params.toString() ? `?${params.toString()}` : "";
+  const res = await fetch(`/api/rfx/${rfxId}/award/scorecard${qs}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.detail || `Failed to load vendor scorecard (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function saveScorecardConfig(
+  rfxId: string,
+  payload: {
+    commercial_weight: number;
+    technical_weight: number;
+    historical_weight: number;
+    cost_basis: "tco_if_known" | "landed_if_known" | "base";
+    qualified_only: boolean;
+  }
+): Promise<import("../types/phase4").VendorScorecardResponse> {
+  const res = await fetch(`/api/rfx/${rfxId}/award/scorecard/config`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.detail || `Failed to save scorecard config (${res.status})`);
+  }
+  return res.json();
+}
+
 export async function runCustomScenario(
   rfxId: string,
   payload: {

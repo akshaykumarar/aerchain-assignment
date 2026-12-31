@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, Mail, PackageCheck } from "lucide-react";
+import { InlineSpinner, LoadingBanner, SkeletonCard } from "./LoadingState";
 
 interface ShareRfxOption {
   id: string;
@@ -38,6 +39,8 @@ export function ShareDataView({ onNotify }: { onNotify: (msg: string) => void })
   const [includeRevisions, setIncludeRevisions] = useState(false);
   const [fmt, setFmt] = useState("zip");
   const [busyExport, setBusyExport] = useState(false);
+  const [loadingRfx, setLoadingRfx] = useState(true);
+  const [loadingOptions, setLoadingOptions] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Stubbed email sharing state
@@ -48,6 +51,7 @@ export function ShareDataView({ onNotify }: { onNotify: (msg: string) => void })
   const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
+    setLoadingRfx(true);
     fetch("/api/rfx/share/eligible")
       .then((r) => r.json())
       .then((items: ShareRfxOption[]) => {
@@ -56,11 +60,13 @@ export function ShareDataView({ onNotify }: { onNotify: (msg: string) => void })
           setSelectedRfxId(items[0].id);
         }
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load active RFx list"));
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load active RFx list"))
+      .finally(() => setLoadingRfx(false));
   }, []);
 
   useEffect(() => {
     if (!selectedRfxId) return;
+    setLoadingOptions(true);
     fetch(`/api/rfx/${selectedRfxId}/share/options`)
       .then((r) => r.json())
       .then((data) => {
@@ -72,7 +78,8 @@ export function ShareDataView({ onNotify }: { onNotify: (msg: string) => void })
           `Hello,\n\nSharing the latest accepted procurement data package for ${data.display_ref} (${data.title}).\n\nNote: Pending or rejected revisions and soft-deleted records are excluded from accepted-data exports. Any open material issues remain marked PROVISIONAL.\n\nRegards,\nProcurement Team`
         );
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load export options"));
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load export options"))
+      .finally(() => setLoadingOptions(false));
   }, [selectedRfxId]);
 
   const toggleSection = (key: string) => {
@@ -145,6 +152,15 @@ export function ShareDataView({ onNotify }: { onNotify: (msg: string) => void })
 
   const activeRfx = rfxOptions.find((r) => r.id === selectedRfxId);
 
+  if (loadingRfx) {
+    return (
+      <div style={{ display: "grid", gap: 14 }}>
+        <LoadingBanner label="Loading Shareable RFx Events" detail="Fetching active sourcing events eligible for export packages…" />
+        <SkeletonCard rows={3} />
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: "grid", gap: 16 }}>
       <div className="section-card">
@@ -177,6 +193,9 @@ export function ShareDataView({ onNotify }: { onNotify: (msg: string) => void })
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 16 }}>
         <div className="section-card" style={{ display: "grid", gap: 10 }}>
           <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Selectable Data Sections</div>
+          {loadingOptions ? (
+            <SkeletonCard rows={4} />
+          ) : (
           <div style={{ display: "grid", gap: 6 }}>
             {sections.map((s) => (
               <label key={s.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 13, padding: "5px 8px", border: "1px solid var(--hairline)", borderRadius: 4, cursor: "pointer" }}>
@@ -192,6 +211,7 @@ export function ShareDataView({ onNotify }: { onNotify: (msg: string) => void })
               </label>
             ))}
           </div>
+          )}
           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--body-muted)", marginTop: 4 }}>
             <input type="checkbox" checked={includeRevisions} onChange={(e) => setIncludeRevisions(e.target.checked)} />
             Include pending/rejected quotation revision history
@@ -220,7 +240,7 @@ export function ShareDataView({ onNotify }: { onNotify: (msg: string) => void })
               onClick={() => void handleDownload()}
               style={{ justifyContent: "center", marginTop: 6 }}
             >
-              <Download size={13} /> {busyExport ? "Generating Export…" : `Download ${fmt.toUpperCase()} Package`}
+              {busyExport ? <InlineSpinner size={13} /> : <Download size={13} />} {busyExport ? "Generating Export…" : `Download ${fmt.toUpperCase()} Package`}
             </button>
           </div>
 
@@ -258,7 +278,7 @@ export function ShareDataView({ onNotify }: { onNotify: (msg: string) => void })
               </div>
             )}
             <button className="btn-primary" disabled={busyEmail || !selectedRfxId} onClick={() => void handleSaveEmail()} style={{ justifyContent: "center" }}>
-              <Mail size={13} /> {busyEmail ? "Saving…" : "Save Simulated Email Record"}
+              {busyEmail ? <InlineSpinner size={13} /> : <Mail size={13} />} {busyEmail ? "Saving…" : "Save Simulated Email Record"}
             </button>
           </div>
         </div>

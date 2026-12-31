@@ -1,6 +1,7 @@
 import { Download, FileText, X } from "lucide-react";
 import type { CellEvidenceResponse } from "../types/comparison";
 import { StatusBadge } from "./StatusBadge";
+import { LoadingBanner, SkeletonCard } from "./LoadingState";
 
 interface Props {
   loading: boolean;
@@ -40,7 +41,16 @@ export function EvidenceDrawer({ loading, data, error, onClose }: Props) {
         </div>
 
         <div className="drawer-body">
-          {loading && <div className="section-card mono">Fetching original evidence &amp; formula chain…</div>}
+          {loading && (
+            <div style={{ display: "grid", gap: 12 }}>
+              <LoadingBanner
+                label="Fetching Source Evidence"
+                detail="Loading original document metadata, verbatim text & Decimal conversion chain…"
+              />
+              <SkeletonCard rows={3} />
+              <SkeletonCard rows={4} />
+            </div>
+          )}
           {error && <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>}
           {!loading && data && (
             <>

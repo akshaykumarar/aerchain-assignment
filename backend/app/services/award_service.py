@@ -484,8 +484,16 @@ def build_award_memo(rfx_id: UUID) -> dict[str, Any]:
         "qualification_gate": qual_table,
         "is_provisional": recommended["is_provisional"],
         "provisional_reasons": recommended["provisional_reasons"],
+        "scorecard": _safe_scorecard(rfx_id),
         "final_award": get_final_award(rfx_id),
     }
+
+
+def _safe_scorecard(rfx_id: UUID) -> dict[str, Any]:
+    """Compute weighted vendor scorecard for Award Memo without breaking empty RFx events."""
+    from backend.app.services.scorecard_service import compute_vendor_scorecard
+
+    return compute_vendor_scorecard(rfx_id)
 
 
 def get_final_award(rfx_id: UUID) -> dict[str, Any] | None:
@@ -580,6 +588,7 @@ def finalize_award(
         )
 
     scenario_uuid = UUID(str(solved["scenario_id"]))
+    scorecard_snapshot = _safe_scorecard(rfx_id)
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT status, rfx_number, awarded_scenario_id FROM rfx WHERE id = %s AND deleted_at IS NULL", (rfx_id,))
@@ -589,6 +598,11 @@ def finalize_award(
             prev_status = rfx_row["status"]
             prev_sid = str(rfx_row["awarded_scenario_id"]) if rfx_row["awarded_scenario_id"] else None
             rfx_num = int(rfx_row["rfx_number"])
+
+            cur.execute(
+                "UPDATE award_scenarios SET scorecard_jsonb = %s::jsonb WHERE id = %s",
+                (json.dumps(scorecard_snapshot), scenario_uuid),
+            )
 
             cur.execute(
                 """

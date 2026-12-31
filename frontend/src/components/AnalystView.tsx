@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -10,7 +10,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, CheckCircle2, Download, Send, Sparkles, Terminal } from "lucide-react";
+import { AlertTriangle, ArrowDown, CheckCircle2, Download, Send, Sparkles, Terminal } from "lucide-react";
+import { InlineSpinner, LoadingBanner } from "./LoadingState";
 
 interface AnalystTable {
   query_result_id: string;
@@ -103,29 +104,105 @@ export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AnalystMessage[]>([]);
   const [input, setInput] = useState("");
+  const [loadingSession, setLoadingSession] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isAtBottom, setIsAtBottom] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const didInitialScrollRef = useRef(false);
+  const prevMsgLenRef = useRef(0);
+
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior });
+    setIsAtBottom(true);
+    setUnreadCount(0);
+  }, []);
+
+  const handleScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const atBot = dist <= 64;
+    setIsAtBottom(atBot);
+    if (atBot) setUnreadCount(0);
+  }, []);
 
   useEffect(() => {
+    let active = true;
+    didInitialScrollRef.current = false;
+    prevMsgLenRef.current = 0;
+    setSessionId(null);
+    setMessages([]);
+    setError(null);
+    setLoadingSession(true);
+    setUnreadCount(0);
+    setIsAtBottom(true);
+
     const init = async () => {
       try {
         const res = await fetch(`/api/rfx/${rfxId}/analyst/sessions`);
         const sessions = await res.json();
+        if (!active) return;
         if (sessions.length > 0) {
           setSessionId(sessions[0].id);
           const mr = await fetch(`/api/analyst/sessions/${sessions[0].id}/messages`);
-          setMessages(await mr.json());
+          const loaded: AnalystMessage[] = await mr.json();
+          if (!active) return;
+          setMessages(loaded);
         } else {
           const cr = await fetch(`/api/rfx/${rfxId}/analyst/sessions`, { method: "POST" });
           const created = await cr.json();
+          if (!active) return;
           setSessionId(created.id);
         }
       } catch (e) {
+        if (!active) return;
         setError(e instanceof Error ? e.message : "Failed to initialize analyst session");
+      } finally {
+        if (active) setLoadingSession(false);
       }
     };
     void init();
+    return () => {
+      active = false;
+    };
   }, [rfxId]);
+
+  // Default to recent messages on initial session load & smart-scroll on new messages
+  useEffect(() => {
+    if (loadingSession) return;
+    const el = scrollRef.current;
+    if (!el) return;
+
+    if (!didInitialScrollRef.current) {
+      didInitialScrollRef.current = true;
+      prevMsgLenRef.current = messages.length;
+      if (messages.length > 0) {
+        requestAnimationFrame(() => {
+          scrollToBottom("auto");
+          window.setTimeout(() => scrollToBottom("auto"), 120);
+        });
+      }
+      return;
+    }
+
+    if (messages.length > prevMsgLenRef.current) {
+      const latest = messages[messages.length - 1];
+      const delta = messages.length - prevMsgLenRef.current;
+      prevMsgLenRef.current = messages.length;
+      if (latest?.role === "user" || isAtBottom) {
+        requestAnimationFrame(() => scrollToBottom("smooth"));
+      } else {
+        setUnreadCount((c) => c + delta);
+      }
+    } else if (busy && isAtBottom) {
+      requestAnimationFrame(() => scrollToBottom("smooth"));
+    }
+  }, [loadingSession, messages, busy, isAtBottom, scrollToBottom]);
 
   const sendQuestion = async (q: string) => {
     const trimmed = q.trim();
@@ -133,6 +210,7 @@ export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact
     setError(null);
     setInput("");
     setMessages((prev) => [...prev, { id: `tmp-${Date.now()}`, role: "user", content: trimmed }]);
+    requestAnimationFrame(() => scrollToBottom("smooth"));
     setBusy(true);
     try {
       const res = await fetch(`/api/analyst/sessions/${sessionId}/ask`, {
@@ -174,13 +252,25 @@ export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact
 
       {error && <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, ...(compact ? { maxHeight: "56vh", overflowY: "auto", paddingRight: 2 } : {}) }}>
-        {messages.length === 0 && (
-          <div className="section-card" style={{ color: "var(--body-muted)", textAlign: "center", padding: 36 }}>
-            Ask any procurement question below — or click one of the starter prompts above to run live SQL &amp; scenario analysis.
-          </div>
-        )}
-        {messages.map((m) => (
+      <div className="analyst-chat-wrap">
+        <div
+          ref={scrollRef}
+          onScroll={handleScroll}
+          className="analyst-chat-scroll"
+          style={{ maxHeight: compact ? "58vh" : "65vh" }}
+        >
+          {loadingSession && (
+            <LoadingBanner
+              label="Loading Analyst Conversation"
+              detail="Fetching your latest analyst session and verified message history from PostgreSQL…"
+            />
+          )}
+          {!loadingSession && messages.length === 0 && (
+            <div className="section-card" style={{ color: "var(--body-muted)", textAlign: "center", padding: 36 }}>
+              Ask any procurement question below — or click one of the starter prompts above to run live SQL, scorecard, &amp; scenario analysis.
+            </div>
+          )}
+          {!loadingSession && messages.map((m) => (
           <div
             key={m.id}
             className="section-card"
@@ -355,7 +445,27 @@ export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact
             )}
           </div>
         ))}
-        {busy && <div className="section-card mono">Querying PostgreSQL views &amp; verifying numbers…</div>}
+        {busy && (
+          <LoadingBanner
+            dark
+            label="Analyzing Live Data"
+            detail="Querying PostgreSQL views, running scorecard/scenario math & verifying prose numbers…"
+          />
+        )}
+        </div>
+
+        {!loadingSession && !isAtBottom && messages.length > 0 && (
+          <button
+            type="button"
+            className="chat-scroll-btn"
+            aria-label="Scroll to latest messages"
+            title="Scroll to bottom"
+            onClick={() => scrollToBottom("smooth")}
+          >
+            <ArrowDown size={18} />
+            {unreadCount > 0 && <span className="chat-scroll-badge">{unreadCount}</span>}
+          </button>
+        )}
       </div>
 
       {/* Prompt Input Bar */}
@@ -370,11 +480,12 @@ export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask any question across this RFx's lines, vendors, certificates, issues, or award scenarios…"
+          disabled={loadingSession}
+          placeholder="Ask any question across this RFx's lines, vendors, scorecard, issues, or award scenarios…"
           style={{ flex: 1, border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "10px 12px", fontSize: 13.5 }}
         />
-        <button className="btn-primary" type="submit" disabled={busy || !input.trim()}>
-          <Send size={13} /> Ask
+        <button className="btn-primary" type="submit" disabled={busy || loadingSession || !input.trim()}>
+          {busy ? <InlineSpinner size={13} /> : <Send size={13} />} {busy ? "Thinking…" : "Ask"}
         </button>
       </form>
     </div>

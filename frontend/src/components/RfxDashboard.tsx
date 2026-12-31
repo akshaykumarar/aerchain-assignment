@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Archive, ArchiveRestore, ArrowRight, MapPin, Plus, Search, ShieldAlert, Sparkles } from "lucide-react";
 import { restoreRfx, softDeleteRfx, type RfxSummary } from "../api/client";
 import { CreateRfxWizard } from "./CreateRfxWizard";
+import { SkeletonGrid } from "./LoadingState";
 import { RandomRfxModal } from "./RandomRfxModal";
 
 interface RfxDashboardProps {
@@ -150,7 +151,7 @@ export function RfxDashboard({
         </div>
       )}
 
-      {loading && <div className="section-card mono">Loading RFx records from PostgreSQL…</div>}
+      {loading && <SkeletonGrid count={3} minWidth={340} />}
       {error && <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>}
 
       {!loading && !error && items.length === 0 && (

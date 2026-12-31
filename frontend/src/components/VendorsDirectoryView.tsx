@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Clock, History, MapPin, Plus, Search, Sparkles, Truck, Archive, Save, TrendingUp, TrendingDown, Minus, AlertTriangle, Award } from "lucide-react";
+import { InlineSpinner, LoadingBanner, SkeletonCard, SkeletonTable } from "./LoadingState";
 
 interface OrgVendor {
   id: string;
@@ -436,8 +437,9 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
         {activeTab === "rankings" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 18, marginBottom: 20 }}>
             {loadingRankings && !rankings && (
-              <div className="section-card mono" style={{ fontSize: 12, color: "var(--body-muted)" }}>
-                Computing deterministic vendor rankings from active feedback notes…
+              <div style={{ display: "grid", gap: 12 }}>
+                <LoadingBanner label="Computing Historical Rankings" detail="Aggregating active buyer feedback notes in pure Decimal…" />
+                <SkeletonTable rows={6} cols={6} />
               </div>
             )}
 
@@ -647,7 +649,13 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
                 style={{ width: "100%", border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "7px 10px 7px 30px", fontSize: 12.5 }}
               />
             </div>
-            {loading && <div className="mono" style={{ fontSize: 11, color: "var(--body-muted)" }}>Loading vendors…</div>}
+            {loading && (
+              <div style={{ display: "grid", gap: 8 }}>
+                <SkeletonCard rows={2} />
+                <SkeletonCard rows={2} />
+                <SkeletonCard rows={2} />
+              </div>
+            )}
             <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: "72vh", overflowY: "auto" }}>
               {vendors.map((v) => {
                 const active = v.id === selectedId;
@@ -703,7 +711,7 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
                     <h2 style={{ margin: 0, fontSize: 20, fontWeight: 500 }}>{detail.vendor.name}</h2>
                   </div>
                   <button className="btn-primary" disabled={savingProfile} onClick={() => void handleSaveProfile()}>
-                    <Save size={12} /> {savingProfile ? "Saving…" : "Save Profile"}
+                    {savingProfile ? <InlineSpinner size={12} /> : <Save size={12} />} {savingProfile ? "Saving…" : "Save Profile"}
                   </button>
                 </div>
 
@@ -774,7 +782,7 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
                 />
                 <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
                   <button className="btn-outline" disabled={cleaning || rawNote.trim().length < 3} onClick={() => void handleCleanNote()}>
-                    <Sparkles size={12} /> {cleaning ? "Cleaning…" : "Clean & Structure (AI)"}
+                    {cleaning ? <InlineSpinner size={12} /> : <Sparkles size={12} />} {cleaning ? "Cleaning…" : "Clean & Structure (AI)"}
                   </button>
                   <button className="btn-outline" disabled={savingNote || !rawNote.trim()} onClick={() => void handleSaveNote(false)}>
                     Save Raw Note

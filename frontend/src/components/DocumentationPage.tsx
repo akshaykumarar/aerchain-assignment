@@ -121,11 +121,23 @@ export function DocumentationPage() {
 
   const copyText = async (key: string, text: string) => {
     try {
-      await navigator.clipboard.writeText(text);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
       setCopiedId(key);
       window.setTimeout(() => setCopiedId((prev) => (prev === key ? null : prev)), 1800);
     } catch {
-      // Fallback ignored gracefully in non-secure contexts
+      // Clipboard blocked by browser permissions
     }
   };
 

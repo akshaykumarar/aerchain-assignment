@@ -32,12 +32,12 @@ Open **`http://127.0.0.1:5173`**. Confirm all 6 tabs load with zero errors (`Co-
 2. Point out top items: Vendor B/E mandatory failures, **Vendor C unstated bundles (L17, L6)**, **freight extra unknown**, **missing L14/L22/L29**, **RSC-derived weights (12 lines ±7%)**, and **4.5% conditional volume rebate**.
 3. Pick any open issue → preview **`Clarify Email`** (real OpenAI draft saved to stubbed outbox!) OR enter a pack size under **`Assume`**, add a rationale, and note how PostgreSQL `decisions` logs it immutably and triggers full recalculation. *(Tip: click `Edit FX` in the top bar to show changing `1 USD = ₹86.50` recalculates Vendor B & conditional discount threshold live!)*
 
-### 3. Award Memo & Conditional Rebate Trap (~60s)
-1. Open **`Award Memo`** tab — point out the prominent amber **`PROVISIONAL RECOMMENDATION — NOT FINAL`** banner listing exact open blocker/material issues.
-2. Compare the 5 exact scenarios:
-   - **Cheapest Split — Qualified Only:** **₹3.81 Cr** (`A:1, C:2, D:27`, YoY savings **₹12.22 L on 26/30 comparable lines** — 4 new SKUs excluded!)
-   - **Single Vendor — All Vendors (Checks Rebate):** click it! **Vendor B's 4.5% rebate (> USD 380,000) AUTOMATICALLY ACTIVATES** (`₹3.42 Cr`, `Rebate active: B`).
-   - **Cheapest Split — All Vendors (Unfiltered):** **₹3.25 Cr** (`B + E`, ex-freight, disqualified) — **B's 4.5% rebate AUTOMATICALLY VANISHES** (`Rebate active: None`).
+### 3. Weighted Vendor Scorecard, Award Memo & Conditional Rebate Trap (~90s)
+1. Open **`6. Award`** (showing **Award Memo** and **Talk with Analyst** side-by-side; chat defaults scrolled to the most recent message with a circular scroll-to-bottom arrow when scrolled up).
+2. Walk through the **Weighted Vendor Scorecard (35% Commercial · 35% Technical · 30% Historical)**:
+   - On `RFx #1348`, highlight the divergence banner: Lowest unit cost is **Vendor C** (`₹14.40/unit avg`), but **Best Overall is Vendor A (`94.17`, `+11.16 pts`)**.
+   - Click **`Why`** on Vendor A to reveal exact pure-`Decimal` formulas and click **`Cost-First (60/25/15)`** → **`Balanced (35/35/30)`** to demonstrate instant deterministic re-ranking.
+3. Point out the prominent **`PROVISIONAL`** / **`FINAL AWARD CONFIRMED`** banner and compare the split/single-source scenarios (including conditional volume rebate activation vs loss in split awards).
 
 ### 4. Grounded Natural-Language Analyst (~90s)
 1. Click **`Analyst`** tab (or the floating circular `#000000` orb from any screen).

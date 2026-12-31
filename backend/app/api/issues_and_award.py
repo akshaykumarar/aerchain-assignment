@@ -16,6 +16,11 @@ from backend.app.services.award_service import (
     get_final_award,
     run_award_scenario,
 )
+from backend.app.services.scorecard_service import (
+    ScorecardConfig,
+    compute_vendor_scorecard,
+    update_scorecard_config,
+)
 from backend.app.services.issue_service import (
     get_currency_config,
     list_decisions,
@@ -162,9 +167,67 @@ def set_fx_rate(rfx_id: UUID, body: UpdateFxRequest) -> dict[str, Any]:
 
 @router.get("/award/memo")
 def get_award_memo(rfx_id: UUID) -> dict[str, Any]:
-    """Generate defensible Award Memo with 5 comparison scenarios and PROVISIONAL gate."""
+    """Generate defensible Award Memo with 5 comparison scenarios, weighted scorecard, and PROVISIONAL gate."""
     _require_active(rfx_id)
     return build_award_memo(rfx_id)
+
+
+class ScorecardConfigRequest(BaseModel):
+    commercial_weight: Decimal = Field(Decimal("35"), ge=0, le=100)
+    technical_weight: Decimal = Field(Decimal("35"), ge=0, le=100)
+    historical_weight: Decimal = Field(Decimal("30"), ge=0, le=100)
+    cost_basis: str = Field("tco_if_known", description="tco_if_known | landed_if_known | base")
+    qualified_only: bool = True
+    coverage_blend_weight: Decimal = Field(Decimal("25"), ge=0, le=50)
+
+
+@router.get("/award/scorecard", summary="Compute weighted vendor scorecard (Commercial + Technical + Historical)")
+def get_vendor_scorecard_endpoint(
+    rfx_id: UUID,
+    commercial_weight: Decimal | None = None,
+    technical_weight: Decimal | None = None,
+    historical_weight: Decimal | None = None,
+    cost_basis: str | None = None,
+    qualified_only: bool | None = None,
+) -> dict[str, Any]:
+    """Return pure-Decimal weighted vendor ranking. Optional query params preview without saving."""
+    _require_active(rfx_id)
+    override: ScorecardConfig | None = None
+    if any(x is not None for x in (commercial_weight, technical_weight, historical_weight, cost_basis, qualified_only)):
+        try:
+            override = ScorecardConfig(
+                commercial_weight=commercial_weight if commercial_weight is not None else Decimal("35"),
+                technical_weight=technical_weight if technical_weight is not None else Decimal("35"),
+                historical_weight=historical_weight if historical_weight is not None else Decimal("30"),
+                cost_basis=(cost_basis or "tco_if_known"),  # type: ignore[arg-type]
+                qualified_only=True if qualified_only is None else qualified_only,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    try:
+        return compute_vendor_scorecard(rfx_id, override_config=override)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.put("/award/scorecard/config", summary="Save weighted vendor scorecard config for an RFx")
+def put_vendor_scorecard_config(rfx_id: UUID, body: ScorecardConfigRequest) -> dict[str, Any]:
+    """Validate weights sum to 100%, persist to rfx, log immutable audit event, and recompute."""
+    _require_active(rfx_id)
+    try:
+        cfg = ScorecardConfig(
+            commercial_weight=body.commercial_weight,
+            technical_weight=body.technical_weight,
+            historical_weight=body.historical_weight,
+            cost_basis=body.cost_basis,  # type: ignore[arg-type]
+            qualified_only=body.qualified_only,
+            coverage_blend_weight=body.coverage_blend_weight,
+        )
+        return update_scorecard_config(rfx_id, cfg)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 class FinalizeAwardRequest(BaseModel):

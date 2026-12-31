@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { InlineSpinner, LoadingBanner, SkeletonCard } from "./LoadingState";
 import { AlertTriangle, CheckCircle2, Download, Inbox, Loader2, Mail, ShieldCheck, Upload, UserPlus, XCircle } from "lucide-react";
 import type { ComparisonVendor } from "../types/comparison";
 
@@ -73,6 +74,7 @@ export function CommsView({
   const [pendingApprovals, setPendingApprovals] = useState<PendingVendorApproval[]>([]);
   const [selectedInviteIds, setSelectedInviteIds] = useState<string[]>([]);
   const [inviting, setInviting] = useState(false);
+  const [loadingComms, setLoadingComms] = useState(true);
   const [inviteNote, setInviteNote] = useState<string | null>(null);
   const [subTab, setSubTab] = useState<"outbox" | "inbox" | "upload" | "approvals">("outbox");
 
@@ -122,9 +124,14 @@ export function CommsView({
   }, [rfxId]);
 
   useEffect(() => {
-    void loadEmails();
-    void loadOrgVendors();
-    void loadPendingApprovals();
+    let active = true;
+    setLoadingComms(true);
+    Promise.all([loadEmails(), loadOrgVendors(), loadPendingApprovals()]).finally(() => {
+      if (active) setLoadingComms(false);
+    });
+    return () => {
+      active = false;
+    };
   }, [loadEmails, loadOrgVendors, loadPendingApprovals]);
 
   useEffect(() => {
@@ -270,6 +277,16 @@ export function CommsView({
       setDecidingId(null);
     }
   };
+
+  if (loadingComms) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <LoadingBanner label="Loading Suppliers & Communications" detail="Fetching Outbox invites, Inbox replies, org vendors & pending approvals…" />
+        <SkeletonCard rows={3} />
+        <SkeletonCard rows={3} />
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -545,7 +562,7 @@ export function CommsView({
           <textarea rows={4} value={bodyText} onChange={(e) => setBodyText(e.target.value)} placeholder="Optional plain-text vendor reply body…" style={{ border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "8px 10px" }} />
           <input type="file" accept=".xlsx,.pdf,.docx,.jpg,.jpeg,.png,.eml,.txt,.csv" onChange={(e) => setFile(e.target.files?.[0] || null)} />
           <button className="btn-primary" type="submit" disabled={uploading || !vendorId} style={{ alignSelf: "flex-start" }}>
-            <Upload size={12} /> {uploading ? "Uploading & Extracting (Real OpenAI)…" : "Ingest, Extract & Recalculate"}
+            {uploading ? <InlineSpinner size={12} /> : <Upload size={12} />} {uploading ? "Uploading & Extracting (Real OpenAI)…" : "Ingest, Extract & Recalculate"}
           </button>
           {uploadResult && <div className="mono" style={{ fontSize: 11.5, background: "#e4fbf7", color: "#065f46", padding: 10, borderRadius: 4 }}>{uploadResult}</div>}
         </form>

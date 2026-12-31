@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { InlineSpinner } from "./LoadingState";
 import {
   CheckCircle2,
   Link2,
@@ -952,6 +953,7 @@ export function SudoPage() {
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
               <button className="btn-outline" disabled={busy} onClick={() => setConfirmOpen(false)}>Cancel</button>
               <button className="btn-primary" disabled={busy} onClick={() => void handleConfirmTrigger()}>
+                {busy ? <InlineSpinner size={12} /> : null}
                 {busy ? "Running…" : "Confirm Execute"}
               </button>
             </div>

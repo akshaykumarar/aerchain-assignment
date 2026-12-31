@@ -18,6 +18,7 @@ from uuid import UUID
 from backend.app.db.connection import get_conn
 from backend.app.services.award_service import ScenarioConstraints, run_award_scenario
 from backend.app.services.issue_service import list_issues
+from backend.app.services.scorecard_service import ScorecardConfig, compute_vendor_scorecard
 from backend.app.tools.openai_client import get_openai_client, resolve_models
 
 MAX_TOOL_TURNS = 8
@@ -56,11 +57,11 @@ You MUST use the provided tools before stating any number, price, ranking, or ve
 - When helpful for visual comparison, call `make_chart(query_result_id, ...)` referencing a real query_result_id returned by a previous tool call.
 - If the data cannot answer a question, explicitly say what is missing and offer to draft a clarification email.
 - Always copy numbers faithfully from tool results so automated prose-number verification passes.
-- RANKING & BEST-VENDOR QUESTIONS: When asked "who is the best vendor", "who should get the order", or to rank/recommend vendors, ALWAYS inspect:
+- RANKING & BEST-VENDOR QUESTIONS: When asked "who is the best vendor", "who should get the order", or to rank/recommend vendors, ALWAYS call `get_vendor_scorecard` first (uses the exact saved Commercial + Technical + Historical weights and pure-Decimal math shared with the Award Memo!) and also inspect:
   1. `v_vendor_summary` & `v_vendor_tco_summary` (coverage, missing SKUs, landed/TCO cost, credit days, lead time, tolls)
   2. `v_vendor_history_ranking` (org-wide historical scores, positive/mixed/negative notes, tier — note insufficient history fairly for new suppliers!)
   3. `v_questionnaire_status` & `list_open_issues` (mandatory qualification failures, missing/expired proofs, odour/eco/spec gaps, open blockers)
-  Present a clear balanced ranking (not lowest price alone!) and explicitly list **potential gaps & risks** for each supplier (including missing lines, unverified proofs, odour/quality complaints, and open issues).
+  Present a clear balanced ranking (never lowest price alone!) matching `get_vendor_scorecard` and explicitly list **potential gaps & risks** for each supplier (including missing lines, unverified proofs, odour/quality complaints, and open issues).
 - CONTEXTUAL CLARIFYING FOLLOW-UP QUESTIONS: You have full conversation memory. If a buyer's question needs more input to give a definitive decision (for example: single-source vs split award, optimizing lowest TCO vs reliability/eco quality, how to handle 0 qualified vendors, delivery deadline, or max vendor count), DO BOTH:
   1. First give the concrete facts, balanced ranking, and key gaps/trade-offs available right now from the database.
   2. Then append a single machine-readable block at the VERY END of your response listing 2–4 crisp, actionable follow-up questions so the UI can show them as clickable replies:
@@ -91,6 +92,24 @@ TOOL_SPECS: list[dict[str, Any]] = [
                     "title": {"type": "string", "description": "Short human-readable table title."},
                 },
                 "required": ["sql", "title"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_vendor_scorecard",
+            "description": "Compute the exact deterministic weighted vendor scorecard (Commercial + Technical + Historical, 0-100 scale) matching the Award Memo. Optional weight overrides must sum to 100.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "commercial_weight": {"type": ["number", "null"]},
+                    "technical_weight": {"type": ["number", "null"]},
+                    "historical_weight": {"type": ["number", "null"]},
+                    "cost_basis": {"type": ["string", "null"], "enum": ["tco_if_known", "landed_if_known", "base", None]},
+                    "qualified_only": {"type": ["boolean", "null"]},
+                },
+                "required": [],
             },
         },
     },
@@ -386,6 +405,74 @@ def _execute_tool(
         safe_rows = [{k: _jsonable(v) for k, v in r.items()} for r in rows]
         collected_tables.append({"query_result_id": qr_id, "title": args.get("title", "Query Result"), "columns": cols, "rows": safe_rows})
         return {"query_result_id": qr_id, "row_count": len(safe_rows), "columns": cols, "rows": safe_rows[:60]}
+
+    if name == "get_vendor_scorecard":
+        override: ScorecardConfig | None = None
+        cw = args.get("commercial_weight")
+        tw = args.get("technical_weight")
+        hw = args.get("historical_weight")
+        cb = args.get("cost_basis")
+        qo = args.get("qualified_only")
+        if any(x is not None for x in (cw, tw, hw, cb, qo)):
+            try:
+                override = ScorecardConfig(
+                    commercial_weight=Decimal(str(cw if cw is not None else 35)),
+                    technical_weight=Decimal(str(tw if tw is not None else 35)),
+                    historical_weight=Decimal(str(hw if hw is not None else 30)),
+                    cost_basis=(cb or "tco_if_known"),
+                    qualified_only=True if qo is None else bool(qo),
+                )
+            except ValueError as exc:
+                return {"error": str(exc)}
+        sc = compute_vendor_scorecard(rfx_id, override_config=override)
+        sc_cols = [
+            "rank", "vendor_code", "vendor_name", "qualification_status",
+            "eligible_for_winner", "overall_score", "commercial_score",
+            "technical_score", "historical_score", "historical_tier",
+            "coverage_pct", "avg_unit_inr", "pillars_available", "is_provisional_score",
+        ]
+        sc_rows = [
+            {
+                "rank": v["rank"],
+                "vendor_code": v["vendor_code"],
+                "vendor_name": v["vendor_name"],
+                "qualification_status": v["qualification_status"],
+                "eligible_for_winner": v["eligible_for_winner"],
+                "overall_score": float(v["overall_score"]) if v["overall_score"] is not None else None,
+                "commercial_score": float(v["commercial"]["score"]) if v["commercial"]["score"] is not None else None,
+                "technical_score": float(v["technical"]["score"]) if v["technical"]["score"] is not None else None,
+                "historical_score": float(v["historical"]["score"]) if v["historical"]["score"] is not None else None,
+                "historical_tier": v["historical"]["tier"],
+                "coverage_pct": float(v["commercial"]["coverage_pct"]) if v["commercial"]["coverage_pct"] is not None else None,
+                "avg_unit_inr": float(v["commercial"]["avg_unit_inr"]) if v["commercial"]["avg_unit_inr"] is not None else None,
+                "pillars_available": v["pillars_available"],
+                "is_provisional_score": v["is_provisional_score"],
+            }
+            for v in sc.get("vendors", [])
+        ]
+        qr_id = _save_query_result(
+            session_id,
+            "get_vendor_scorecard",
+            {"config": sc["config"], "title": "Weighted Vendor Scorecard"},
+            sc_cols,
+            sc_rows,
+        )
+        query_result_ids.append(qr_id)
+        if sc_rows:
+            collected_tables.append({
+                "query_result_id": qr_id,
+                "title": f"Weighted Vendor Scorecard ({sc['config']['commercial_weight']}/{sc['config']['technical_weight']}/{sc['config']['historical_weight']})",
+                "columns": sc_cols,
+                "rows": sc_rows,
+            })
+        return {
+            "query_result_id": qr_id,
+            "columns": sc_cols,
+            "config": sc["config"],
+            "leaders": sc["leaders"],
+            "divergence_note": sc["divergence_note"],
+            "vendors": sc["vendors"],
+        }
 
     if name == "run_award_scenario":
         fr_val = args.get("default_freight_assumption_inr_pc")

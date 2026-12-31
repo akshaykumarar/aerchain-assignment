@@ -831,7 +831,10 @@ BEGIN
         ADD COLUMN IF NOT EXISTS awarded_scenario_id UUID REFERENCES award_scenarios(id) ON DELETE RESTRICT,
         ADD COLUMN IF NOT EXISTS awarded_at TIMESTAMPTZ,
         ADD COLUMN IF NOT EXISTS awarded_by TEXT,
-        ADD COLUMN IF NOT EXISTS award_note TEXT NOT NULL DEFAULT '';
+        ADD COLUMN IF NOT EXISTS award_note TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS award_scorecard_config_jsonb JSONB;
+    ALTER TABLE award_scenarios
+        ADD COLUMN IF NOT EXISTS scorecard_jsonb JSONB;
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.rfx')::regclass AND conname = 'rfx_status_check') THEN
         ALTER TABLE rfx DROP CONSTRAINT rfx_status_check;
     END IF;
@@ -853,7 +856,7 @@ BEGIN
         'vendor_profile_updated', 'questionnaire_updated', 'template_downloaded',
         'relative_rule_resolved', 'tco_config_updated',
         'org_profile_updated', 'org_office_saved', 'rfx_office_changed',
-        'award_finalized'
+        'award_finalized', 'scorecard_config_updated'
     ));
 
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.decisions')::regclass AND conname = 'decisions_action_type_check') THEN

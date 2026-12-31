@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Mail, RefreshCw, ShieldAlert, History } from "lucide-react";
 import { fetchDecisions, fetchIssues, resolveIssue, syncIssues } from "../api/client";
+import { InlineSpinner, LoadingBanner, SkeletonGrid, SkeletonTable } from "./LoadingState";
 import type { DecisionLogItem, IssueItem, IssuesResponse } from "../types/phase4";
 
 function formatInrCompact(val: string | null): string {
@@ -34,22 +35,30 @@ export function IssuesView({
   const [overrideValue, setOverrideValue] = useState<string>("");
   const [rationale, setRationale] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [draftResult, setDraftResult] = useState<{ subject: string; body_text: string } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  const loadAll = async () => {
-    const [iss, decs] = await Promise.all([fetchIssues(rfxId), fetchDecisions(rfxId)]);
-    setData(iss);
-    setDecisions(decs);
-    if (!selected && iss.issues.length > 0) setSelected(iss.issues[0]);
-    else if (selected) {
-      const updated = iss.issues.find((x) => x.id === selected.id) || iss.issues[0] || null;
-      setSelected(updated);
+  const loadAll = async (initial = false) => {
+    if (initial) setLoading(true);
+    try {
+      const [iss, decs] = await Promise.all([fetchIssues(rfxId), fetchDecisions(rfxId)]);
+      setData(iss);
+      setDecisions(decs);
+      if (!selected && iss.issues.length > 0) setSelected(iss.issues[0]);
+      else if (selected) {
+        const updated = iss.issues.find((x) => x.id === selected.id) || iss.issues[0] || null;
+        setSelected(updated);
+      }
+    } finally {
+      if (initial) setLoading(false);
     }
   };
 
   useEffect(() => {
-    void loadAll();
+    setSelected(null);
+    void loadAll(true);
   }, [rfxId]);
 
   const filtered = useMemo(() => {
@@ -110,6 +119,16 @@ export function IssuesView({
     }
   };
 
+  if (loading && !data) {
+    return (
+      <div style={{ display: "grid", gap: 14 }}>
+        <LoadingBanner label="Loading Issues & Decision Log" detail="Fetching open discrepancies ranked by ₹ at stake and immutable audit history…" />
+        <SkeletonGrid count={4} minWidth={200} />
+        <SkeletonTable rows={6} cols={5} />
+      </div>
+    );
+  }
+
   return (
     <div>
       {data && (
@@ -163,8 +182,20 @@ export function IssuesView({
               </select>
             </>
           )}
-          <button className="btn-outline" onClick={async () => { await syncIssues(rfxId); await loadAll(); }}>
-            <RefreshCw size={12} /> Refresh Queue
+          <button
+            className="btn-outline"
+            disabled={syncing}
+            onClick={async () => {
+              setSyncing(true);
+              try {
+                await syncIssues(rfxId);
+                await loadAll();
+              } finally {
+                setSyncing(false);
+              }
+            }}
+          >
+            {syncing ? <InlineSpinner size={12} /> : <RefreshCw size={12} />} {syncing ? "Refreshing…" : "Refresh Queue"}
           </button>
         </div>
       </div>
@@ -287,7 +318,7 @@ export function IssuesView({
                     }}
                   />
                   <button className="btn-primary" style={{ marginTop: 10 }} disabled={busy} onClick={handleResolve}>
-                    {actionType === "draft_clarification" ? <Mail size={12} /> : <CheckCircle2 size={12} />}
+                    {busy ? <InlineSpinner size={12} /> : actionType === "draft_clarification" ? <Mail size={12} /> : <CheckCircle2 size={12} />}
                     {busy ? "Processing…" : actionType === "draft_clarification" ? "Draft Clarification Email (OpenAI)" : "Record Decision & Recalculate"}
                   </button>
                   {msg && <div className="mono" style={{ fontSize: 11, marginTop: 8, color: "#065f46" }}>{msg}</div>}

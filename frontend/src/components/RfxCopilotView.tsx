@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, Download, Lock, Plus, RotateCcw, Send, Sparkles, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { InlineSpinner, LoadingBanner, SkeletonCard } from "./LoadingState";
 
 interface RfxFull {
   rfx: {
@@ -79,6 +80,7 @@ export function RfxCopilotView({
   ]);
   const [msgInput, setMsgInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saveNote, setSaveNote] = useState<string | null>(null);
   const [newQCat, setNewQCat] = useState("Commercial & Terms");
   const [newQText, setNewQText] = useState("");
@@ -87,7 +89,12 @@ export function RfxCopilotView({
 
   const isLocked = Boolean(full?.rfx.questionnaire_locked_at);
   const setupDone = Boolean(
-    full && full.lines.length >= 1 && (full.rfx.approved_at || full.rfx.status === "approved" || full.rfx.status === "closed")
+    full &&
+      full.lines.length >= 1 &&
+      (full.rfx.approved_at ||
+        full.rfx.status === "approved" ||
+        full.rfx.status === "awarded" ||
+        full.rfx.status === "closed")
   );
 
   const addQuestion = async () => {
@@ -155,21 +162,26 @@ export function RfxCopilotView({
     await load();
   };
 
-  const load = async () => {
-    const res = await fetch(`/api/rfx/${rfxId}/full`);
-    const data: RfxFull = await res.json();
-    setFull(data);
-    setTermsDraft({
-      title: data.rfx.title,
-      delivery_location: data.rfx.delivery_location,
-      incoterm_freight_basis: data.rfx.incoterm_freight_basis,
-      tax_treatment: data.rfx.tax_treatment,
-      payment_terms: data.rfx.payment_terms,
-    });
+  const load = async (initial = false) => {
+    if (initial) setLoading(true);
+    try {
+      const res = await fetch(`/api/rfx/${rfxId}/full`);
+      const data: RfxFull = await res.json();
+      setFull(data);
+      setTermsDraft({
+        title: data.rfx.title,
+        delivery_location: data.rfx.delivery_location,
+        incoterm_freight_basis: data.rfx.incoterm_freight_basis,
+        tax_treatment: data.rfx.tax_treatment,
+        payment_terms: data.rfx.payment_terms,
+      });
+    } finally {
+      if (initial) setLoading(false);
+    }
   };
 
   useEffect(() => {
-    void load();
+    void load(true);
   }, [rfxId]);
 
   const sendChat = async (text: string) => {
@@ -234,6 +246,18 @@ export function RfxCopilotView({
     await onApproved();
   };
 
+  if (loading && !full) {
+    return (
+      <div style={{ display: "grid", gap: 14 }}>
+        <LoadingBanner label="Loading RFx Setup" detail="Fetching commercial terms, line items, questionnaire & snapshot versions…" />
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
+          <SkeletonCard rows={5} />
+          <SkeletonCard rows={6} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(340px, 0.95fr) minmax(420px, 1.35fr)", gap: 14, alignItems: "start" }}>
       {/* Left: Conversational RFx Co-pilot */}
@@ -286,7 +310,7 @@ export function RfxCopilotView({
               )}
             </div>
           ))}
-          {busy && <div className="mono" style={{ fontSize: 11.5, color: "var(--body-muted)" }}>Checking comparability gaps…</div>}
+          {busy && <LoadingBanner label="Checking Comparability Gaps" detail="Auditing RFx terms, specs & weights via OpenAI…" />}
         </div>
 
         <form
@@ -304,7 +328,7 @@ export function RfxCopilotView({
             style={{ flex: 1, border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "8px 10px", fontSize: 13 }}
           />
           <button className="btn-primary" type="submit" disabled={busy || !msgInput.trim()}>
-            <Send size={12} /> Send
+            {busy ? <InlineSpinner size={12} /> : <Send size={12} />} {busy ? "Auditing…" : "Send"}
           </button>
         </form>
       </div>

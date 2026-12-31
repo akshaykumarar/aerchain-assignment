@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, CheckSquare, FileDiff, Mail, X } from "lucide-react";
+import { InlineSpinner, LoadingBanner, SkeletonCard } from "./LoadingState";
 
 interface DiffRow {
   line_item_id: string;
@@ -44,22 +45,28 @@ export function RevisionReviewView({ rfxId, onMutated }: { rfxId: string; onMuta
   const [checkedLines, setCheckedLines] = useState<string[]>([]);
   const [rationale, setRationale] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
-    const res = await fetch(`/api/rfx/${rfxId}/revisions`);
-    if (res.ok) {
-      const items: RevisionItem[] = await res.json();
-      setRevisions(items);
-      if (items.length > 0 && (!selectedId || !items.some((r) => r.id === selectedId))) {
-        setSelectedId(items[0].id);
+  const load = async (initial = false) => {
+    if (initial) setLoading(true);
+    try {
+      const res = await fetch(`/api/rfx/${rfxId}/revisions`);
+      if (res.ok) {
+        const items: RevisionItem[] = await res.json();
+        setRevisions(items);
+        if (items.length > 0 && (!selectedId || !items.some((r) => r.id === selectedId))) {
+          setSelectedId(items[0].id);
+        }
       }
+    } finally {
+      if (initial) setLoading(false);
     }
   };
 
   useEffect(() => {
-    void load();
+    void load(true);
   }, [rfxId]);
 
   const active = revisions.find((r) => r.id === selectedId) || null;
@@ -118,7 +125,12 @@ export function RevisionReviewView({ rfxId, onMutated }: { rfxId: string; onMuta
       {message && <div className="section-card" style={{ background: "#e4fbf7", color: "#065f46", fontSize: 12.5 }}>{message}</div>}
       {error && <div className="section-card" style={{ background: "#fee2e2", color: "#991b1b", fontSize: 12.5 }}>{error}</div>}
 
-      {revisions.length === 0 ? (
+      {loading ? (
+        <div style={{ display: "grid", gap: 12 }}>
+          <LoadingBanner label="Loading Quotation Revisions" detail="Checking pending re-quotes and side-by-side Decimal diffs…" />
+          <SkeletonCard rows={4} />
+        </div>
+      ) : revisions.length === 0 ? (
         <div className="section-card" style={{ textAlign: "center", padding: "32px 16px", color: "var(--body-muted)" }}>
           <FileDiff size={24} style={{ marginBottom: 6 }} />
           <div style={{ fontSize: 13.5, fontWeight: 500 }}>No quotation revisions pending or recorded yet.</div>

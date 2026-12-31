@@ -8,6 +8,7 @@ import { CurrencyConverterModal } from "./components/CurrencyConverterModal";
 import { DocumentationPage } from "./components/DocumentationPage";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { IssuesView } from "./components/IssuesView";
+import { InlineSpinner, LoadingBanner, SkeletonGrid, SkeletonTable } from "./components/LoadingState";
 import { OrgSettingsView } from "./components/OrgSettingsView";
 import { QuestionnaireStageView } from "./components/QuestionnaireStageView";
 import { RevisionReviewView } from "./components/RevisionReviewView";
@@ -480,7 +481,16 @@ export function App() {
           />
         )}
 
-        {inWorkspace && loading && <div className="section-card mono">Loading sourcing event from PostgreSQL…</div>}
+        {inWorkspace && loading && (
+          <div style={{ display: "grid", gap: 14 }}>
+            <LoadingBanner
+              label="Loading Sourcing Event"
+              detail="Fetching normalized comparison matrix, qualification gate & stage status from PostgreSQL…"
+            />
+            <SkeletonGrid count={4} minWidth={200} />
+            <SkeletonTable rows={6} cols={5} />
+          </div>
+        )}
         {inWorkspace && error && (
           <div className="section-card" style={{ color: "#991b1b", display: "flex", flexDirection: "column", gap: 10 }}>
             <div>{error}</div>
@@ -847,7 +857,7 @@ export function App() {
                 </button>
               </div>
               <button className="btn-primary" onClick={handleRecalc} disabled={recalcing}>
-                <RefreshCw size={12} /> {recalcing ? "Recalculating…" : "Recalculate"}
+                {recalcing ? <InlineSpinner size={12} /> : <RefreshCw size={12} />} {recalcing ? "Recalculating…" : "Recalculate"}
               </button>
             </div>
 

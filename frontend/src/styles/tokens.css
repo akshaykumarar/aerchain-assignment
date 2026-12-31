@@ -1065,3 +1065,115 @@ table.comp-grid thead th.sticky-col {
     position: static;
   }
 }
+
+/* Shared Loading Skeletons (DESIGN.md flat hairline chrome, zero drop shadow) */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.skeleton-bar {
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, #f1f1f4 0%, #e4e4e7 50%, #f1f1f4 100%);
+  background-size: 200% 100%;
+  animation: skeleton-pulse 1.35s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bar,
+  .spin {
+    animation: none;
+  }
+}
+
+/* Analyst Chat Bounded Scroll + Circular Scroll-to-Bottom Button (DESIGN.md button-icon-circular) */
+.analyst-chat-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.analyst-chat-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scroll-behavior: auto;
+}
+
+.chat-scroll-btn {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: var(--shadow-float);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.chat-scroll-btn:hover {
+  background: #1c1c1e;
+  transform: translateY(-1px);
+}
+
+.chat-scroll-badge {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--accent-orange);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border: 1.5px solid #ffffff;
+}
+
+/* Weighted Vendor Scorecard stacked bar */
+.scorecard-bar {
+  display: flex;
+  height: 7px;
+  width: 100%;
+  background: #f1f1f4;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+}
+
+.scorecard-bar-comm {
+  background: #010120;
+}
+
+.scorecard-bar-tech {
+  background: #0d9488;
+}
+
+.scorecard-bar-hist {
+  background: #5b52d6;
+}
+
+.scorecard-leaders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
+}

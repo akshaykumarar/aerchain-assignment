@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, CheckCircle2, Download, Loader2, Lock, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { SkeletonCard } from "./LoadingState";
 
 interface QuestionRow {
   id: string;
@@ -314,7 +315,13 @@ export function QuestionnaireStageView({
 
       {/* Questions list */}
       <div className="section-card" style={{ display: "grid", gap: 8 }}>
-        {loading && <div className="mono" style={{ fontSize: 12, color: "var(--body-muted)" }}>Loading questionnaire…</div>}
+        {loading && (
+          <div style={{ display: "grid", gap: 8 }}>
+            <SkeletonCard rows={2} />
+            <SkeletonCard rows={2} />
+            <SkeletonCard rows={2} />
+          </div>
+        )}
         {!loading && questions.length === 0 && (
           <div style={{ padding: 24, textAlign: "center", color: "var(--body-muted)", fontSize: 13 }}>
             {isLocked

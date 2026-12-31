@@ -111,10 +111,10 @@ export const DOC_SECTIONS: DocSection[] = [
         columns: ["Path", "Who Uses It", "Purpose"],
         rows: [
           ["/", "Buyers", "Active RFx Dashboard. Click anywhere on an RFx tile (or Open) to enter its workspace. Archive stays behind password confirmation."],
-          ["/vendors", "Buyers", "Org-wide Vendor Directory, rough-to-clean internal buyer feedback notes (immutable revision history), logistics/credit/lead-time/toll profile, and longitudinal quote ledger shared across every RFx."],
+          ["/vendors", "Buyers", "Org-wide Vendor Directory, Rankings & Area Fit scorecard, rough-to-clean internal buyer feedback notes (immutable revision history), logistics/credit/lead-time/toll profile, and longitudinal quote ledger shared across every RFx."],
           ["/settings", "Buyers", "Organization legal profile, delivery offices/plants (Bangalore, Mysore, Mumbai, Chennai), and org-default 10-question template editor."],
           ["/archived", "Buyers", "Archived RFx recovery console with selective batch-safe restore (legacy alias /deleted also supported)."],
-          ["/rfx/{uuid}", "Buyers", "6-stage sourcing workspace: 1. Setup → 2. Questionnaire (locked read-only once Suppliers starts) → 3. Suppliers → 4. Compare → 5. Resolve → 6. Award. Post-questionnaire stages are all accessible immediately."],
+          ["/rfx/{uuid}", "Buyers", "6-stage sourcing workspace: 1. Setup → 2. Questionnaire (locked read-only once Suppliers starts) → 3. Suppliers → 4. Resolve → 5. Compare → 6. Award (side-by-side Award Memo + Talk with Analyst). Post-questionnaire stages are all accessible immediately."],
           ["/share", "Buyers", "Audit-logged export packages (ZIP, PDF, XLSX, DOCX, PNG, JPEG) and stubbed email shares."],
           ["/documentation", "All Users", "This searchable guide (opened in a new tab from the top-right document icon)."],
           ["/sudo", "Operators", "Direct-URL internal operations console (intentionally not linked in buyer navigation)."],
@@ -381,7 +381,7 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         title: "Stage gating & durable questionnaire lock",
         detail:
-          "2. Questionnaire unlocks only after 1. Setup is completed and approved. Clicking Lock & Suppliers & Invites permanently locks the questionnaire read-only in PostgreSQL (returning 409 Conflict on edits), auto-generates stubbed Outbox invite emails, and opens all downstream stages (3. Suppliers, 4. Compare, 5. Resolve, 6. Award).",
+          "2. Questionnaire unlocks only after 1. Setup is completed and approved. Clicking Lock Questionnaire & Continue to Suppliers permanently locks the questionnaire read-only in PostgreSQL (returning 409 Conflict on edits), auto-generates stubbed Outbox invite emails, and opens all downstream stages (3. Suppliers, 4. Resolve, 5. Compare, 6. Award).",
       },
       {
         title: "Open an RFx workspace",
@@ -667,9 +667,9 @@ export const DOC_SECTIONS: DocSection[] = [
     id: "comparison-grid",
     group: "evaluation",
     title: "Comparison Grid & Evidence Drawer",
-    eyebrow: "Workspace Tab · Comparison Grid",
+    eyebrow: "Workspace Stage 5 · Compare",
     summary:
-      "Inspect every RFx line item side-by-side across all linked vendors, switch between Base, Landed, and Original Quoted views, check the 10-question qualification gate, and click any cell to open 2-click source evidence with verbatim text, original document preview, and exact Decimal calculation steps.",
+      "Inspect every RFx line item side-by-side across all responded vendors, switch between Base, Landed, and Original Quoted views, check the dynamic qualification gate, and click any cell to open 2-click source evidence with verbatim text, original document preview, and exact Decimal calculation steps.",
     keywords: ["comparison", "grid", "evidence", "drawer", "base", "landed", "quoted", "qualification", "recalculate", "yoy", "preview", "unmatched"],
     steps: [
       {
@@ -726,7 +726,7 @@ export const DOC_SECTIONS: DocSection[] = [
     title: "Currency Defaults & Per-RFx Override (USD & EUR → INR)",
     eyebrow: "Org Settings & Compare Override",
     summary:
-      "Org-wide default exchange rates (USD = 95 INR, EUR = 100 INR) are configured once in Org & Offices (/settings) and inherited automatically by every new RFx. No persistent FX pill clutters the topbar; per-RFx overrides are available inside 4. Compare → RFx FX Override.",
+      "Org-wide default exchange rates (USD = 95 INR, EUR = 100 INR) are configured once in Org & Offices (/settings) and inherited automatically by every new RFx. No persistent FX pill clutters the topbar; per-RFx overrides are available inside 5. Compare → RFx FX Override.",
     keywords: ["currency", "fx", "usd", "eur", "inr", "exchange rate", "95", "100", "org default", "override", "history"],
     steps: [
       {
@@ -735,7 +735,7 @@ export const DOC_SECTIONS: DocSection[] = [
       },
       {
         title: "Override rates for a single RFx (optional)",
-        detail: "Inside 4. Compare, click RFx FX Override in the toolbar to adjust rates, dates, or source for that RFx only, enter an audit rationale, and click Save & Recalculate.",
+        detail: "Inside 5. Compare, click RFx FX Override in the toolbar to adjust rates, dates, or source for that RFx only, enter an audit rationale, and click Save & Recalculate.",
       },
       {
         title: "Audit past FX assumptions",
@@ -899,23 +899,23 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "nl-analyst",
     group: "analysis-sharing",
-    title: "Natural-Language Analyst & Query Exports",
-    eyebrow: "Workspace Tab · Analyst",
+    title: "Natural-Language Analyst, Follow-Ups & Exports",
+    eyebrow: "Workspace Stage 6 · Right Pane",
     summary:
-      "Ask open-ended procurement questions in plain English (or click the floating circular chat orb in any workspace tab). The Analyst uses a transparent tool-calling loop over read-only PostgreSQL views, verifies prose figures against persisted query_results, renders bound charts, and exports exact XLSX, CSV, or PDF files.",
-    keywords: ["analyst", "chat", "sql", "chart", "export", "xlsx", "csv", "pdf", "tool trace", "verified numbers", "orb"],
+      "Ask open-ended procurement questions right beside the Award Memo inside 6. Award. The Analyst uses a 16-turn tool-calling loop over read-only PostgreSQL views plus the shared weighted scorecard (get_vendor_scorecard), opens scrolled to the most recent messages with a circular scroll-to-bottom arrow, verifies prose figures against persisted query_results, suggests clickable follow-up questions, renders bound charts, and exports exact XLSX, CSV, or PDF files.",
+    keywords: ["analyst", "chat", "sql", "chart", "export", "xlsx", "csv", "pdf", "tool trace", "verified numbers", "follow ups", "scorecard", "scroll to bottom"],
     steps: [
       {
-        title: "Open a session & ask a question",
-        detail: "Click one of the starter prompts or type any question across lines, vendors, certificates, issues, or split scenarios.",
+        title: "Open a session & jump to recent messages",
+        detail: "The chat loads your latest conversation automatically scrolled to the bottom. When you scroll up to review older turns, a floating circular down-arrow button jumps smoothly back to the latest reply (showing an unread count badge if new replies arrive).",
       },
       {
-        title: "Verify numbers & inspect Tool Trace",
-        detail: "Every assistant reply displays a deterministic verification pill (X/Y figures verified). Expand Tool Trace to see the exact SQL/scenario tool calls executed.",
+        title: "Ask balanced ranking or scenario questions",
+        detail: "Click one of the starter prompts or type any question across lines, vendors, weighted scorecard rankings, certificates, issues, or split scenarios. When a goal needs narrowing, clickable clarifying follow-up chips appear below the answer.",
       },
       {
-        title: "Export bound tables",
-        detail: "Download XLSX, CSV, or PDF directly from any persisted result table — exports come strictly from query_results, never LLM-generated markdown.",
+        title: "Verify numbers, inspect Tool Trace & export",
+        detail: "Every assistant reply displays a deterministic verification pill (X/Y figures verified). Expand Tool Trace to see the exact SQL/scorecard/scenario tool calls, and download XLSX, CSV, or PDF strictly from persisted query_results.",
       },
     ],
     apis: [
@@ -957,24 +957,99 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "award-memo",
     group: "analysis-sharing",
-    title: "Award Memo & Scenario Simulator",
-    eyebrow: "Workspace Tab · Award Memo",
+    title: "Weighted Scorecard, Award Memo & Final Award",
+    eyebrow: "Workspace Stage 6 · Award",
     summary:
-      "Compare exact subset award allocations (cheapest qualified split, max-2 vendor split, single-vendor qualified, and rebate-checked all-vendor scenarios) with conditional discounts re-evaluated per scenario, comparable YoY savings, and a prominent PROVISIONAL gate whenever blockers remain open.",
-    keywords: ["award", "memo", "scenario", "split", "max vendors", "unlimited", "discount", "rebate", "provisional", "yoy"],
+      "Evaluate suppliers with a configurable pure-Decimal Weighted Vendor Scorecard (default: Commercial 35% + Technical 35% + Historical 30%) alongside exact subset cost-split scenarios (qualified split, max-2 split, single-vendor, and rebate-checked all-vendor). Finalize awards immutably to mark an RFx as AWARDED with full audit provenance.",
+    keywords: ["award", "memo", "scorecard", "weighted", "commercial", "technical", "historical", "finalize", "re-award", "scenario", "split", "max vendors", "discount", "rebate", "provisional", "yoy"],
     callouts: [
       {
+        kind: "important",
+        title: "Honest missing-pillar scoring (never zero)",
+        body: "If a new vendor has zero scored org-wide history notes, Historical shows Insufficient Data and composite weights renormalize across available pillars with a PROVISIONAL badge. Disqualified vendors stay visible for transparency but cannot win #1 when Qualified Only is active.",
+      },
+      {
         kind: "tip",
-        title: "No artificial cap on maximum vendors",
-        body: "The Custom Scenario Simulator supports any positive max_vendors count (leave blank for unrestricted splitting across every eligible vendor linked to the RFx).",
+        title: "Presets & no artificial vendor cap",
+        body: "Switch instantly between Balanced (35/35/30), Cost-First (60/25/15), and Quality & Reliability (25/40/35), or enter custom weights summing to 100%. The Custom Scenario Simulator supports any positive max_vendors count (blank = unrestricted).",
+      },
+    ],
+    steps: [
+      {
+        title: "Review Weighted Vendor Scorecard",
+        detail: "Compare Lowest Unit Cost vs. Best Technical vs. Best Historical vs. Best Overall. When lowest cost differs from Best Overall, a divergence banner explains the exact point gap.",
+      },
+      {
+        title: "Compare multi-vendor split scenarios",
+        detail: "Review exact subset allocations with conditional discounts re-evaluated per scenario and YoY savings strictly on comparable lines.",
+      },
+      {
+        title: "Finalize & lock the award (or Re-Award)",
+        detail: "Click Finalize Award (or Finalize Award to Vendor X from the scorecard), enter approver name and mandatory rationale (≥5 chars), acknowledge any open provisional notes, and confirm. PostgreSQL records status='awarded', writes an immutable decisions entry + audit_events record, and displays an AWARDED badge on the dashboard.",
       },
     ],
     apis: [
       {
         method: "GET",
+        path: "/api/rfx/{rfx_id}/award/scorecard",
+        summary: "Compute the pure-Decimal weighted vendor scorecard (optional query overrides preview without saving).",
+        curlExample: 'curl "http://127.0.0.1:8000/api/rfx/<RFX_UUID>/award/scorecard?commercial_weight=35&technical_weight=35&historical_weight=30"',
+      },
+      {
+        method: "PUT",
+        path: "/api/rfx/{rfx_id}/award/scorecard/config",
+        summary: "Validate weights sum to 100%, persist scorecard configuration on the RFx, log audit event, and recompute.",
+        headers: "Content-Type: application/json",
+        bodyExample: JSON.stringify(
+          {
+            commercial_weight: 35,
+            technical_weight: 35,
+            historical_weight: 30,
+            cost_basis: "tco_if_known",
+            qualified_only: true,
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X PUT http://127.0.0.1:8000/api/rfx/<RFX_UUID>/award/scorecard/config \\
+  -H "Content-Type: application/json" \\
+  -d '{"commercial_weight":35,"technical_weight":35,"historical_weight":30,"cost_basis":"tco_if_known","qualified_only":true}'`,
+      },
+      {
+        method: "GET",
         path: "/api/rfx/{rfx_id}/award/memo",
-        summary: "Generate the defensible Award Memo with prebuilt comparison scenarios, qualification gate, and PROVISIONAL status.",
+        summary: "Generate the defensible Award Memo with comparison scenarios, weighted scorecard, qualification gate, and final award snapshot.",
         curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/award/memo",
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/award/final",
+        summary: "Return the confirmed final award snapshot for an RFx, or null if not yet awarded.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/award/final",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/award/finalize",
+        summary: "Persist final award allocation + scorecard snapshot, set rfx.status='awarded', and log immutable approval decision.",
+        headers: "Content-Type: application/json",
+        bodyExample: JSON.stringify(
+          {
+            name: "Cheapest Split — Qualified Only",
+            qualified_only: true,
+            max_vendors: null,
+            excluded_vendors: [],
+            apply_conditional_discounts: true,
+            use_landed_if_known: true,
+            rationale: "Approved after technical and commercial review",
+            approved_by: "Category Manager",
+            acknowledge_provisional: true,
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/award/finalize \\
+  -H "Content-Type: application/json" \\
+  -d '{"name":"Cheapest Split — Qualified Only","qualified_only":true,"rationale":"Approved after review","approved_by":"Category Manager","acknowledge_provisional":true}'`,
       },
       {
         method: "POST",
@@ -1072,6 +1147,7 @@ export const DOC_SECTIONS: DocSection[] = [
     ],
     apis: [
       { method: "GET", path: "/api/vendors", summary: "List all org-wide vendors with RFx, note, and quote-history counts.", curlExample: "curl http://127.0.0.1:8000/api/vendors" },
+      { method: "GET", path: "/api/vendors/rankings", summary: "Deterministically rank all org-wide vendors across structured buyer notes (Preferred | Conditional | Watch | High Risk | Insufficient Data), area leaders, and trends.", curlExample: "curl http://127.0.0.1:8000/api/vendors/rankings" },
       { method: "POST", path: "/api/vendors", summary: "Create an org-wide vendor profile with origin, currency, shipping responsibility, lead time, credit days, and tolls.", curlExample: `curl -X POST http://127.0.0.1:8000/api/vendors -H "Content-Type: application/json" -d '{"name":"Pune Pack Co","vendor_code":"PP1","origin_city":"Pune","origin_state":"Maharashtra","origin_country":"IN","default_currency":"USD","shipping_responsibility":"buyer_ex_works","typical_lead_time_days":10,"typical_credit_days":30}'` },
       { method: "GET", path: "/api/vendors/{vendor_id}", summary: "Get full org vendor profile, active/archived feedback notes, RFx participation, and quote history.", curlExample: "curl http://127.0.0.1:8000/api/vendors/<VENDOR_UUID>" },
       { method: "PATCH", path: "/api/vendors/{vendor_id}", summary: "Update org-level vendor profile attributes (audit-logged).", curlExample: `curl -X PATCH http://127.0.0.1:8000/api/vendors/<VENDOR_UUID> -H "Content-Type: application/json" -d '{"typical_lead_time_days":12,"typical_credit_days":45}'` },
@@ -1130,12 +1206,13 @@ export const DOC_SECTIONS: DocSection[] = [
           ["RFx Lifecycle & Random Generator", "GET /api/rfx · GET /api/rfx/archived (alias /deleted) · POST /api/rfx · POST /api/rfx/generate-preview · POST /api/rfx/generate-commit · GET /api/rfx/{id} · DELETE /api/rfx/{id} · POST /api/rfx/{id}/delete · POST /api/rfx/{id}/restore · GET /api/rfx/{id}/audit-events", "Dual ID, AI-authored Random RFx (boxes, twine kg, tape/film roll), org FX inheritance, password-gated Archive & batch-safe restore"],
           ["Org Profile & Offices", "GET/PUT /api/org · GET/POST /api/org/offices · PATCH/DELETE /api/org/offices/{office_id}", "Single-org profile, default FX (USD=95, EUR=100 INR) & delivery offices with 409 in-use archive guard"],
           ["Co-pilot, Lock, Comms & Approvals", "GET /api/rfx/{id}/full · PATCH /api/rfx/{id} · PATCH /api/rfx/{id}/lines/{lid} · POST /api/rfx/{id}/questions · PATCH/DELETE /api/rfx/{id}/questions/{qid} · POST /api/rfx/{id}/questions/reorder · POST /api/rfx/{id}/questions/reset-defaults · POST /api/rfx/{id}/questionnaire/lock-and-invite · POST /api/rfx/{id}/vendors/invite · GET /api/rfx/{id}/template.xlsx · POST /api/rfx/{id}/approve · POST /api/rfx/{id}/copilot/chat · GET /api/rfx/{id}/emails · POST /api/rfx/{id}/emails/reply-upload · GET /api/rfx/{id}/pending-vendors · POST /api/rfx/{id}/pending-vendors/submit · POST /api/rfx/{id}/pending-vendors/{aid}/decide", "409-enforced questionnaire lock, auto Outbox invites, new-vendor cross-check approval queue, 4-tab .xlsx template & inbound reply ingestion"],
-          ["Org Vendors & Catalog", "GET/POST /api/vendors · GET/PATCH /api/vendors/{vid} · POST /api/vendors/{vid}/notes/clean · POST /api/vendors/{vid}/notes · PATCH /api/vendors/{vid}/notes/{nid} · GET /api/vendors/{vid}/notes/{nid}/revisions · POST /api/vendors/{vid}/notes/{nid}/apply-to-profile · POST /api/vendors/{vid}/quote-history · GET/POST /api/catalog/categories · GET/POST /api/catalog/items", "Org-wide vendor memory, rough-to-clean feedback notes with immutable revisions, multi-category catalog & longitudinal quote archive"],
+          ["Org Vendors & Catalog", "GET/POST /api/vendors · GET /api/vendors/rankings · GET/PATCH /api/vendors/{vid} · POST /api/vendors/{vid}/notes/clean · POST /api/vendors/{vid}/notes · PATCH /api/vendors/{vid}/notes/{nid} · GET /api/vendors/{vid}/notes/{nid}/revisions · POST /api/vendors/{vid}/notes/{nid}/apply-to-profile · POST /api/vendors/{vid}/quote-history · GET/POST /api/catalog/categories · GET/POST /api/catalog/items", "Org-wide vendor memory, deterministic historical rankings & area-fit leaders, immutable note revisions, multi-category catalog & longitudinal quote archive"],
           ["Procurement Intelligence (TCO & Rules)", "GET/POST /api/settings/default-questionnaire · GET/POST /api/rfx/{id}/relative-rules · POST /api/rfx/{id}/relative-rules/resolve · GET /api/rfx/{id}/tco · PUT /api/rfx/{id}/tco/config · POST /api/rfx/{id}/tco/recompute · PATCH /api/rfx/{id}/vendors/{vid}/logistics · GET /api/rfx/{id}/flip-thresholds · GET /api/rfx/{id}/vendor-org-notes", "Default questionnaires, relative pricing rule collision resolver, tolls/credit/lead-time TCO & ranking-stability flip thresholds"],
           ["Comparison", "GET /api/rfx/{id}/comparison · GET /api/rfx/{id}/evidence/cell · GET /api/rfx/{id}/documents/{vid}/page/{n} · POST /api/rfx/{id}/recalc", "Normalized grid, 2-click provenance, PDF page PNG preview"],
           ["Revisions & Dedup", "GET /api/rfx/{id}/revisions · POST /api/rfx/{id}/revisions/{rev_id}/decide · GET /api/rfx/{id}/dedup-events", "Immutable version control & SHA-256 deduplication"],
-          ["Issues, FX & Award", "GET /api/rfx/{id}/issues · POST /api/rfx/{id}/issues/sync · POST /api/rfx/{id}/issues/{iid}/resolve · GET /api/rfx/{id}/decisions · GET/PUT /api/rfx/{id}/currency · POST /api/rfx/{id}/fx · GET /api/rfx/{id}/award/memo · POST /api/rfx/{id}/award/scenario", "INR-ranked issues, trigger-protected decisions, USD/EUR FX, unrestricted max_vendors scenarios"],
-          ["NL Analyst", "GET/POST /api/rfx/{id}/analyst/sessions · GET /api/analyst/sessions/{sid}/messages · POST /api/analyst/sessions/{sid}/ask · GET /api/analyst/exports/{qid}", "Read-only SQL views, prose verifier, XLSX/CSV/PDF exports"],
+          ["Issues, FX, Scorecard & Award", "GET /api/rfx/{id}/issues · POST /api/rfx/{id}/issues/sync · POST /api/rfx/{id}/issues/{iid}/resolve · GET /api/rfx/{id}/decisions · GET/PUT /api/rfx/{id}/currency · POST /api/rfx/{id}/fx · GET /api/rfx/{id}/award/memo · GET /api/rfx/{id}/award/scorecard · PUT /api/rfx/{id}/award/scorecard/config · GET /api/rfx/{id}/award/final · POST /api/rfx/{id}/award/finalize · POST /api/rfx/{id}/award/scenario", "INR-ranked issues, trigger-protected decisions, USD/EUR FX, weighted 3-pillar scorecard, final award state & unrestricted max_vendors scenarios"],
+          ["NL Analyst", "GET/POST /api/rfx/{id}/analyst/sessions · GET /api/analyst/sessions/{sid}/messages · POST /api/analyst/sessions/{sid}/ask · GET /api/analyst/exports/{qid}", "16-turn tool-calling loop with get_vendor_scorecard, read-only SQL views, prose verifier, follow-up chips, XLSX/CSV/PDF exports"],
+          ["QGenerator MCP Integration", "GET /api/integrations/qgenerator/health · GET /api/integrations/qgenerator/tools · POST /api/integrations/qgenerator/generate-package", "Streamable HTTP MCP client for test-packet generation (API keys never exposed to frontend)"],
           ["Data Sharing", "GET /api/rfx/share/eligible · GET /api/rfx/{id}/share/options · POST /api/rfx/{id}/share/export · POST /api/rfx/{id}/share/email-save", "6 export formats + stubbed email share"],
           ["Operator (/sudo)", "GET /api/sudo/rfx · GET /api/sudo/vendors · GET /api/sudo/rfx/{id}/vendors · POST /api/sudo/rfx/{id}/vendors · POST /api/sudo/rfx/{id}/vendors/{vid}/ai-check · PATCH /api/sudo/rfx/{id}/vendors/{vid} · POST /api/sudo/rfx/{id}/vendors/{vid}/smart-modify · POST /api/sudo/rfx/{id}/trigger (incl. recompute_tco, resolve_relative_rules, reset_default_questionnaire) · GET /api/sudo/rfx/{id}/executions", "Idempotent seller create/link, AI-checked modify & re-quote routing, reprocessing, TCO, rule & questionnaire triggers"],
         ],

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, X } from "lucide-react";
 import { fetchCurrencyConfig, saveCurrencyConfig, type CurrencyConfigResponse } from "../api/client";
+import { InlineSpinner, LoadingBanner, SkeletonGrid } from "./LoadingState";
 
 interface CurrencyConverterModalProps {
   rfxId: string;
@@ -125,7 +126,12 @@ export function CurrencyConverterModal({ rfxId, displayRef, onClose, onSaved }: 
           <button className="btn-outline" onClick={onClose} disabled={saving} aria-label="Close"><X size={14} /></button>
         </div>
 
-        {loading && <div className="mono" style={{ padding: "20px 0", fontSize: 12 }}>Loading saved FX configuration…</div>}
+        {loading && (
+          <div style={{ padding: "16px 0", display: "grid", gap: 12 }}>
+            <LoadingBanner label="Loading Saved FX Configuration" detail="Fetching USD & EUR reference rates and audit history…" />
+            <SkeletonGrid count={2} minWidth={240} />
+          </div>
+        )}
 
         {!loading && (
           <form onSubmit={(e) => void handleSave(e)} style={{ marginTop: 14, display: "grid", gap: 14 }}>
@@ -199,7 +205,7 @@ export function CurrencyConverterModal({ rfxId, displayRef, onClose, onSaved }: 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
               <button type="button" className="btn-outline" onClick={onClose} disabled={saving}>Cancel</button>
               <button type="submit" className="btn-primary" disabled={saving}>
-                <RefreshCw size={12} /> {saving ? "Saving & Recalculating…" : "Save & Recalculate"}
+                {saving ? <InlineSpinner size={12} /> : <RefreshCw size={12} />} {saving ? "Saving & Recalculating…" : "Save & Recalculate"}
               </button>
             </div>
 

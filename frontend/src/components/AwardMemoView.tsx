@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Award, CheckCircle2, ShieldAlert, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { fetchAwardMemo, finalizeAward, runCustomScenario } from "../api/client";
+import { InlineSpinner, LoadingBanner, SkeletonGrid, SkeletonTable } from "./LoadingState";
 import { StatusBadge } from "./StatusBadge";
+import { VendorScorecardPanel } from "./VendorScorecardPanel";
 import type { AwardMemoResponse, AwardScenario } from "../types/phase4";
 
 function formatInrCompact(val: string | null): string {
@@ -42,6 +44,7 @@ export function AwardMemoView({
   const [awardMsg, setAwardMsg] = useState<string | null>(null);
 
   const load = async () => {
+    setError(null);
     try {
       const m = await fetchAwardMemo(rfxId);
       setMemo(m);
@@ -52,6 +55,10 @@ export function AwardMemoView({
   };
 
   useEffect(() => {
+    setMemo(null);
+    setActiveScenario(null);
+    setFinalizeOpen(false);
+    setAwardMsg(null);
     void load();
   }, [rfxId]);
 
@@ -112,7 +119,18 @@ export function AwardMemoView({
   };
 
   if (error) return <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>;
-  if (!memo || !activeScenario) return <div className="section-card mono">Computing award scenarios…</div>;
+  if (!memo || !activeScenario) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <LoadingBanner
+          label="Computing Award Memo & Weighted Scorecard"
+          detail="Running exact subset enumeration, conditional discount checks, and pure-Decimal pillar scoring…"
+        />
+        <SkeletonGrid count={3} minWidth={200} />
+        <SkeletonTable rows={5} cols={6} />
+      </div>
+    );
+  }
 
   const fa = memo.final_award;
   const isViewingAwarded = Boolean(fa && activeScenario.name === fa.scenario_name);
@@ -260,12 +278,40 @@ export function AwardMemoView({
           {awardMsg && <div className="mono" style={{ fontSize: 11.5, color: "#991b1b" }}>{awardMsg}</div>}
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" className="btn-primary" disabled={finalizing} onClick={handleConfirmAward}>
-              <Award size={13} /> {finalizing ? "Finalizing…" : "Confirm Final Award"}
+              {finalizing ? <InlineSpinner size={13} /> : <Award size={13} />}
+              {finalizing ? "Finalizing…" : "Confirm Final Award"}
             </button>
             <button type="button" className="btn-outline" onClick={() => setFinalizeOpen(false)}>Cancel</button>
           </div>
         </div>
       )}
+
+      {/* Weighted Vendor Scorecard (Commercial + Technical + Historical) */}
+      <VendorScorecardPanel
+        rfxId={rfxId}
+        initialScorecard={memo.scorecard}
+        onSelectWinnerForAward={async (winnerCode, excludedCodes, sc) => {
+          setRunning(true);
+          setAwardMsg(null);
+          try {
+            const solved = await runCustomScenario(rfxId, {
+              name: `Weighted Scorecard Winner — Vendor ${winnerCode} (${sc.config.commercial_weight}/${sc.config.technical_weight}/${sc.config.historical_weight})`,
+              qualified_only: sc.config.qualified_only,
+              max_vendors: 1,
+              excluded_vendors: excludedCodes,
+              apply_conditional_discounts: true,
+              default_freight_assumption_inr_pc: null,
+              use_landed_if_known: true,
+            });
+            setActiveScenario(solved);
+            setFinalizeOpen(true);
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Failed to prepare scorecard award scenario");
+          } finally {
+            setRunning(false);
+          }
+        }}
+      />
 
       {/* Scenario Comparison Cards */}
       <div>
@@ -341,6 +387,7 @@ export function AwardMemoView({
             style={{ width: 190, border: "1px solid var(--hairline-strong)", borderRadius: 4, padding: "5px 8px", fontFamily: "var(--font-mono)", fontSize: 11.5 }}
           />
           <button className="btn-primary" disabled={running} onClick={handleRunCustom}>
+            {running ? <InlineSpinner size={12} /> : null}
             {running ? "Running…" : "Run Scenario"}
           </button>
         </div>
@@ -392,13 +439,17 @@ export function AwardMemoView({
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
           {memo.qualification_gate.map((qg) => {
             const ok = qg.qualification_status === "qualified";
+            const pending = qg.qualification_status === "pending_review";
             return (
               <div key={qg.vendor_code} style={{ border: "1px solid var(--hairline)", borderRadius: 4, padding: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
                   <strong style={{ fontSize: 12.5 }}>Vendor {qg.vendor_code}</strong>
-                  <span className={`qual-pill ${ok ? "qualified" : "disqualified"}`}>
-                    {ok ? <ShieldCheck size={10} /> : <ShieldAlert size={10} />}
-                    {qg.qualification_status}
+                  <span
+                    className={`qual-pill ${ok ? "qualified" : pending ? "" : "disqualified"}`}
+                    style={pending ? { background: "#fff6e0", color: "#92400e", borderColor: "#fcd34d" } : undefined}
+                  >
+                    {ok ? <ShieldCheck size={10} /> : pending ? <AlertTriangle size={10} /> : <ShieldAlert size={10} />}
+                    {qg.qualification_status.replace("_", " ")}
                   </span>
                 </div>
                 <div style={{ fontSize: 11, color: "var(--body-muted)", marginTop: 4 }}>

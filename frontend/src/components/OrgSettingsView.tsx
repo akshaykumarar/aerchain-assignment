@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Building2, CheckCircle2, MapPin, Plus, Save, Star, Archive } from "lucide-react";
 import type { OrgOffice, OrgProfile } from "../api/client";
+import { InlineSpinner, LoadingBanner, SkeletonCard, SkeletonGrid } from "./LoadingState";
 
 interface DefaultQuestion {
   id: string;
@@ -32,6 +33,7 @@ export function OrgSettingsView() {
   const [newQ, setNewQ] = useState({ category: "Commercial & Tax", question_text: "", is_mandatory: false, requires_attachment: false });
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const flash = (msg: string) => {
@@ -40,33 +42,38 @@ export function OrgSettingsView() {
     window.setTimeout(() => setToast(null), 4500);
   };
 
-  const load = useCallback(async () => {
-    const [orgRes, qRes] = await Promise.all([fetch("/api/org"), fetch("/api/settings/default-questionnaire")]);
-    if (orgRes.ok) {
-      const org = await orgRes.json();
-      setProfile(org.profile);
-      setOffices(org.offices || []);
-      if (org.profile) {
-        setProfDraft({
-          legal_name: org.profile.legal_name || "",
-          short_name: org.profile.short_name || "",
-          default_currency: org.profile.default_currency || "INR",
-          default_fx_usd_inr: String(org.profile.default_fx_usd_inr ?? "95"),
-          default_fx_eur_inr: String(org.profile.default_fx_eur_inr ?? "100"),
-          default_payment_terms: org.profile.default_payment_terms || "",
-          default_tax_treatment: org.profile.default_tax_treatment || "",
-          default_credit_benchmark_days: String(org.profile.default_credit_benchmark_days ?? 30),
-          default_cost_of_capital_pct: String(org.profile.default_cost_of_capital_pct ?? 0),
-        });
+  const load = useCallback(async (initial = false) => {
+    if (initial) setLoading(true);
+    try {
+      const [orgRes, qRes] = await Promise.all([fetch("/api/org"), fetch("/api/settings/default-questionnaire")]);
+      if (orgRes.ok) {
+        const org = await orgRes.json();
+        setProfile(org.profile);
+        setOffices(org.offices || []);
+        if (org.profile) {
+          setProfDraft({
+            legal_name: org.profile.legal_name || "",
+            short_name: org.profile.short_name || "",
+            default_currency: org.profile.default_currency || "INR",
+            default_fx_usd_inr: String(org.profile.default_fx_usd_inr ?? "95"),
+            default_fx_eur_inr: String(org.profile.default_fx_eur_inr ?? "100"),
+            default_payment_terms: org.profile.default_payment_terms || "",
+            default_tax_treatment: org.profile.default_tax_treatment || "",
+            default_credit_benchmark_days: String(org.profile.default_credit_benchmark_days ?? 30),
+            default_cost_of_capital_pct: String(org.profile.default_cost_of_capital_pct ?? 0),
+          });
+        }
       }
-    }
-    if (qRes.ok) {
-      setQuestions(await qRes.json());
+      if (qRes.ok) {
+        setQuestions(await qRes.json());
+      }
+    } finally {
+      if (initial) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void load();
+    void load(true);
   }, [load]);
 
   const handleSaveProfile = async () => {
@@ -157,6 +164,16 @@ export function OrgSettingsView() {
     }
   };
 
+  if (loading && !profile) {
+    return (
+      <div style={{ display: "grid", gap: 16 }}>
+        <LoadingBanner label="Loading Organization Settings" detail="Fetching legal profile, delivery offices & default questionnaire template…" />
+        <SkeletonCard rows={4} />
+        <SkeletonGrid count={3} minWidth={260} />
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: "grid", gap: 18 }}>
       {toast && (
@@ -181,7 +198,7 @@ export function OrgSettingsView() {
             <h2 style={{ margin: "4px 0 0", fontSize: 20, fontWeight: 500 }}>{profile?.legal_name || "Loading…"}</h2>
           </div>
           <button className="btn-primary" disabled={saving} onClick={() => void handleSaveProfile()}>
-            <Save size={12} /> {saving ? "Saving…" : "Save Org Profile"}
+            {saving ? <InlineSpinner size={12} /> : <Save size={12} />} {saving ? "Saving…" : "Save Org Profile"}
           </button>
         </div>
 
