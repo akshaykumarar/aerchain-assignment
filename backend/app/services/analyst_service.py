@@ -50,6 +50,7 @@ You MUST use the provided tools before stating any number, price, ranking, or ve
 - Always report `total_cost_inr`, `vendor_split`, and `yoy_savings_inr` directly from `run_award_scenario` (which includes known freight and conditional discounts) rather than substituting `total_base_spend_inr` from `v_vendor_summary`.
 - When discussing location, shipping time, credit, tolls, or risk, query `v_vendor_tco_summary` and clearly distinguish `stated`/`buyer_confirmed` vs `assumed` vs `missing`.
 - When asked about historical vendor performance, reliability, past behavior, who is best for a specific area (e.g. urgent delivery, quality, credit), or which vendors are risky, query `v_vendor_history_ranking` (org-wide view; do not filter by `rfx_id`).
+- If a vendor left a term, freight basis, lead time, credit period, or proof missing in THIS RFx — or did not respond yet — check `v_vendor_history_ranking` (or `vendor_feedback_notes` read-only via SQL for that `vendor_id`) and explicitly tell the buyer: *"From past history, this is recorded as X — please double-check with the vendor before proceeding / issuing PO."* Never silently treat past history as a current confirmed quote.
 - Exact `v_questionnaire_status.proof_status` values: `verified`, `expired_doc`, `missing_doc`, `claimed_only`, `not_required`, `unverified`.
 - Never treat missing prices as zero. Never treat a claimed-but-absent or expired certificate as a pass.
 - When helpful for visual comparison, call `make_chart(query_result_id, ...)` referencing a real query_result_id returned by a previous tool call.
@@ -318,7 +319,7 @@ def verify_prose_numbers(prose: str, tool_outputs: list[Any]) -> dict[str, Any]:
 
 
 _FOLLOW_UPS_RE = re.compile(
-    r"\[\[FOLLOW_UPS\]\]\s*(\{.*?\})\s*\[\[/FOLLOW_UPS\]\]",
+    r"\[\[FOLLOW_UPS\]\]\s*(.*?)\s*\[\[/FOLLOW_UPS\]\]",
     re.DOTALL,
 )
 
@@ -641,6 +642,22 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
 
     # Extract optional contextual follow-up questions BEFORE verifying prose numbers
     final_prose, follow_up_questions, needs_clarification = extract_follow_ups(final_prose)
+
+    # Ensure open-ended recommendation questions always offer contextual follow-ups when priorities are unspecified
+    ql = question.lower()
+    is_rec_prompt = any(k in ql for k in ("best vendor", "who should", "give the order", "recommend", "rank", "award"))
+    all_disq = len(v_quals) > 0 and all(v["qualification_status"] != "qualified" for v in v_quals)
+    if is_rec_prompt and not follow_up_questions:
+        needs_clarification = True
+        follow_up_questions = [
+            "Compare vendors by historical reliability + TCO (ignoring strict qualification gate for reference).",
+            "Do you prefer a single-source supplier or a split award across multiple suppliers?",
+            "Should we draft follow-up clarifications for missing proofs and mandatory answers first?",
+        ] if all_disq else [
+            "Should I optimize strictly for lowest TCO or weight historical reliability higher?",
+            "Do you prefer a single-source award or a split award (e.g., max 2 vendors)?",
+            "What are the biggest risks or gaps in the top-ranked supplier?",
+        ]
 
     # Deterministic prose-number verification gate
     verification = verify_prose_numbers(final_prose, tool_outputs_raw)

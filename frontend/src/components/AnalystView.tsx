@@ -177,7 +177,7 @@ export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact
       <div style={{ display: "flex", flexDirection: "column", gap: 12, ...(compact ? { maxHeight: "56vh", overflowY: "auto", paddingRight: 2 } : {}) }}>
         {messages.length === 0 && (
           <div className="section-card" style={{ color: "var(--body-muted)", textAlign: "center", padding: 36 }}>
-            Ask any procurement question below — or click one of the starter prompts above to run real SQL &amp; deterministic scenario analysis.
+            Ask any procurement question below — or click one of the starter prompts above to run live SQL &amp; scenario analysis.
           </div>
         )}
         {messages.map((m) => (

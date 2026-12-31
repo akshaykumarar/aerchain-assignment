@@ -150,14 +150,14 @@ HOST=127.0.0.1 BACKEND_PORT=8001 FRONTEND_PORT=5174 ./start.sh
 | **Archived RFx (`/archived`, alias `/deleted`)** | Archived RFx recovery console with explicit batch-scoped restoration |
 | **Share Data (`/share`)** | Export accepted RFx packages (`DOCX`, `PDF`, `XLSX`, `PNG`, `JPEG`, `ZIP` with originals) and stubbed email shares |
 | **Product Documentation (`/documentation`)** | Complete searchable product & API guide with sticky left-sidebar hyperlinks, copyable `curl` examples (including Org Offices, Vendors, Questionnaires, `.xlsx` template, Relative Rules, and TCO), and operator onboarding steps (opened in a new tab from the top-right document icon) |
-| **Workspace (`/rfx/{uuid}`)** | 6-stage lifecycle workspace displaying `RFx #{number}`: **`1. Setup` → `2. Questionnaire` → `3. Suppliers` → `4. Compare` → `5. Resolve` → `6. Award`** |
+| **Workspace (`/rfx/{uuid}`)** | 6-stage lifecycle workspace displaying `RFx #{number}`: **`1. Setup` → `2. Questionnaire` → `3. Suppliers` → `4. Resolve` → `5. Compare` → `6. Award`** |
 | **Swagger UI (`/docs` on `:8000`)** | Interactive OpenAPI schema for all **99** backend endpoints |
 | **Co-pilot** | RFx overview, upload/version documents, and AI-assisted guidance |
 | **Comms (Stubbed)** | Simulated vendor email outbox/inbox, clarification drafts, and revision conflict detection |
 | **Comparison Grid** | Side-by-side normalized vendor quote matrix with status badges and the Evidence Drawer |
 | **Issues** | Open ambiguities, missing data, conditional terms, injection flags, and immutable Decision Log |
 | **Analyst** | Plain-English Q&A over read-only PostgreSQL views with verified figures, charts, and `XLSX`/`CSV`/`PDF` exports |
-| **Award Memo** | Standalone and split award scenarios, conditional rebate impact, and `PROVISIONAL` sign-off gate |
+| **Award Memo** | Side-by-side Award Memo (standalone & split scenarios, conditional rebate impact, `PROVISIONAL` gate) and live **Talk with Analyst** panel with clickable clarifying follow-up questions |
 
 ---
 

@@ -83,6 +83,12 @@ Full plan: `artifacts/plan_qgenerator_mcp_e2e.md`.
 - **Unsupported Format Guard (`backend/app/main.py`):** `/api/documents/upload` catches `ValueError` from `detect_file_format()` and returns HTTP `400` cleanly.
 - **Repeatable E2E Suite (`scripts/e2e_fixtures.py`, `scripts/e2e_rfx_suite.py`):** Keeps all test vendor profiles (`E2E-A`–`E2E-E`) strictly outside `backend/` and `frontend/src/` (preserving anti-hardcoding audit). Supports `--run-id`, `--replay-run`, and safe soft-delete `--cleanup-run`.
 
+## Implemented: Dynamic Qualification, Resolve-First Ordering & Side-by-Side Award Memo + Analyst
+- **Dynamic Proof & Question Extraction (`extraction_service.py`, `models/extraction.py`):** Injects active RFx `required_cert_type` values and full `Q1..QN` question list dynamically into extraction prompts (eliminates `OTHER` collapse and `Q10` truncation).
+- **Type-Aware Qualification (`qualification.py`):** Validates mandatory answers by `expected_answer_type` (`yes_no | text | number_days`) while strictly enforcing unexpired proof attachments.
+- **Contextual Analyst & Follow-Ups (`analyst_service.py`, `api/analyst.py`, `AnalystView.tsx`):** Guards empty-eligible-vendors `"constraints"`, uses 16-turn context, cross-checks org-wide `v_vendor_history_ranking` / `vendor_feedback_notes` with explicit buyer-verify caveats, and emits structured `follow_up_questions` + `needs_clarification` inside `basis_jsonb`.
+- **Workspace Order & Side-by-Side Award (`App.tsx`, `AwardMemoView.tsx`, `IssuesView.tsx`, `tokens.css`):** Stage order updated to **`4. Resolve` → `5. Compare`**; Stage `6. Award` renders **`Award Memo`** and sticky **`Talk with Analyst`** side by side (responsive stack below `1180px`).
+
 ## Implemented: Org-Wide Vendor History & Deterministic Area-Fit Ranking
 - **Seeding (`scripts/seed_vendor_history.py`):** Strictly outside app code; idempotent via `structured_traits_jsonb.seed_key`. Writes chronological notes (Jan 2025 – Dec 2026), immutable `vendor_note_revisions`, and `audit_events`, plus optional blank-only org profile backfill (`A–E`) and immutable `v2` enrichment of existing notes (`E2E-*`).
 - **Pure-Decimal Ranking (`vendor_profile_service.compute_vendor_history_rankings`, `GET /api/vendors/rankings`):** Aggregates `score_signal` (`-2..+2`), `sentiment`, `area`, and half-split chronological `trend` across active notes. Computes overall tiers (`Preferred | Conditional | Watch | High Risk | Insufficient Data`), per-area leaders, and Watch/High-Risk watchouts with zero hardcoded vendor names and no fake zeros.

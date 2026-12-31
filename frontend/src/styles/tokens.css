@@ -1042,3 +1042,26 @@ table.comp-grid thead th.sticky-col {
 .spin {
   animation: spin 0.9s linear infinite;
 }
+
+/* Side-by-side Award Memo + Talk with Analyst layout */
+.award-split-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(360px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.award-analyst-pane {
+  position: sticky;
+  top: 72px;
+  min-width: 0;
+}
+
+@media (max-width: 1180px) {
+  .award-split-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .award-analyst-pane {
+    position: static;
+  }
+}
