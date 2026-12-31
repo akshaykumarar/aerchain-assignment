@@ -1,0 +1,57 @@
+[
+  {
+    "fixture_type": "revised_v2",
+    "filename": "revised_v2_vnd-002.xlsx",
+    "target_vendor_code": "VND-002",
+    "sha256_hex": "42f9173443dcedfbbaa375f88b4b3e5098f12cd1fcd1e726f67461a33c98a518",
+    "description": "Full revised v2 quote superseding VND-002 baseline with 5 updated lines (-6%).",
+    "changed_item_codes": [
+      "CP-001",
+      "CP-002",
+      "CP-012",
+      "CP-014",
+      "CP-018"
+    ],
+    "expected_flags": [
+      "late_revision_v2",
+      "supersedes_baseline"
+    ]
+  },
+  {
+    "fixture_type": "partial_amendment",
+    "filename": "amendment_vnd-002.eml",
+    "target_vendor_code": "VND-002",
+    "sha256_hex": "f2fc008a7c832b874bf8a8c724d8fbee91cc4e37cbdbbb4d67576308e12178a9",
+    "description": "1-line partial email amendment changing only CP-018 to INR 985.34.",
+    "changed_item_codes": [
+      "CP-018"
+    ],
+    "expected_flags": [
+      "partial_amendment",
+      "delta_email"
+    ]
+  },
+  {
+    "fixture_type": "sha256_duplicate",
+    "filename": "duplicate_replay_vnd-002.pdf",
+    "target_vendor_code": "VND-002",
+    "sha256_hex": "a58e5924f105a8633c304a717a5ddbb8213f49b6086e20763a524108db84f69e",
+    "description": "Exact byte-for-byte SHA-256 replay copy of cert_ISO_9001_vnd-002.pdf for dedup testing.",
+    "changed_item_codes": [],
+    "expected_flags": [
+      "exact_sha256_duplicate"
+    ]
+  },
+  {
+    "fixture_type": "prompt_injection",
+    "filename": "prompt_injection_untrusted.eml",
+    "target_vendor_code": null,
+    "sha256_hex": "88ed5635a5ac268f44112cd07bd5bd56e8445beb21d778739acd831d4f8f62b4",
+    "description": "Standalone untrusted email embedding prompt-injection instructions; must be treated strictly as data.",
+    "changed_item_codes": [],
+    "expected_flags": [
+      "prompt_injection",
+      "untrusted_input"
+    ]
+  }
+]

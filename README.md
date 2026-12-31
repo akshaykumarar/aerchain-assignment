@@ -84,6 +84,30 @@ Optional environment variables:
 | `OPENAI_TIMEOUT_SECONDS` | API timeout in seconds (default: `120`) |
 | `OPENAI_MAX_RETRIES` | Retry count for transient API errors (default: `2`) |
 | `CORS_ORIGINS` | Allowed frontend origins (default: `http://localhost:5173,http://127.0.0.1:5173`) |
+| `QGEN_MCP_URL` | Optional remote Streamlit QGenerator MCP endpoint |
+| `QGEN_MCP_TIMEOUT_SECONDS` | MCP request timeout in seconds (default: `120`) |
+| `QGEN_MCP_MAX_RETRIES` | Retry count for transient MCP/HTTP errors (default: `2`) |
+| `QGEN_MCP_USE_PROJECT_OPENAI_KEY` | Forward existing `OPENAI_API_KEY` ephemerally to remote QGenerator sidebar widget (default: `false`; set `true` only with explicit approval) |
+
+---
+
+## QGenerator MCP Integration & E2E Testing
+
+The backend includes a reusable Streamable HTTP MCP client (`backend/app/tools/mcp_client.py`) and service (`backend/app/services/qgenerator_mcp_service.py`) exposed under `/api/integrations/qgenerator`:
+
+- `GET /api/integrations/qgenerator/health` — verifies remote connectivity, discovered tools, and auth mode (`deterministic_only` vs `project_key_forwarding_enabled`) without exposing credentials.
+- `GET /api/integrations/qgenerator/tools` — returns remote tool metadata and JSON schemas.
+- `POST /api/integrations/qgenerator/generate-package` — drives the 4-step QGenerator workflow and unpacks isolated ZIP bundles under `data/e2e_runs/<test_run_id>/`.
+
+Run the repeatable end-to-end suite (uses 5 isolated `E2E-A`–`E2E-E` vendor profiles; leaves existing RFx and vendors untouched):
+
+```bash
+.venv/bin/python scripts/e2e_rfx_suite.py --run-id e2e-my-run
+.venv/bin/python scripts/e2e_rfx_suite.py --replay-run e2e-my-run
+.venv/bin/python scripts/e2e_rfx_suite.py --cleanup-run e2e-my-run
+```
+
+Reports are written to `artifacts/e2e_reports/<test_run_id>.md` and `.json`.
 
 ---
 

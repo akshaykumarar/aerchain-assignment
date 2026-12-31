@@ -13,6 +13,7 @@ from backend.app.api.comparison import router as comparison_router
 from backend.app.api.copilot_and_comms import router as copilot_comms_router
 from backend.app.api.intelligence import router as intelligence_router
 from backend.app.api.issues_and_award import router as issues_award_router
+from backend.app.api.mcp_qgen import router as mcp_qgen_router
 from backend.app.api.org import router as org_router
 from backend.app.api.revisions import router as revisions_router
 from backend.app.api.rfx_lifecycle import router as rfx_lifecycle_router
@@ -61,6 +62,7 @@ app.include_router(sharing_router)
 app.include_router(sudo_router)
 app.include_router(analyst_router)
 app.include_router(copilot_comms_router)
+app.include_router(mcp_qgen_router)
 
 
 @app.get("/api/health")
@@ -123,16 +125,19 @@ async def upload_and_extract(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     raw = await file.read()
     fname = file.filename or "upload.bin"
-    ing = ingest_document(
-        rfx_id=rfx_id,
-        vendor_id=vendor_id,
-        logical_name=logical_name or f"{doc_kind}:{fname}",
-        doc_kind=doc_kind,
-        original_filename=fname,
-        content=raw,
-        mime_type=file.content_type,
-        uploaded_by="evaluator",
-    )
+    try:
+        ing = ingest_document(
+            rfx_id=rfx_id,
+            vendor_id=vendor_id,
+            logical_name=logical_name or f"{doc_kind}:{fname}",
+            doc_kind=doc_kind,
+            original_filename=fname,
+            content=raw,
+            mime_type=file.content_type,
+            uploaded_by="evaluator",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     extraction_result: dict[str, object] | None = None
     if run_extraction and not ing.is_duplicate:
         if doc_kind == "quote":

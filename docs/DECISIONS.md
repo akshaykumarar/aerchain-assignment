@@ -166,3 +166,14 @@ Append-only log of material choices, why they were made, and what was rejected.
   - **Why:** Keeps non-responders out of comparison tables, prevents blind/duplicate vendor table pollution, removes visual FX clutter across unrelated screens, and preserves physical realism for packaging consumables.
 - **Choice:** Decouple last-year prices/quantities from RFx creation (`include_historical_benchmarks=False` by default; `showYoy=false` by default in `4. Compare`, relabelled `LY Ref (Analysis)`).
   - **Why:** Historical prices and quantities are internal reference data for analysing vendors (YoY & relative-rule anchors), not part of the forward-looking RFx sent to suppliers.
+
+## 2026-12-31 — Streamlit QGenerator MCP Integration & E2E Revision Isolation Fix
+- **Choice:** Integrate the live Streamlit QGenerator MCP server (`https://qgenerator-akshay.streamlit.app/~/+/_stcore/agent/mcp`) via an isolated `StreamableHttpMcpClient` (`backend/app/tools/mcp_client.py`) and `QGeneratorMcpService` (`backend/app/services/qgenerator_mcp_service.py`), reusing `Settings.openai_api_key` strictly behind `QGEN_MCP_USE_PROJECT_OPENAI_KEY` (default `false` in code & `.env.example`, enabled explicitly in local `.env` by user).
+  - **Why:** Zero duplicate keys, safe default against unintended credential egress, full redaction of widget values/keys in logs and manifests, Zip-Slip protection, and dynamic label-based widget resolution.
+  - **Rejected:** Hardcoding `$$ID-*` widget keys; adding a second OpenAI API key; exposing credentials to the frontend.
+- **Choice:** Fix `comms_service.ingest_vendor_reply_and_extract()` to query `get_accepted_quote_version()` *before* `ingest_document()`, and extend `parse_partial_amendment_text()` to match item-code amendments (`CP-005`) and `.eml` amendment files.
+  - **Why:** Real E2E run `e2e-20261231-ai1` caught a critical bug where PostgreSQL's default `revision_status='accepted'` caused `get_accepted_quote_version()` to return the newly uploaded row itself, bypassing `pending_review` isolation.
+- **Choice:** Return HTTP `400` cleanly from `POST /api/documents/upload` on unsupported file extensions (`ValueError`).
+  - **Why:** Prevents unhandled `500` responses on rejected uploads like `.exe`.
+- **Choice:** Keep `E2E-A`–`E2E-E` test vendor profiles strictly in `scripts/e2e_fixtures.py`, isolated from existing vendors `A`–`E` and `RFx #1345`.
+  - **Why:** Preserves anti-hardcoding checks (`test_phase7_hardening.py`) and ensures repeatable test runs with safe soft-delete cleanup (`--cleanup-run`).

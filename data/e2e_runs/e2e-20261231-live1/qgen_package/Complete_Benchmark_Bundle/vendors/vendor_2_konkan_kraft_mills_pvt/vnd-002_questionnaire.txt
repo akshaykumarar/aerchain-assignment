@@ -1,0 +1,36 @@
+QUESTIONNAIRE RESPONSE — Konkan Kraft Mills Pvt Ltd (VND-002)
+RFx: RFX-202612-984 | Date: 2026-12-30
+========================================================================
+
+[Q01] (MANDATORY) Do you hold a valid ISO 9001:2015 QMS certificate? Attach copy.
+Answer: Yes, valid ISO 9001:2015 certificate attached.
+Attachment: cert_ISO_9001_vnd-002.pdf
+
+[Q02] (MANDATORY) Can you provide an independent lab quality/test report (e.g., ECT/BCT burst report)? Attach copy.
+Answer: Yes, independent NABL ECT/BCT report attached.
+Attachment: cert_ECT_TEST_vnd-002.pdf
+
+[Q03] (MANDATORY) Confirm quote currency, GST/tax basis (exclusive/inclusive), tax rate %, and HSN code(s).
+Answer: INR, GST ex_tax (12% typical, HSN 4819/3920 per line).
+
+[Q04] (MANDATORY) Specify Incoterms / shipping responsibility and transit damage risk owner.
+Answer: Buyer Ex Works; transit risk per Incoterm.
+
+[Q05] (MANDATORY) Confirm dispatch city/state/country and any interstate entry taxes, highway tolls, or customs duties.
+Answer: Dispatch from Noida, Uttar Pradesh, IN. Interstate tolls/border charges may apply.
+
+[Q06] (MANDATORY) State production + shipping lead time in calendar days and rush/expedite capacity.
+Answer: Buyer Ex Works; transit risk per Incoterm.
+
+[Q07] (MANDATORY) State credit / payment terms (days from GRN/invoice, advance %, early-pay discount if any).
+Answer: Net 15 days
+
+[Q08] (OPTIONAL) State MOQ per SKU/order and annual / peak monthly production capacity.
+Answer: MOQ 100-500 per SKU; monthly capacity 100,000+ cartons.
+
+[Q09] (OPTIONAL) State quote validity period and any raw-material (kraft paper/resin) price indexing clause.
+Answer: 90 days
+
+[Q10] (OPTIONAL) Do you hold a valid Sustainability / FSC Chain-of-Custody certificate? Attach copy if available.
+Answer: Yes, FSC certificate attached (check validity date).
+Attachment: cert_FSC_vnd-002.pdf

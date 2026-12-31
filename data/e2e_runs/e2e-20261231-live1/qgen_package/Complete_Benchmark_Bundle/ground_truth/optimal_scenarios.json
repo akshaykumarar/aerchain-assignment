@@ -1,0 +1,962 @@
+{
+  "cheapest_qualified_split": {
+    "scenario_name": "cheapest_qualified_split",
+    "feasible": true,
+    "total_annual_inr": "9166178.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "9166178.00",
+    "vendors_used": [
+      "VND-001",
+      "VND-002",
+      "VND-003",
+      "VND-004"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Pure line-by-line lowest TCO across qualified vendors only.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "13.67",
+        "line_total_inr": "341750.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "19.95",
+        "line_total_inr": "299250.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Konkan Kraft Mills Pvt Ltd",
+        "unit_tco_inr": "20.38",
+        "line_total_inr": "407600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "23.89",
+        "line_total_inr": "286680.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "65.93",
+        "line_total_inr": "659300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Konkan Kraft Mills Pvt Ltd",
+        "unit_tco_inr": "87.58",
+        "line_total_inr": "525480.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "59.34",
+        "line_total_inr": "593400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "48.81",
+        "line_total_inr": "585720.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Konkan Kraft Mills Pvt Ltd",
+        "unit_tco_inr": "232.28",
+        "line_total_inr": "348420.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Konkan Kraft Mills Pvt Ltd",
+        "unit_tco_inr": "618.92",
+        "line_total_inr": "309460.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "71.50",
+        "line_total_inr": "357500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Konkan Kraft Mills Pvt Ltd",
+        "unit_tco_inr": "40.59",
+        "line_total_inr": "405900.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "42.88",
+        "line_total_inr": "257280.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "22.87",
+        "line_total_inr": "274440.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "361.45",
+        "line_total_inr": "433740.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "7.96",
+        "line_total_inr": "238800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "45.97",
+        "line_total_inr": "459700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "1060.14",
+        "line_total_inr": "265035.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "648.17",
+        "line_total_inr": "324085.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "16.09",
+        "line_total_inr": "160900.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "897.76",
+        "line_total_inr": "269328.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "1745.55",
+        "line_total_inr": "349110.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "30.73",
+        "line_total_inr": "307300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Konkan Kraft Mills Pvt Ltd",
+        "unit_tco_inr": "75.35",
+        "line_total_inr": "376750.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "13.17",
+        "line_total_inr": "329250.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "max_2_qualified_split": {
+    "scenario_name": "max_2_qualified_split",
+    "feasible": true,
+    "total_annual_inr": "9240967.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "9240967.00",
+    "vendors_used": [
+      "VND-003",
+      "VND-004"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Best 2-vendor qualified split: VND-003 + VND-004.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "13.67",
+        "line_total_inr": "341750.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "19.95",
+        "line_total_inr": "299250.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "21.11",
+        "line_total_inr": "422200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "23.89",
+        "line_total_inr": "286680.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "65.93",
+        "line_total_inr": "659300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "88.44",
+        "line_total_inr": "530640.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "59.34",
+        "line_total_inr": "593400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "48.81",
+        "line_total_inr": "585720.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "243.12",
+        "line_total_inr": "364680.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "667.76",
+        "line_total_inr": "333880.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "71.50",
+        "line_total_inr": "357500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "40.73",
+        "line_total_inr": "407300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "42.88",
+        "line_total_inr": "257280.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "22.87",
+        "line_total_inr": "274440.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "361.45",
+        "line_total_inr": "433740.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "7.96",
+        "line_total_inr": "238800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "45.97",
+        "line_total_inr": "459700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "1060.14",
+        "line_total_inr": "265035.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "648.17",
+        "line_total_inr": "324085.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "16.09",
+        "line_total_inr": "160900.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Pioneer Flexo & Pack Pvt Ltd",
+        "unit_tco_inr": "901.59",
+        "line_total_inr": "270477.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "1745.55",
+        "line_total_inr": "349110.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "30.73",
+        "line_total_inr": "307300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "77.71",
+        "line_total_inr": "388550.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Bharat Box Works Ltd",
+        "unit_tco_inr": "13.17",
+        "line_total_inr": "329250.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "single_qualified": {
+    "scenario_name": "single_qualified",
+    "feasible": true,
+    "total_annual_inr": "9952471.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "9952471.00",
+    "vendors_used": [
+      "VND-001"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Single-source award to VND-001 (Royal Paperboard LLP) — qualified only.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "15.50",
+        "line_total_inr": "387500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "21.40",
+        "line_total_inr": "321000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "20.57",
+        "line_total_inr": "411400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "27.62",
+        "line_total_inr": "331440.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "73.12",
+        "line_total_inr": "731200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "92.17",
+        "line_total_inr": "553020.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "65.46",
+        "line_total_inr": "654600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "56.31",
+        "line_total_inr": "675720.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "250.43",
+        "line_total_inr": "375645.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "652.64",
+        "line_total_inr": "326320.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "77.28",
+        "line_total_inr": "386400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "42.42",
+        "line_total_inr": "424200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "48.00",
+        "line_total_inr": "288000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "23.82",
+        "line_total_inr": "285840.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "406.85",
+        "line_total_inr": "488220.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "8.05",
+        "line_total_inr": "241500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "51.93",
+        "line_total_inr": "519300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "1157.22",
+        "line_total_inr": "289305.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "709.87",
+        "line_total_inr": "354935.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "16.93",
+        "line_total_inr": "169300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "897.76",
+        "line_total_inr": "269328.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "1978.99",
+        "line_total_inr": "395798.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "31.13",
+        "line_total_inr": "311300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "83.49",
+        "line_total_inr": "417450.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "13.75",
+        "line_total_inr": "343750.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "single_all_vendors_rebate_check": {
+    "scenario_name": "single_all_vendors_rebate_check",
+    "feasible": true,
+    "total_annual_inr": "9952471.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "9952471.00",
+    "vendors_used": [
+      "VND-001"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Single-source award to VND-001 (Royal Paperboard LLP) — all vendors with conditional volume rebate check.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "15.50",
+        "line_total_inr": "387500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "21.40",
+        "line_total_inr": "321000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "20.57",
+        "line_total_inr": "411400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "27.62",
+        "line_total_inr": "331440.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "73.12",
+        "line_total_inr": "731200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "92.17",
+        "line_total_inr": "553020.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "65.46",
+        "line_total_inr": "654600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "56.31",
+        "line_total_inr": "675720.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "250.43",
+        "line_total_inr": "375645.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "652.64",
+        "line_total_inr": "326320.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "77.28",
+        "line_total_inr": "386400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "42.42",
+        "line_total_inr": "424200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "48.00",
+        "line_total_inr": "288000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "23.82",
+        "line_total_inr": "285840.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "406.85",
+        "line_total_inr": "488220.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "8.05",
+        "line_total_inr": "241500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "51.93",
+        "line_total_inr": "519300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "1157.22",
+        "line_total_inr": "289305.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "709.87",
+        "line_total_inr": "354935.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "16.93",
+        "line_total_inr": "169300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "897.76",
+        "line_total_inr": "269328.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "1978.99",
+        "line_total_inr": "395798.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "31.13",
+        "line_total_inr": "311300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "83.49",
+        "line_total_inr": "417450.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Royal Paperboard LLP",
+        "unit_tco_inr": "13.75",
+        "line_total_inr": "343750.00",
+        "status_note": ""
+      }
+    ]
+  }
+}

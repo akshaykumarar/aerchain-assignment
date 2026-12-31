@@ -278,6 +278,10 @@ def ingest_vendor_reply_and_extract(
             )
             email_id: UUID = cur.fetchone()["id"]
 
+    # CRITICAL: Capture prior accepted version BEFORE ingest_document() inserts the new row
+    # (which defaults to revision_status='accepted' in PostgreSQL).
+    prior_accepted_ver_id = get_accepted_quote_version(rfx_id, vendor_id) if doc_kind == "quote" else None
+
     # Determine binary to ingest: uploaded file OR plain-text body if no file attached
     attach_name = filename or "reply_body.txt"
     attach_bytes = content if content is not None else body_text.encode("utf-8")
@@ -326,24 +330,39 @@ def ingest_vendor_reply_and_extract(
             "extraction": None,
         }
 
-    # Check if an accepted quotation already exists for this vendor -> NEVER overwrite!
-    prior_accepted_ver_id = get_accepted_quote_version(rfx_id, vendor_id) if doc_kind == "quote" else None
+    # Use prior_accepted_ver_id captured BEFORE ingest_document()
     ext_res = None
     revision_info: dict[str, Any] | None = None
     conflicts = 0
 
-    # Partial text-only amendment (e.g. "The price for line 12 is revised from ₹42 to ₹39 per piece.")
-    if doc_kind == "quote" and content is None and prior_accepted_ver_id is not None:
-        proposals = parse_partial_amendment_text(body_text)
+    # Partial amendment (plain-text reply OR small .eml/.txt amendment file)
+    amendment_source_text = body_text
+    if content is not None and ing.file_format in ("eml", "txt"):
+        amendment_source_text = f"{body_text}\n{content.decode('utf-8', errors='replace')}"
+    is_partial_candidate = (
+        doc_kind == "quote"
+        and prior_accepted_ver_id is not None
+        and (content is None or (ing.file_format in ("eml", "txt") and "amend" in attach_name.lower()))
+    )
+    if is_partial_candidate:
+        proposals = parse_partial_amendment_text(amendment_source_text)
         if proposals:
             with get_conn() as conn:
                 with conn.cursor() as cur:
                     matched_any = False
                     for prop in proposals:
-                        cur.execute(
-                            "SELECT id FROM rfx_line_items WHERE rfx_id = %s AND line_number = %s AND deleted_at IS NULL",
-                            (rfx_id, prop["line_number"]),
-                        )
+                        if prop.get("line_number") is not None:
+                            cur.execute(
+                                "SELECT id, line_number FROM rfx_line_items WHERE rfx_id = %s AND line_number = %s AND deleted_at IS NULL",
+                                (rfx_id, prop["line_number"]),
+                            )
+                        elif prop.get("item_code"):
+                            cur.execute(
+                                "SELECT id, line_number FROM rfx_line_items WHERE rfx_id = %s AND UPPER(item_code) = %s AND deleted_at IS NULL",
+                                (rfx_id, str(prop["item_code"]).upper()),
+                            )
+                        else:
+                            continue
                         lrow = cur.fetchone()
                         if not lrow:
                             continue
@@ -356,6 +375,7 @@ def ingest_vendor_reply_and_extract(
                             (ing.document_version_id, prop["snippet"]),
                         )
                         ev_id = cur.fetchone()["id"]
+                        label = f"Partial amendment line #{lrow['line_number']}" + (f" ({prop['item_code']})" if prop.get("item_code") else "")
                         cur.execute(
                             """
                             INSERT INTO extracted_values (
@@ -367,7 +387,7 @@ def ingest_vendor_reply_and_extract(
                             """,
                             (
                                 ing.document_version_id, rfx_id, vendor_id, lrow["id"],
-                                f"Partial amendment line #{prop['line_number']}",
+                                label,
                                 f"{prop['currency']} {prop['new_price']}",
                                 prop["new_price"],
                                 prop["currency"],

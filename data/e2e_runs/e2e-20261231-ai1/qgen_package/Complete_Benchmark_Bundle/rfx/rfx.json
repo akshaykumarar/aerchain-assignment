@@ -1,0 +1,43 @@
+{
+  "rfx_id": "RFX-202612-189",
+  "title": "Annual Rate Contract — Corrugated Packaging (Bengaluru)",
+  "category": "Corrugated Packaging",
+  "issue_date": "2026-12-30",
+  "delivery_office": {
+    "office_code": "BLR-HQ",
+    "office_name": "Bangalore HQ & Plant",
+    "address_line": "Plot 42, Peenya Industrial Area Phase II",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "country": "IN",
+    "postal_code": "560058",
+    "gstin": "29AABCS1234F1Z5"
+  },
+  "incoterm_freight_basis": "FOR Buyer Plant (Freight Included Preferred)",
+  "tax_treatment": "GST 12% extra as applicable (HSN mandatory)",
+  "payment_terms": "Net 30 days from GRN",
+  "validity_days": 90,
+  "contract_duration_months": 12,
+  "reference_fx_rates": [
+    {
+      "from_currency": "USD",
+      "to_currency": "INR",
+      "rate": "84.50",
+      "rate_date": "2026-12-15",
+      "source": "FBIL Reference Rate"
+    },
+    {
+      "from_currency": "EUR",
+      "to_currency": "INR",
+      "rate": "91.20",
+      "rate_date": "2026-12-15",
+      "source": "FBIL Reference Rate"
+    }
+  ],
+  "tco_settings": {
+    "cost_of_capital_pct_annual": "10.00",
+    "credit_benchmark_days": 30,
+    "target_lead_time_days": 7,
+    "delay_cost_pct_per_day": "0.15"
+  }
+}
