@@ -43,7 +43,8 @@ def build_standard_rfx_excel_template(rfx_id: UUID, actor: str = "buyer") -> tup
             cur.execute(
                 """
                 SELECT line_number, item_code, description, ply, length_mm, width_mm, height_mm,
-                       flute_type, gsm_label, print_spec, nominal_weight_kg, annual_qty, uom, notes
+                       flute_type, gsm_label, print_spec, nominal_weight_kg, annual_qty, uom, notes,
+                       thickness_mm, dimension_spec
                 FROM rfx_line_items
                 WHERE rfx_id = %s AND active = TRUE AND deleted_at IS NULL
                 ORDER BY line_number ASC
@@ -184,16 +185,25 @@ def build_standard_rfx_excel_template(rfx_id: UUID, actor: str = "buyer") -> tup
     ws_lines.freeze_panes = "D2"
 
     for r_i, ln in enumerate(lines, start=2):
-        dims = f"{ln['length_mm']}×{ln['width_mm']}×{ln['height_mm']}" if ln.get("length_mm") is not None else ""
+        if ln.get("length_mm") is not None and ln.get("width_mm") is not None and ln.get("height_mm") is not None:
+            dims = f"{ln['length_mm']}×{ln['width_mm']}×{ln['height_mm']} mm"
+        elif ln.get("dimension_spec"):
+            dims = str(ln["dimension_spec"])
+        elif ln.get("thickness_mm") is not None:
+            dims = f"{ln['thickness_mm']} mm thickness"
+        else:
+            dims = ""
+        uom_val = str(ln.get("uom") or "piece")
+        default_basis = f"per_{uom_val}" if uom_val in ("piece", "kg", "bundle", "roll", "box", "pack") else "per_piece"
         fixed_vals = [
-            ln["line_number"], _safe(ln["item_code"]), _safe(ln["description"]), ln["ply"],
+            ln["line_number"], _safe(ln["item_code"]), _safe(ln["description"]), ln["ply"] if ln.get("ply") is not None else "",
             _safe(dims), _safe(ln.get("flute_type") or ""), _safe(ln.get("gsm_label") or ""),
             _safe(ln.get("print_spec") or ""),
             float(ln["nominal_weight_kg"]) if ln.get("nominal_weight_kg") is not None else "",
             float(ln["annual_qty"]) if ln.get("annual_qty") is not None else "",
-            _safe(ln.get("uom") or "piece"),
+            _safe(uom_val),
         ]
-        input_vals = ["", "INR", "per_piece", "", "", "ex_tax", "", "", ""]
+        input_vals = ["", "INR", default_basis, "", "", "ex_tax", "", "", ""]
         for c_i, val in enumerate(fixed_vals + input_vals, start=1):
             cell = ws_lines.cell(row=r_i, column=c_i, value=val)
             cell.font = body_font

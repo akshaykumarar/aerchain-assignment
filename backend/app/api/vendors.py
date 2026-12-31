@@ -12,6 +12,7 @@ from backend.app.services.vendor_profile_service import (
     add_vendor_quote_history,
     apply_note_traits_to_vendor_profile,
     clean_vendor_feedback_note,
+    compute_vendor_history_rankings,
     create_catalog_item,
     create_item_category,
     create_org_vendor,
@@ -80,6 +81,12 @@ def create_vendor(body: dict[str, Any]) -> dict[str, Any]:
         if "duplicate key" in str(exc).lower():
             raise HTTPException(status_code=409, detail="Vendor code already exists.") from exc
         raise
+
+
+@router.get("/api/vendors/rankings", summary="Rank vendors from org-wide feedback history", description="Deterministically ranks active vendors using pure Decimal aggregation of active vendor_feedback_notes score_signal values, including per-area leaders, trends, and high-risk watchouts.")
+def get_vendor_rankings(codes: str | None = Query(None, description="Optional comma-separated vendor codes to scope the ranking.")) -> dict[str, Any]:
+    code_list = [c.strip() for c in codes.split(",") if c.strip()] if codes else None
+    return compute_vendor_history_rankings(vendor_codes=code_list)
 
 
 @router.get("/api/vendors/{vendor_id}", summary="Get org vendor profile & history", description="Returns the vendor's full org profile, active/archived feedback notes, cross-RFx participation, and longitudinal quote history.")

@@ -18,10 +18,10 @@ An AI-powered procurement co-pilot that turns messy multi-format vendor quotes i
 - **Grounded Natural-Language Analyst** — Ask commercial questions in plain English. Queries run through a read-only PostgreSQL loop (`SET LOCAL TRANSACTION READ ONLY` with timeouts), verify substantive numbers in prose against tool outputs, render interactive charts, and export persisted results to `XLSX`, `CSV`, or `PDF`.
 - **Dual RFx Identification** — Every RFx uses an internal PostgreSQL `UUID` primary key (used across all foreign keys and detail URLs like `/rfx/{uuid}`) and a separate PostgreSQL sequence-owned incremental ID starting at **1343** (`RFx #1343`, `RFx #1344`, ...). Normal UI screens, emails, exports, and award reports display `RFx #{number}` prominently; deleted IDs are never reused.
 - **Organization Profile & Delivery Offices (`/settings`)** — Configure your legal company name once (default: **Sample Company Private Limited**) and all delivery offices/plants (**Bangalore**, **Mysore**, **Mumbai**, **Chennai**), plus the 10 org-default questionnaire items. Creating a new RFx only asks for the **delivery office** — auto-filling company name, address, state, country, and toll/duty classification — and immediately lands on **Stage 2: Questionnaire** so you can customize questions and download the `.xlsx` template.
-- **Generate Random RFx (AI-Authored + Deterministic Decimal Math)** — Launch from the Dashboard toolbar or inside **New RFx** to generate a realistic, cohesive Indian B2B corrugated packaging RFx (8 industry themes + optional custom focus hint, `10/20/30` SKUs, target spend band, delivery office). OpenAI authors the business context, SKU specs, and tailored compliance questions with zero tools; pure Python `Decimal` enforces board physics, computes RSC/nominal weights, calculates FY2025–26 benchmarks, scales quantities to MOQ buckets, and attaches a formula-safe `last_year_prices.xlsx` blob. Always opens an editable **Preview** before committing atomically to PostgreSQL.
-- **6-Stage Sourcing Lifecycle Workspace (`/rfx/{uuid}`)** — Status-gated workflow: **`1. Setup`** → **`2. Questionnaire`** (unlocked only after Setup is completed & approved) → **`3. Suppliers`** (clicking **Lock & Suppliers & Invites** permanently locks the questionnaire read-only at the DB/API layer and auto-generates stubbed **Outbox** invitation emails; inviting org vendors auto-generates their emails too — no manual "Generate 5 emails" button; **Inbox** reflects inbound reply API calls) → **`4. Compare`** → **`5. Resolve`** (Pending Revisions + INR-Ranked Issues + Decision Log) → **`6. Award`** (Award Memo + NL Analyst).
+- **Generate Random RFx (AI-Authored + Deterministic Decimal Math)** — Launch from the Dashboard toolbar or inside **New RFx** to generate a realistic, cohesive Indian B2B packaging RFx (8 industry themes + optional custom focus hint, `10/20/30` SKUs, target spend band, delivery office, supporting both boxes and consumables like twine in `kg` or tape/film in `roll`). OpenAI authors specs and tailored compliance questions with zero tools; pure Python `Decimal` validates specs and scales quantities. Last-year pricing/quantities are strictly internal vendor-analysis reference data (off by default on RFx creation). Always opens an editable **Preview** before committing atomically to PostgreSQL.
+- **6-Stage Sourcing Lifecycle Workspace (`/rfx/{uuid}`)** — Lock-out applies strictly to **`1. Setup`** and **`2. Questionnaire`**: Questionnaire unlocks only after Setup is approved, and clicking **Lock & Suppliers & Invites** permanently locks the questionnaire read-only at the DB/API layer (`409 Conflict`), auto-generates stubbed **Outbox** invitation emails, and opens all downstream stages (**`3. Suppliers`**, **`4. Compare`**, **`5. Resolve`**, **`6. Award`**). **Compare** displays only responded vendors (with an **Awaiting Response** widget for non-responders) and defaults last-year reference data to hidden (**`LY Ref (Analysis)`**). **Inbox** reflects inbound reply API calls; unknown vendors go through **New Vendor Approvals** (GSTIN/email/name cross-checks) before entering the vendor table.
 - **Archive & Recovery (`/archived`)** — Physical deletion is prohibited. All mutable tables use archive metadata (`deleted_at` + batch-tagged `deleted_batch_id`), all foreign keys enforce `ON DELETE RESTRICT`, immutable tables (`decisions`, `document_blobs`, `model_execution_runs`, `audit_events`) remain append-only, and archiving an RFx requires `RFX_DELETE_PASSWORD`. Archived RFx events move to **Archived RFx** where explicit restoration preserves the original UUID, RFx ID, documents, and decisions without reusing IDs.
-- **Dual-Currency Converter (USD & EUR → INR)** — Configure independent USD and EUR exchange-rate assumptions and default input amounts (both default to `100`), persisted in PostgreSQL with immutable `currency_rate_history`. Saving triggers deterministic recalculation across normalization, issues, comparisons, and award scenarios.
+- **Dual-Currency Defaults & Overrides (USD & EUR → INR)** — Configure org-wide defaults (**`USD = 95 INR`**, **`EUR = 100 INR`**) once in **Org & Offices (`/settings`)**. Per-RFx overrides live inside **`4. Compare → RFx FX Override`** (no persistent topbar FX badge) with immutable `currency_rate_history` and full deterministic recalculation.
 - **RFx Data Sharing & Combined Exports (`/share`)** — Select any active RFx and data sections to export real `DOCX`, `PDF`, `XLSX`, `PNG`, `JPEG`, or combined `ZIP` packages (preserving original vendor attachment binaries), or save stubbed email share records. Every export logs an immutable audit event.
 - **Immutable Seller Deduplication & Revision Control** — Exact SHA-256 duplicates, metadata variants, intra-quote duplicate lines, and partial text amendments are tracked without overwriting accepted quotes. Revised quotations stay `pending_review` until the buyer explicitly selects **Accept Revised Quotation**, **Accept Selected Changes**, **Request Clarification**, or **Keep Existing Quotation**.
 - **Org-Wide Vendor Memory & Rough Feedback Notes (`/vendors`)** — Vendors persist across the entire organization rather than a single RFx. Capture rough buyer notes (currency quirks, ex-works shipping exclusions, turnaround time, credit days, origin, tolls/duties), run zero-tool AI cleaning into editable structured traits with immutable revision history (`vendor_note_revisions`), and retain historical quotes (`vendor_quote_history`) for relative pricing rules. Untrusted vendor files never mutate org vendor memory.
@@ -84,6 +84,30 @@ Optional environment variables:
 | `OPENAI_TIMEOUT_SECONDS` | API timeout in seconds (default: `120`) |
 | `OPENAI_MAX_RETRIES` | Retry count for transient API errors (default: `2`) |
 | `CORS_ORIGINS` | Allowed frontend origins (default: `http://localhost:5173,http://127.0.0.1:5173`) |
+| `QGEN_MCP_URL` | Optional remote Streamlit QGenerator MCP endpoint |
+| `QGEN_MCP_TIMEOUT_SECONDS` | MCP request timeout in seconds (default: `120`) |
+| `QGEN_MCP_MAX_RETRIES` | Retry count for transient MCP/HTTP errors (default: `2`) |
+| `QGEN_MCP_USE_PROJECT_OPENAI_KEY` | Forward existing `OPENAI_API_KEY` ephemerally to remote QGenerator sidebar widget (default: `false`; set `true` only with explicit approval) |
+
+---
+
+## QGenerator MCP Integration & E2E Testing
+
+The backend includes a reusable Streamable HTTP MCP client (`backend/app/tools/mcp_client.py`) and service (`backend/app/services/qgenerator_mcp_service.py`) exposed under `/api/integrations/qgenerator`:
+
+- `GET /api/integrations/qgenerator/health` — verifies remote connectivity, discovered tools, and auth mode (`deterministic_only` vs `project_key_forwarding_enabled`) without exposing credentials.
+- `GET /api/integrations/qgenerator/tools` — returns remote tool metadata and JSON schemas.
+- `POST /api/integrations/qgenerator/generate-package` — drives the 4-step QGenerator workflow and unpacks isolated ZIP bundles under `data/e2e_runs/<test_run_id>/`.
+
+Run the repeatable end-to-end suite (uses 5 isolated `E2E-A`–`E2E-E` vendor profiles; leaves existing RFx and vendors untouched):
+
+```bash
+.venv/bin/python scripts/e2e_rfx_suite.py --run-id e2e-my-run
+.venv/bin/python scripts/e2e_rfx_suite.py --replay-run e2e-my-run
+.venv/bin/python scripts/e2e_rfx_suite.py --cleanup-run e2e-my-run
+```
+
+Reports are written to `artifacts/e2e_reports/<test_run_id>.md` and `.json`.
 
 ---
 
@@ -121,13 +145,13 @@ HOST=127.0.0.1 BACKEND_PORT=8001 FRONTEND_PORT=5174 ./start.sh
 | View / Route | Purpose |
 | --- | --- |
 | **Active Dashboard (`/`)** | Active RFx cards (`RFx #1343`, search, **Generate Random RFx**, **New RFx** delivery-office wizard, password-gated **Archive**). Click anywhere on an active RFx tile to open it. Redundant body tabs removed (top nav handles Active / Archived). |
-| **Vendors (`/vendors`)** | Org-wide vendor directory, rough-to-clean buyer feedback notes with immutable revisions, logistics/credit/lead-time/toll profile, and retained quote history ledger |
+| **Vendors (`/vendors`)** | Org-wide vendor directory, **Rankings & Area Fit** leaderboard (overall tiers, per-area best choices, trends, watchouts from historical notes), rough-to-clean buyer feedback notes with immutable revisions, logistics/credit/lead-time/toll profile, and retained quote history ledger |
 | **Org & Offices (`/settings`)** | Legal company profile, delivery offices/plants (`Bangalore`, `Mysore`, `Mumbai`, `Chennai`), and org-default questionnaire template editor |
 | **Archived RFx (`/archived`, alias `/deleted`)** | Archived RFx recovery console with explicit batch-scoped restoration |
 | **Share Data (`/share`)** | Export accepted RFx packages (`DOCX`, `PDF`, `XLSX`, `PNG`, `JPEG`, `ZIP` with originals) and stubbed email shares |
 | **Product Documentation (`/documentation`)** | Complete searchable product & API guide with sticky left-sidebar hyperlinks, copyable `curl` examples (including Org Offices, Vendors, Questionnaires, `.xlsx` template, Relative Rules, and TCO), and operator onboarding steps (opened in a new tab from the top-right document icon) |
 | **Workspace (`/rfx/{uuid}`)** | 6-stage lifecycle workspace displaying `RFx #{number}`: **`1. Setup` → `2. Questionnaire` → `3. Suppliers` → `4. Compare` → `5. Resolve` → `6. Award`** |
-| **Swagger UI (`/docs` on `:8000`)** | Interactive OpenAPI schema for all **92** backend endpoints |
+| **Swagger UI (`/docs` on `:8000`)** | Interactive OpenAPI schema for all **99** backend endpoints |
 | **Co-pilot** | RFx overview, upload/version documents, and AI-assisted guidance |
 | **Comms (Stubbed)** | Simulated vendor email outbox/inbox, clarification drafts, and revision conflict detection |
 | **Comparison Grid** | Side-by-side normalized vendor quote matrix with status badges and the Evidence Drawer |

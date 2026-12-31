@@ -94,7 +94,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<PriceViewMode>("base");
   const [qualifiedOnly, setQualifiedOnly] = useState(false);
-  const [showYoy, setShowYoy] = useState(true);
+  const [showYoy, setShowYoy] = useState(false);
   const [expandQual, setExpandQual] = useState(false);
   const [recalcing, setRecalcing] = useState(false);
   const [selectedVendorDocs, setSelectedVendorDocs] = useState<ComparisonVendor | null>(null);
@@ -275,18 +275,16 @@ export function App() {
               {(() => {
                 const st = data?.stage_status;
                 const qOk = Boolean(st?.questionnaire_unlocked);
-                const supOk = Boolean(st?.suppliers_unlocked);
-                const cmpOk = Boolean(st?.compare_unlocked);
-                const resOk = Boolean(st?.resolve_unlocked);
-                const awdOk = Boolean(st?.award_unlocked);
+                const postQOk = Boolean(st?.questionnaire_locked || st?.suppliers_unlocked);
                 const issueBadge = (data?.pending_revisions_count || 0) + (data?.open_issues_count || 0);
+                const newVendorBadge = data?.pending_vendor_approvals_count || 0;
                 const items: { key: WorkspaceStage; label: string; ok: boolean; reason: string }[] = [
                   { key: "setup", label: "1. Setup", ok: true, reason: "" },
                   { key: "questionnaire", label: st?.questionnaire_locked ? "2. Questionnaire (Read-Only)" : "2. Questionnaire", ok: qOk, reason: "Complete & approve RFx Setup first." },
-                  { key: "suppliers", label: "3. Suppliers", ok: supOk, reason: "Lock the questionnaire via 'Suppliers & Invites' first." },
-                  { key: "compare", label: "4. Compare", ok: cmpOk, reason: "Upload or receive supplier quotes first." },
-                  { key: "resolve", label: `5. Resolve${issueBadge > 0 ? ` (${issueBadge})` : ""}`, ok: resOk, reason: "No quotes, revisions, or open issues yet." },
-                  { key: "award", label: "6. Award", ok: awdOk, reason: "Normalized vendor quotes are required for Award." },
+                  { key: "suppliers", label: `3. Suppliers${newVendorBadge > 0 ? ` (${newVendorBadge})` : ""}`, ok: postQOk, reason: "Lock the questionnaire via 'Suppliers & Invites' first." },
+                  { key: "compare", label: "4. Compare", ok: postQOk, reason: "Lock the questionnaire first to open Compare." },
+                  { key: "resolve", label: `5. Resolve${issueBadge > 0 ? ` (${issueBadge})` : ""}`, ok: postQOk, reason: "Lock the questionnaire first to open Resolve." },
+                  { key: "award", label: "6. Award", ok: postQOk, reason: "Lock the questionnaire first to open Award." },
                 ];
                 return items.map((it) => (
                   <button
@@ -332,11 +330,6 @@ export function App() {
           )}
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            {inWorkspace && data && (
-              <button className="badge-dark" style={{ cursor: "pointer" }} onClick={() => setFxModalOpen(true)} title="Edit USD & EUR → INR reference rates">
-                USD ₹{Number(data.rfx.fx_rate_usd_inr).toFixed(2)} · EUR ₹{Number(data.rfx.fx_rate_eur_inr ?? "93.50").toFixed(2)} · Edit FX
-              </button>
-            )}
             <span className="badge-dark" style={{ color: "#c8f6f9" }}>Simulated Email</span>
             <a
               href="/documentation"
@@ -471,7 +464,7 @@ export function App() {
               if ((created.line_count ?? 0) > 0) {
                 const hasBench = "benchmark_document_version_id" in created && Boolean(created.benchmark_document_version_id);
                 setToast(
-                  `${created.display_ref} created with ${created.line_count} realistic SKUs${hasBench ? " and FY2025–26 benchmark Excel" : ""}. Approve Setup to proceed to Questionnaire.`
+                  `${created.display_ref} created with ${created.line_count} realistic SKUs${hasBench ? " (plus separate internal vendor-analysis reference)" : ""}. Approve Setup to proceed to Questionnaire.`
                 );
               } else {
                 setToast(`${created.display_ref} created. Complete & approve Setup to unlock Questionnaire.`);
@@ -526,7 +519,11 @@ export function App() {
 
         {/* Stage 3: Suppliers & Comms */}
         {inWorkspace && data && activeTab === "suppliers" && (
-          <CommsView rfxId={data.rfx.id} vendors={data.vendors} onUploaded={() => loadData(data.rfx.id)} />
+          <CommsView
+            rfxId={data.rfx.id}
+            vendors={data.all_invited_vendors || data.vendors}
+            onUploaded={() => loadData(data.rfx.id)}
+          />
         )}
 
         {/* Stage 5: Resolve (Unified Revisions + Issues + Decision Log) */}
@@ -613,10 +610,10 @@ export function App() {
                 </div>
               </div>
               <div className="kpi-tile">
-                <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Qualified Vendors</div>
-                <div className="kpi-value mono">{kpis.qualifiedCount} / {data.vendors.length}</div>
+                <div className="eyebrow" style={{ color: "var(--body-muted)" }}>Responded Vendors</div>
+                <div className="kpi-value mono">{data.vendors.length} / {(data.all_invited_vendors || data.vendors).length}</div>
                 <div className="kpi-meta">
-                  {kpis.mandatoryQCount} mandatory question{kpis.mandatoryQCount === 1 ? "" : "s"} + unexpired certs
+                  {kpis.qualifiedCount} qualified · {(data.awaiting_vendors || []).length} awaiting response · {kpis.mandatoryQCount} mandatory Qs
                 </div>
               </div>
               <div className="kpi-tile">
@@ -637,16 +634,61 @@ export function App() {
               </div>
             </div>
 
-            {/* Vendor Qualification & Certificates Strip */}
+            {/* Awaiting Vendor Responses Widget */}
+            {(data.awaiting_vendors?.length ?? 0) > 0 && (
+              <div className="section-card" style={{ marginBottom: 14, background: "#f8fafc", display: "grid", gap: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <div className="eyebrow" style={{ color: "#92400e" }}>
+                    Awaiting Response ({data.awaiting_vendors!.length} invited vendor{data.awaiting_vendors!.length === 1 ? "" : "s"} have not responded yet)
+                  </div>
+                  <button className="btn-outline" style={{ fontSize: 11.5, padding: "4px 9px" }} onClick={() => setActiveTab("suppliers")}>
+                    Open Suppliers &amp; Upload
+                  </button>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {data.awaiting_vendors!.map((av) => (
+                    <div
+                      key={av.id}
+                      style={{
+                        border: "1px solid #fcd34d",
+                        background: "#fffdf5",
+                        borderRadius: 4,
+                        padding: "6px 10px",
+                        fontSize: 12,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
+                      <span className="mono" style={{ fontSize: 10.5, fontWeight: 600, color: "#92400e" }}>{av.vendor_code}</span>
+                      <span style={{ fontWeight: 500 }}>{av.name}</span>
+                      {av.city && <span style={{ color: "var(--body-muted)", fontSize: 11 }}>· {av.city}</span>}
+                      <span className="mono" style={{ fontSize: 9.5, background: "#fef3c7", color: "#92400e", padding: "1px 5px", borderRadius: 2 }}>
+                        PENDING
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Responded Vendor Qualification & Certificates Strip */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <span className="eyebrow" style={{ color: "var(--body-muted)" }}>
-                Vendor Qualification Gate &amp; Supporting Documents
+                Responded Vendors ({data.vendors.length}) — Qualification Gate &amp; Supporting Documents
               </span>
-              <button className="btn-outline" onClick={() => setExpandQual((p) => !p)}>
-                {expandQual ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                {expandQual ? "Hide questionnaire details" : "Show questionnaire details"}
-              </button>
+              {data.vendors.length > 0 && (
+                <button className="btn-outline" onClick={() => setExpandQual((p) => !p)}>
+                  {expandQual ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                  {expandQual ? "Hide questionnaire details" : "Show questionnaire details"}
+                </button>
+              )}
             </div>
+            {data.vendors.length === 0 && (
+              <div className="section-card" style={{ marginBottom: 14, color: "var(--body-muted)", fontSize: 13 }}>
+                No vendors have submitted responses yet. Comparison columns and qualification cards appear only after a supplier responds (or when a new vendor response is approved in <strong>3. Suppliers</strong>).
+              </div>
+            )}
             <div className="vendor-strip">
               {data.vendors.map((v) => {
                 const isQual = v.qualification_status === "qualified";
@@ -787,8 +829,11 @@ export function App() {
                 <button className="btn-outline" onClick={() => setQualifiedOnly((q) => !q)}>
                   {qualifiedOnly ? "Showing Qualified Only" : "Filter: Qualified Only"}
                 </button>
-                <button className="btn-outline" onClick={() => setShowYoy((y) => !y)}>
-                  {showYoy ? "Hide Last-Year Benchmark" : "Show Last-Year Benchmark"}
+                <button className="btn-outline" onClick={() => setShowYoy((y) => !y)} title="Toggle optional internal historical reference data used for vendor analysis (not part of RFx)">
+                  {showYoy ? "Hide Last-Year Ref (Analysis)" : "Show Last-Year Ref (Analysis)"}
+                </button>
+                <button className="btn-outline" onClick={() => setFxModalOpen(true)} title="Override org default USD/EUR rates for this RFx only">
+                  RFx FX Override
                 </button>
               </div>
               <button className="btn-primary" onClick={handleRecalc} disabled={recalcing}>
@@ -803,7 +848,7 @@ export function App() {
                   <tr>
                     <th className="sticky-col">Line / Specification</th>
                     <th style={{ minWidth: 96 }}>Annual Qty</th>
-                    {showYoy && <th style={{ minWidth: 104 }}>FY25–26 LY</th>}
+                    {showYoy && <th style={{ minWidth: 112 }} title="Internal historical reference for vendor analysis — not part of the RFx">LY Ref (Analysis)</th>}
                     {visibleVendors.map((v) => (
                       <th key={v.id} style={{ minWidth: 158 }}>
                         Vendor {v.vendor_code} · {v.city}
@@ -823,15 +868,17 @@ export function App() {
                           <span style={{ fontWeight: 500 }}>{line.description}</span>
                         </div>
                         <div className="mono" style={{ fontSize: 10, color: "var(--body-muted)", marginTop: 2 }}>
-                          {line.ply}P {line.flute_type} · {line.size_label} · {line.gsm_label}
+                          {line.ply ? `${line.ply}P ${line.flute_type} · ${line.size_label}${line.gsm_label ? ` · ${line.gsm_label}` : ""}` : `${line.size_label} · ${line.uom || "unit"}`}
                           {line.is_die_cut ? " · Die-cut" : ""}
                         </div>
                         <div className="mono" style={{ fontSize: 10, color: "var(--body-muted)" }}>
-                          Wt: {line.nominal_weight_kg ? `${Number(line.nominal_weight_kg).toFixed(3)} kg (stated)` : "RSC derived"}
+                          {!line.ply
+                            ? `UOM: ${line.uom || "unit"}`
+                            : `Wt: ${line.nominal_weight_kg ? `${Number(line.nominal_weight_kg).toFixed(3)} kg (stated)` : "RSC derived"}`}
                         </div>
                       </td>
                       <td className="mono" style={{ fontSize: 12 }}>
-                        {Number(line.annual_qty).toLocaleString("en-IN")}
+                        {Number(line.annual_qty).toLocaleString("en-IN")} {line.uom && line.uom !== "piece" ? line.uom : ""}
                       </td>
                       {showYoy && (
                         <td className="mono" style={{ fontSize: 12 }}>

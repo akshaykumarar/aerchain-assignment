@@ -52,6 +52,9 @@ export interface ComparisonVendor {
   city: string;
   state: string;
   email: string;
+  response_status?: string;
+  has_responded?: boolean;
+  invited_at?: string | null;
   qualification_status: "qualified" | "disqualified" | "pending_review";
   qualification_reasons: {
     qualified?: boolean;
@@ -97,14 +100,18 @@ export interface ComparisonLine {
   line_number: number;
   item_code: string;
   description: string;
-  ply: number;
+  item_kind?: string;
+  ply: number | null;
   size_label: string;
+  thickness_mm?: string | null;
+  dimension_spec?: string;
   flute_type: string;
   gsm_label: string;
   print_spec: string;
   is_die_cut: boolean;
   nominal_weight_kg: string | null;
   annual_qty: string;
+  uom?: string;
   last_year_benchmark_inr: string | null;
   lowest_all_inr: string | null;
   lowest_qualified_inr: string | null;
@@ -176,7 +183,10 @@ export interface ComparisonData {
   };
   open_issues_count: number;
   pending_revisions_count?: number;
+  pending_vendor_approvals_count?: number;
   vendors: ComparisonVendor[];
+  awaiting_vendors?: ComparisonVendor[];
+  all_invited_vendors?: ComparisonVendor[];
   lines: ComparisonLine[];
   unmatched_rows: {
     id: string;

@@ -103,6 +103,12 @@ def update_org_profile(patch: dict[str, Any], actor: str = "buyer") -> dict[str,
                 if val < 0 or val > 100:
                     raise ValueError("default_cost_of_capital_pct must be between 0 and 100.")
                 updates["default_cost_of_capital_pct"] = val
+            for fx_key in ("default_fx_usd_inr", "default_fx_eur_inr"):
+                if fx_key in patch and patch[fx_key] is not None:
+                    fval = Decimal(str(patch[fx_key]))
+                    if fval <= 0:
+                        raise ValueError(f"{fx_key} must be greater than 0.")
+                    updates[fx_key] = fval
             if "default_credit_benchmark_days" in patch and patch["default_credit_benchmark_days"] is not None:
                 iv = int(patch["default_credit_benchmark_days"])
                 if iv < 0 or iv > 365:

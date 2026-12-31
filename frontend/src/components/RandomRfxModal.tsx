@@ -77,7 +77,7 @@ export function RandomRfxModal({
   const [spendBand, setSpendBand] = useState<RandomRfxSpendBand>("mid_1cr_4cr");
   const [officeId, setOfficeId] = useState<string>(initialOfficeId || "");
   const [includeTailoredQ, setIncludeTailoredQ] = useState(true);
-  const [includeBenchmarks, setIncludeBenchmarks] = useState(true);
+  const [includeBenchmarks, setIncludeBenchmarks] = useState(false);
 
   // Step 2: Editable preview
   const [preview, setPreview] = useState<RandomRfxPreview | null>(null);
@@ -137,8 +137,9 @@ export function RandomRfxModal({
       if (Number.isFinite(qty) && Number.isFinite(bench)) {
         totalSpend += qty * bench;
       }
-      if (l.nominal_weight_kg === null) missingWt += 1;
-      plyMix[String(l.ply)] = (plyMix[String(l.ply)] || 0) + 1;
+      if (l.item_kind === "corrugated_box" && l.nominal_weight_kg === null) missingWt += 1;
+      const k = l.ply ? String(l.ply) : "other";
+      plyMix[k] = (plyMix[k] || 0) + 1;
     }
     return { totalSpend, missingWt, plyMix };
   }, [editedLines]);
@@ -179,10 +180,13 @@ export function RandomRfxModal({
         lines: editedLines.map((l) => ({
           item_code: l.item_code,
           description: l.description.trim() || l.item_code,
+          item_kind: l.item_kind || "corrugated_box",
           ply: l.ply,
           length_mm: l.length_mm,
           width_mm: l.width_mm,
           height_mm: l.height_mm,
+          thickness_mm: l.thickness_mm ?? null,
+          dimension_spec: l.dimension_spec || "",
           flute_type: l.flute_type,
           liner_gsms: l.liner_gsms,
           flute_gsms: l.flute_gsms,
@@ -190,7 +194,7 @@ export function RandomRfxModal({
           print_spec: l.print_spec,
           is_printed: l.is_printed,
           is_die_cut: l.is_die_cut,
-          has_nominal_weight: l.nominal_weight_kg !== null,
+          has_nominal_weight: l.item_kind === "corrugated_box" && l.nominal_weight_kg !== null,
           nominal_weight_kg: l.nominal_weight_kg,
           annual_qty: l.annual_qty,
           uom: l.uom || "piece",
@@ -257,7 +261,7 @@ export function RandomRfxModal({
         {!preview && (
           <div style={{ display: "grid", gap: 14 }}>
             <div style={{ fontSize: 12.5, color: "var(--body-muted)", lineHeight: 1.5 }}>
-              OpenAI authors a cohesive Indian B2B industry portfolio with realistic product specs and tailored compliance questions. Pure Python <code className="mono">Decimal</code> code then enforces corrugated board physics, computes RSC/nominal weights, calculates FY2025–26 benchmark rates, and scales quantities to clean MOQ buckets. Nothing is saved until you review and click <strong>Create RFx</strong>.
+              OpenAI authors a cohesive Indian B2B industry portfolio with realistic product specs (boxes, twine/strapping, tape/film) and tailored compliance questions. Pure Python <code className="mono">Decimal</code> code validates specs and scales annual quantities to your target spend band. Last-year reference data belongs to vendor analysis, not the RFx itself. Nothing is saved until you review and click <strong>Create RFx</strong>.
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#f8fafc", border: "1px solid var(--hairline)", padding: "8px 10px", borderRadius: 4, fontSize: 12.5 }}>
@@ -387,7 +391,7 @@ export function RandomRfxModal({
                   disabled={generating}
                   onChange={(e) => setIncludeBenchmarks(e.target.checked)}
                 />
-                <span>Generate deterministic <strong>FY2025–26 benchmark Excel</strong> (<code className="mono">last_year_prices.xlsx</code>) in immutable blob storage</span>
+                <span>Also seed optional <strong>internal vendor-analysis reference</strong> (<code className="mono">last_year_prices.xlsx</code> — NOT part of RFx sent to vendors)</span>
               </label>
             </div>
 
@@ -407,7 +411,7 @@ export function RandomRfxModal({
                 }}
               >
                 <Loader2 size={14} className="spin" />
-                <span>Authoring coherent SKUs with OpenAI and computing RSC weights &amp; FY2025–26 benchmarks in Decimal (typically 5–15 seconds)…</span>
+                <span>Authoring coherent SKUs with OpenAI and validating specs &amp; quantities in Decimal (typically 5–15 seconds)…</span>
               </div>
             )}
 
@@ -467,9 +471,9 @@ export function RandomRfxModal({
                 </div>
               </div>
               <div>
-                <div className="eyebrow" style={{ color: "#c8f6f9", fontSize: 9.5 }}>SKUs &amp; Ply Mix</div>
+                <div className="eyebrow" style={{ color: "#c8f6f9", fontSize: 9.5 }}>SKUs &amp; Mix</div>
                 <div className="mono" style={{ fontSize: 12, marginTop: 3 }}>
-                  {editedLines.length} lines · 3p:{liveMetrics.plyMix["3"] || 0} / 5p:{liveMetrics.plyMix["5"] || 0} / 7p:{liveMetrics.plyMix["7"] || 0}
+                  {editedLines.length} lines · 3p:{liveMetrics.plyMix["3"] || 0} / 5p:{liveMetrics.plyMix["5"] || 0} / 7p:{liveMetrics.plyMix["7"] || 0}{liveMetrics.plyMix["other"] ? ` / Other:${liveMetrics.plyMix["other"]}` : ""}
                 </div>
               </div>
               <div>
@@ -572,7 +576,7 @@ export function RandomRfxModal({
                       <th style={{ padding: "7px 8px" }}>Spec</th>
                       <th style={{ padding: "7px 8px" }}>Weight</th>
                       <th style={{ padding: "7px 8px", width: 95 }}>Annual Qty</th>
-                      <th style={{ padding: "7px 8px", textAlign: "right" }}>FY25-26/pc</th>
+                      <th style={{ padding: "7px 8px", textAlign: "right" }} title="Internal estimate used only to scale annual qty to target spend band — not sent to vendors">Ref. Est./unit</th>
                       <th style={{ padding: "7px 8px", textAlign: "right" }}>Line Spend</th>
                       <th style={{ padding: "7px 8px" }}></th>
                     </tr>
@@ -596,8 +600,17 @@ export function RandomRfxModal({
                             </div>
                           </td>
                           <td className="mono" style={{ padding: "7px 8px", fontSize: 10.5, whiteSpace: "nowrap" }}>
-                            <div>{l.ply}-ply {l.flute_type} · {l.length_mm}×{l.width_mm}×{l.height_mm} mm</div>
-                            <div style={{ color: "var(--body-muted)" }}>{l.gsm_label}</div>
+                            {(!l.item_kind || l.item_kind === "corrugated_box") && l.length_mm && l.width_mm && l.height_mm ? (
+                              <>
+                                <div>{l.ply}-ply {l.flute_type} · {l.length_mm}×{l.width_mm}×{l.height_mm} mm</div>
+                                <div style={{ color: "var(--body-muted)" }}>{l.gsm_label}</div>
+                              </>
+                            ) : (
+                              <>
+                                <div>{l.dimension_spec || (l.thickness_mm ? `${l.thickness_mm} mm thickness` : l.uom)}</div>
+                                <div style={{ color: "var(--body-muted)" }}>UOM: {l.uom}</div>
+                              </>
+                            )}
                             <div style={{ display: "flex", gap: 4, marginTop: 3, flexWrap: "wrap" }}>
                               {l.is_printed && (
                                 <span style={{ fontSize: 9.5, background: "#eef2ff", color: "#2e2689", padding: "1px 4px", borderRadius: 2 }}>
@@ -612,7 +625,11 @@ export function RandomRfxModal({
                             </div>
                           </td>
                           <td className="mono" style={{ padding: "7px 8px", fontSize: 10.5, whiteSpace: "nowrap" }}>
-                            {l.nominal_weight_kg !== null ? (
+                            {l.item_kind && l.item_kind !== "corrugated_box" ? (
+                              <span style={{ fontSize: 9.5, background: "#f4f4f5", color: "#52525b", padding: "1px 4px", borderRadius: 2 }}>
+                                N/A ({l.uom})
+                              </span>
+                            ) : l.nominal_weight_kg !== null ? (
                               <>
                                 <div>{l.nominal_weight_kg} kg</div>
                                 <span style={{ fontSize: 9.5, background: "#e4fbf7", color: "#065f46", padding: "1px 4px", borderRadius: 2 }}>

@@ -114,9 +114,8 @@ export const DOC_SECTIONS: DocSection[] = [
           ["/vendors", "Buyers", "Org-wide Vendor Directory, rough-to-clean internal buyer feedback notes (immutable revision history), logistics/credit/lead-time/toll profile, and longitudinal quote ledger shared across every RFx."],
           ["/settings", "Buyers", "Organization legal profile, delivery offices/plants (Bangalore, Mysore, Mumbai, Chennai), and org-default 10-question template editor."],
           ["/archived", "Buyers", "Archived RFx recovery console with selective batch-safe restore (legacy alias /deleted also supported)."],
-          ["/rfx/{uuid}", "Buyers", "6-stage sourcing workspace: 1. Setup → 2. Questionnaire → 3. Suppliers → 4. Compare → 5. Resolve → 6. Award."],
+          ["/rfx/{uuid}", "Buyers", "6-stage sourcing workspace: 1. Setup → 2. Questionnaire (locked read-only once Suppliers starts) → 3. Suppliers → 4. Compare → 5. Resolve → 6. Award. Post-questionnaire stages are all accessible immediately."],
           ["/share", "Buyers", "Audit-logged export packages (ZIP, PDF, XLSX, DOCX, PNG, JPEG) and stubbed email shares."],
-          ["/deleted", "Buyers", "Soft-deleted RFx recovery console with selective batch-safe restore."],
           ["/documentation", "All Users", "This searchable guide (opened in a new tab from the top-right document icon)."],
           ["/sudo", "Operators", "Direct-URL internal operations console (intentionally not linked in buyer navigation)."],
           ["/docs", "Developers", "Interactive FastAPI Swagger UI for testing endpoints directly (backend port 8000)."],
@@ -127,7 +126,7 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         kind: "tip",
         title: "Tip: Clicking RFx tiles",
-        body: "On the Active RFx Dashboard, clicking anywhere on a card opens that RFx workspace (keyboard users can also focus the card and press Enter or Space). Clicking Delete only opens the password-gated confirmation modal.",
+        body: "On the Active RFx Dashboard, clicking anywhere on a card opens that RFx workspace (keyboard users can also focus the card and press Enter or Space). Clicking Archive only opens the password-gated confirmation modal.",
       },
     ],
   },
@@ -359,55 +358,64 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "rfx-lifecycle",
     group: "orders-sellers",
-    title: "RFx Dashboard, Soft Delete & Recovery",
+    title: "RFx Dashboard, Generate Random RFx, Archive & Recovery",
     eyebrow: "Lifecycle & Audit",
     summary:
-      "Manage active procurement events, search by RFx number or title, create new events safely with idempotency keys, perform password-gated soft deletes, and selectively restore deleted RFx records without losing original IDs, binaries, or audit logs.",
-    keywords: ["rfx", "dashboard", "create", "delete", "soft delete", "password", "restore", "deleted", "audit", "sequence", "idempotency"],
+      "Manage active sourcing events, search by RFx number or title, create events via the delivery-office wizard or the AI-authored Generate Random RFx tool (with editable preview before saving), archive events behind a password gate, and restore archived records with their original IDs and history intact.",
+    keywords: ["rfx", "dashboard", "create", "random", "generate", "archive", "soft delete", "password", "restore", "archived", "audit", "sequence", "idempotency", "twine", "kg", "roll"],
     steps: [
       {
-        title: "Create a new RFx",
-        detail: "Click New RFx on /, fill Title, Buyer Company, and Category, and confirm. PostgreSQL generates the next unique sequential RFx ID.",
+        title: "Create an RFx (guided wizard)",
+        detail: "Click New RFx on /, enter a Title and Category, select the Delivery Office (company name, address, state, and default terms fill automatically), and confirm. PostgreSQL assigns the next unique sequential RFx ID.",
+      },
+      {
+        title: "Generate Random RFx (AI + deterministic math)",
+        detail:
+          "Click Generate Random RFx on / (or the shortcut inside New RFx). Choose an industry theme (or Surprise Me), optional focus hint, line count (10/20/30), spend band, and delivery office. OpenAI authors coherent SKUs—including boxes (piece, L×W×H, ply, GSM), twine/strapping (kg + thickness mm only), and tape/film (roll)—plus tailored compliance questions. Pure Python Decimal validates specs and scales quantities. Review, edit, or regenerate in the Preview modal before committing.",
+      },
+      {
+        title: "Last-year data is strictly separate",
+        detail:
+          "Last-year prices and quantities are internal vendor-analysis reference data, NOT part of the RFx sent to suppliers. They are disabled by default during random RFx creation and never included in the downloadable vendor Excel template.",
+      },
+      {
+        title: "Stage gating & durable questionnaire lock",
+        detail:
+          "2. Questionnaire unlocks only after 1. Setup is completed and approved. Clicking Lock & Suppliers & Invites permanently locks the questionnaire read-only in PostgreSQL (returning 409 Conflict on edits), auto-generates stubbed Outbox invite emails, and opens all downstream stages (3. Suppliers, 4. Compare, 5. Resolve, 6. Award).",
       },
       {
         title: "Open an RFx workspace",
         detail: "Click anywhere on the active RFx tile (or press Enter/Space when focused, or click Open) to enter /rfx/{uuid}.",
       },
       {
-        title: "Password-gated soft delete",
+        title: "Password-gated Archive & selective Restore",
         detail:
-          "Click Delete inside the card, enter RFX_DELETE_PASSWORD, and optionally record a reason. No rows or binaries are physically deleted; deleted RFx numbers are never reused. Failed password attempts are logged immutably in audit_events with zero secret stored.",
-      },
-      {
-        title: "Selective batch-safe restore",
-        detail:
-          "Switch to Deleted RFx (/deleted) and click Restore. Only child records tagged with that parent RFx's deleted_batch_id are restored — previously deleted children stay deleted.",
+          "Click Archive inside the card, enter RFX_DELETE_PASSWORD, and optionally record a reason. No rows or binaries are physically deleted; archived RFx numbers are never reused. Switch to Archived RFx (/archived) and click Restore to recover the event with its original ID and history.",
       },
     ],
     apis: [
       {
         method: "GET",
         path: "/api/rfx?search=&status=",
-        summary: "List active non-deleted RFx events ordered by sequential rfx_number descending.",
+        summary: "List active non-archived RFx events ordered by sequential rfx_number descending.",
         curlExample: 'curl "http://127.0.0.1:8000/api/rfx?search=1343"',
       },
       {
         method: "GET",
-        path: "/api/rfx/deleted?search=",
-        summary: "List soft-deleted RFx events eligible for recovery.",
-        curlExample: "curl http://127.0.0.1:8000/api/rfx/deleted",
+        path: "/api/rfx/archived?search=",
+        summary: "List archived RFx events eligible for recovery (legacy alias /api/rfx/deleted also supported).",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/archived",
       },
       {
         method: "POST",
         path: "/api/rfx",
-        summary: "Create a new RFx with dual identification (UUID PK + sequential rfx_number). Replays cleanly on matching Idempotency-Key.",
+        summary: "Create a new RFx with dual identification (UUID PK + sequential rfx_number). Inherits org default FX rates (USD=95, EUR=100 INR) unless overridden. Replays cleanly on matching Idempotency-Key.",
         headers: "Content-Type: application/json · Idempotency-Key: <unique-uuid>",
         bodyExample: JSON.stringify(
           {
-            title: "Corrugated Packaging Q4",
-            buyer_company: "Sample Foods Pvt Ltd",
+            title: "Packaging Supply Annual Contract",
             category: "Corrugated Packaging",
-            fx_rate_usd_inr: 86.5,
+            delivery_office_id: "<OFFICE_UUID>",
           },
           null,
           2
@@ -415,18 +423,37 @@ export const DOC_SECTIONS: DocSection[] = [
         curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx \\
   -H "Content-Type: application/json" \\
   -H "Idempotency-Key: $(uuidgen)" \\
-  -d '{"title":"Corrugated Packaging Q4","buyer_company":"Sample Foods Pvt Ltd","category":"Corrugated Packaging"}'`,
+  -d '{"title":"Packaging Supply Annual Contract","category":"Corrugated Packaging"}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/generate-preview",
+        summary: "Generate an AI-authored, deterministically validated Random RFx preview (zero RFx DB writes; returns 502/503 if OpenAI fails).",
+        headers: "Content-Type: application/json",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/generate-preview \\
+  -H "Content-Type: application/json" \\
+  -d '{"theme":"random","line_count":20,"spend_band":"mid_1cr_4cr","include_tailored_questionnaire":true,"include_historical_benchmarks":false}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/generate-commit",
+        summary: "Re-validate edited preview specs server-side in Decimal and persist the generated RFx atomically (idempotent).",
+        headers: "Content-Type: application/json · Idempotency-Key: <unique-uuid>",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/generate-commit \\
+  -H "Content-Type: application/json" \\
+  -H "Idempotency-Key: $(uuidgen)" \\
+  -d '<PREVIEW_JSON_PAYLOAD>'`,
       },
       {
         method: "GET",
         path: "/api/rfx/{rfx_id}",
-        summary: "Fetch summary details for one active RFx by UUID (returns 404 if soft-deleted).",
+        summary: "Fetch summary details for one active RFx by UUID (returns 404 if archived).",
         curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>",
       },
       {
         method: "DELETE",
         path: "/api/rfx/{rfx_id}",
-        summary: "Password-gated transactional soft delete of an RFx and its active child records.",
+        summary: "Password-gated transactional archive (soft delete) of an RFx and its active child records.",
         headers: "Content-Type: application/json",
         bodyExample: JSON.stringify({ password: "<RFX_DELETE_PASSWORD>", reason: "Cancelled event" }, null, 2),
         curlExample: `curl -X DELETE http://127.0.0.1:8000/api/rfx/<RFX_UUID> \\
@@ -436,7 +463,7 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         method: "POST",
         path: "/api/rfx/{rfx_id}/delete",
-        summary: "Proxy-safe POST alias for DELETE /api/rfx/{rfx_id} (identical semantics).",
+        summary: "Proxy-safe POST alias for DELETE /api/rfx/{rfx_id} (identical archive semantics).",
         curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/delete \\
   -H "Content-Type: application/json" \\
   -d '{"password":"<RFX_DELETE_PASSWORD>","reason":"Cancelled event"}'`,
@@ -444,7 +471,7 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         method: "POST",
         path: "/api/rfx/{rfx_id}/restore",
-        summary: "Restore a soft-deleted RFx and only child rows sharing its deleted_batch_id.",
+        summary: "Restore an archived RFx and only child rows sharing its deleted_batch_id.",
         curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/restore \\
   -H "Content-Type: application/json" \\
   -d '{"reason":"Reopened for audit review"}'`,
@@ -531,16 +558,16 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "vendor-comms",
     group: "orders-sellers",
-    title: "Vendor Communications & Document Uploads (Stubbed Email)",
-    eyebrow: "Workspace Tab · Comms (Stubbed)",
+    title: "Suppliers, Auto Outbox Invites, New Vendor Approvals & Uploads",
+    eyebrow: "Workspace Stage 3 · Suppliers",
     summary:
-      "Generate tailored vendor RFx invitation emails via OpenAI, inspect Outbox/Inbox threads stored in PostgreSQL, and upload vendor responses in any supported format to trigger real extraction, SHA-256 deduplication, revision isolation, and recalculation.",
-    keywords: ["comms", "email", "stubbed", "smtp", "upload", "xlsx", "pdf", "docx", "photo", "eml", "blob", "document"],
+      "Outbox invitation emails are generated automatically when the questionnaire is locked or when additional org suppliers are invited (no manual email-generation button). Inbox reflects inbound vendor reply API calls, and responses from unknown vendors are staged in New Vendor Approvals for GSTIN/email/name cross-checks before entering the vendor database.",
+    keywords: ["comms", "email", "outbox", "inbox", "stubbed", "smtp", "upload", "invite", "lock", "pending vendor", "approval", "cross-check", "xlsx", "pdf", "docx", "photo", "eml", "blob"],
     callouts: [
       {
         kind: "stubbed",
         title: "Simulated Email Plumbing (No Real SMTP)",
-        body: "Outbound RFx invites and clarification emails are generated by OpenAI and stored in PostgreSQL, but no real SMTP mail is sent. Inbound uploads run the full real extraction and recalculation pipeline.",
+        body: "Outbound RFx invites and clarification emails are generated automatically by OpenAI and stored in PostgreSQL, but no real SMTP mail is sent. Inbound replies arrive strictly via the reply-upload API or Live Evaluator Upload and run the full real extraction and recalculation pipeline.",
       },
     ],
     tables: [
@@ -558,21 +585,56 @@ export const DOC_SECTIONS: DocSection[] = [
     ],
     apis: [
       {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/questionnaire/lock-and-invite",
+        summary: "Lock the questionnaire read-only permanently (subsequent edits return 409) and auto-generate stubbed Outbox invite emails for all linked suppliers.",
+        curlExample: "curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/questionnaire/lock-and-invite",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/vendors/invite",
+        summary: "Link org-wide suppliers to this RFx and immediately auto-generate their stubbed Outbox invitation emails.",
+        headers: "Content-Type: application/json",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/vendors/invite \\
+  -H "Content-Type: application/json" \\
+  -d '{"vendor_ids":["<VENDOR_UUID>"]}'`,
+      },
+      {
         method: "GET",
         path: "/api/rfx/{rfx_id}/emails?direction=",
         summary: "List stubbed Outbox (outbound) or Inbox (inbound) emails with linked immutable attachments.",
         curlExample: 'curl "http://127.0.0.1:8000/api/rfx/<RFX_UUID>/emails?direction=inbound"',
       },
       {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/pending-vendors",
+        summary: "List unsolicited/new vendor responses awaiting GSTIN/email/name cross-check and buyer approval.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/pending-vendors",
+      },
+      {
         method: "POST",
-        path: "/api/rfx/{rfx_id}/emails/generate-invites",
-        summary: "Generate tailored RFx invitation drafts for each linked vendor using OpenAI (saved as stubbed Outbox).",
-        curlExample: "curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/emails/generate-invites",
+        path: "/api/rfx/{rfx_id}/pending-vendors/submit",
+        summary: "Stage a response from an unknown vendor for cross-check (never inserts into vendors table until buyer approves).",
+        headers: "multipart/form-data",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/pending-vendors/submit \\
+  -F "vendor_name=New Carton Mills" \\
+  -F "vendor_email=quotes@newcarton.example.com" \\
+  -F "vendor_gstin=29AABCN1234F1Z5" \\
+  -F "file=@./quote.pdf"`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/pending-vendors/{approval_id}/decide",
+        summary: "Approve a staged new vendor (approve_new), link to an existing vendor (link_existing), or reject it.",
+        headers: "Content-Type: application/json",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/pending-vendors/<APPROVAL_UUID>/decide \\
+  -H "Content-Type: application/json" \\
+  -d '{"decision":"approve_new","review_note":"GSTIN verified"}'`,
       },
       {
         method: "POST",
         path: "/api/rfx/{rfx_id}/emails/reply-upload",
-        summary: "Ingest an inbound vendor reply + optional attachment, run SHA-256 dedup, extract via OpenAI, queue pending revision if accepted quote exists, and recalculate.",
+        summary: "Ingest an inbound reply from an invited vendor + optional attachment, run SHA-256 dedup, extract via OpenAI, queue pending revision if accepted quote exists, and recalculate.",
         headers: "multipart/form-data",
         curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/emails/reply-upload \\
   -F "vendor_id=<VENDOR_UUID>" \\
@@ -615,8 +677,16 @@ export const DOC_SECTIONS: DocSection[] = [
         detail: "Toggle between INR/pc ex-tax (normalized base), Landed ex-tax (adds known freight per piece; shows 'Freight ?' when unknown), and Original Quoted (raw string, currency, and unit basis).",
       },
       {
-        title: "Review Vendor Qualification Gate & 10-Q Matrix",
-        detail: "Click Show questionnaire details to verify mandatory Q1–Q4 compliance and linked unexpired proof certificates. Use Filter: Qualified Only to isolate eligible vendors.",
+        title: "Responded vendors vs. Awaiting Response",
+        detail: "Comparison columns and KPI cards (including Best Qualified Split, computed server-side in Decimal and showing '—' when unpriced) reflect ONLY vendors who have actually responded. Invited non-responders appear separately in the Awaiting Response widget above the grid.",
+      },
+      {
+        title: "Review Vendor Qualification Gate & Questionnaire Matrix",
+        detail: "Click Show questionnaire details to verify compliance across all mandatory RFx questions and linked unexpired proof certificates. Pending vendors display honestly as Pending Review (never falsely Disqualified). Use Filter: Qualified Only to isolate eligible vendors.",
+      },
+      {
+        title: "Toggle optional Last-Year Reference (Analysis)",
+        detail: "Last-year prices are hidden by default because they are internal analysis reference data (not part of the RFx). Click Show Last-Year Ref (Analysis) when reviewing YoY variances.",
       },
       {
         title: "Click any cell for 2-click provenance",
@@ -653,19 +723,19 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "currency-fx",
     group: "evaluation",
-    title: "Currency Converter (USD & EUR → INR)",
-    eyebrow: "Topbar Control · Edit FX",
+    title: "Currency Defaults & Per-RFx Override (USD & EUR → INR)",
+    eyebrow: "Org Settings & Compare Override",
     summary:
-      "Configure editable USD → INR and EUR → INR reference exchange rates (default preview amount 100), effective dates, and sources. Every update writes to immutable currency_rate_history and triggers full deterministic recalculation across normalized values, issues, and award scenarios.",
-    keywords: ["currency", "fx", "usd", "eur", "inr", "exchange rate", "converter", "history"],
+      "Org-wide default exchange rates (USD = 95 INR, EUR = 100 INR) are configured once in Org & Offices (/settings) and inherited automatically by every new RFx. No persistent FX pill clutters the topbar; per-RFx overrides are available inside 4. Compare → RFx FX Override.",
+    keywords: ["currency", "fx", "usd", "eur", "inr", "exchange rate", "95", "100", "org default", "override", "history"],
     steps: [
       {
-        title: "Open the Currency Converter modal",
-        detail: "Inside any RFx workspace, click the USD/EUR rate badge in the top-right header.",
+        title: "Configure org-wide FX defaults once",
+        detail: "Open Org & Offices (/settings) to adjust default USD → INR (95) and EUR → INR (100) for all new RFx events.",
       },
       {
-        title: "Update amounts, rates, dates, or source",
-        detail: "Verify live converted INR previews (default amount 100 for both USD and EUR), enter an optional audit rationale, and click Save & Recalculate.",
+        title: "Override rates for a single RFx (optional)",
+        detail: "Inside 4. Compare, click RFx FX Override in the toolbar to adjust rates, dates, or source for that RFx only, enter an audit rationale, and click Save & Recalculate.",
       },
       {
         title: "Audit past FX assumptions",
@@ -1057,9 +1127,9 @@ export const DOC_SECTIONS: DocSection[] = [
         rows: [
           ["System", "GET /api/health · GET /api/models", "DB connectivity & live OpenAI role mapping"],
           ["Documents", "GET /api/documents/{version_id}/blob · POST /api/documents/upload", "Immutable BYTEA binary storage & optional extraction"],
-          ["RFx Lifecycle", "GET /api/rfx · GET /api/rfx/archived (alias /deleted) · POST /api/rfx · GET /api/rfx/{id} · DELETE /api/rfx/{id} · POST /api/rfx/{id}/delete · POST /api/rfx/{id}/restore · GET /api/rfx/{id}/audit-events", "Dual ID, delivery_office_id auto-fill, idempotency key, password-gated Archive & batch-safe restore"],
-          ["Org Profile & Offices", "GET/PUT /api/org · GET/POST /api/org/offices · PATCH/DELETE /api/org/offices/{office_id}", "Single-org profile & multi-plant delivery offices (Bangalore, Mysore, Mumbai, Chennai) with 409 in-use archive guard"],
-          ["Co-pilot & Comms", "GET /api/rfx/{id}/full · PATCH /api/rfx/{id} · PATCH /api/rfx/{id}/lines/{lid} · POST /api/rfx/{id}/questions · PATCH/DELETE /api/rfx/{id}/questions/{qid} · POST /api/rfx/{id}/questions/reorder · POST /api/rfx/{id}/questions/reset-defaults · GET /api/rfx/{id}/template.xlsx · POST /api/rfx/{id}/approve · POST /api/rfx/{id}/copilot/chat · GET /api/rfx/{id}/emails · POST /api/rfx/{id}/emails/generate-invites · POST /api/rfx/{id}/emails/reply-upload", "Editable default/custom questionnaire CRUD, 4-tab .xlsx vendor template, stubbed email outbox/inbox & live upload ingestion"],
+          ["RFx Lifecycle & Random Generator", "GET /api/rfx · GET /api/rfx/archived (alias /deleted) · POST /api/rfx · POST /api/rfx/generate-preview · POST /api/rfx/generate-commit · GET /api/rfx/{id} · DELETE /api/rfx/{id} · POST /api/rfx/{id}/delete · POST /api/rfx/{id}/restore · GET /api/rfx/{id}/audit-events", "Dual ID, AI-authored Random RFx (boxes, twine kg, tape/film roll), org FX inheritance, password-gated Archive & batch-safe restore"],
+          ["Org Profile & Offices", "GET/PUT /api/org · GET/POST /api/org/offices · PATCH/DELETE /api/org/offices/{office_id}", "Single-org profile, default FX (USD=95, EUR=100 INR) & delivery offices with 409 in-use archive guard"],
+          ["Co-pilot, Lock, Comms & Approvals", "GET /api/rfx/{id}/full · PATCH /api/rfx/{id} · PATCH /api/rfx/{id}/lines/{lid} · POST /api/rfx/{id}/questions · PATCH/DELETE /api/rfx/{id}/questions/{qid} · POST /api/rfx/{id}/questions/reorder · POST /api/rfx/{id}/questions/reset-defaults · POST /api/rfx/{id}/questionnaire/lock-and-invite · POST /api/rfx/{id}/vendors/invite · GET /api/rfx/{id}/template.xlsx · POST /api/rfx/{id}/approve · POST /api/rfx/{id}/copilot/chat · GET /api/rfx/{id}/emails · POST /api/rfx/{id}/emails/reply-upload · GET /api/rfx/{id}/pending-vendors · POST /api/rfx/{id}/pending-vendors/submit · POST /api/rfx/{id}/pending-vendors/{aid}/decide", "409-enforced questionnaire lock, auto Outbox invites, new-vendor cross-check approval queue, 4-tab .xlsx template & inbound reply ingestion"],
           ["Org Vendors & Catalog", "GET/POST /api/vendors · GET/PATCH /api/vendors/{vid} · POST /api/vendors/{vid}/notes/clean · POST /api/vendors/{vid}/notes · PATCH /api/vendors/{vid}/notes/{nid} · GET /api/vendors/{vid}/notes/{nid}/revisions · POST /api/vendors/{vid}/notes/{nid}/apply-to-profile · POST /api/vendors/{vid}/quote-history · GET/POST /api/catalog/categories · GET/POST /api/catalog/items", "Org-wide vendor memory, rough-to-clean feedback notes with immutable revisions, multi-category catalog & longitudinal quote archive"],
           ["Procurement Intelligence (TCO & Rules)", "GET/POST /api/settings/default-questionnaire · GET/POST /api/rfx/{id}/relative-rules · POST /api/rfx/{id}/relative-rules/resolve · GET /api/rfx/{id}/tco · PUT /api/rfx/{id}/tco/config · POST /api/rfx/{id}/tco/recompute · PATCH /api/rfx/{id}/vendors/{vid}/logistics · GET /api/rfx/{id}/flip-thresholds · GET /api/rfx/{id}/vendor-org-notes", "Default questionnaires, relative pricing rule collision resolver, tolls/credit/lead-time TCO & ranking-stability flip thresholds"],
           ["Comparison", "GET /api/rfx/{id}/comparison · GET /api/rfx/{id}/evidence/cell · GET /api/rfx/{id}/documents/{vid}/page/{n} · POST /api/rfx/{id}/recalc", "Normalized grid, 2-click provenance, PDF page PNG preview"],
@@ -1086,9 +1156,9 @@ export const DOC_SECTIONS: DocSection[] = [
         columns: ["Code", "Situation", "Resolution"],
         rows: [
           ["400 Bad Request", "confirmed=false on a /sudo action, invalid action_type, or missing rationale.", "Confirm explicitly in the modal (confirmed=true) and supply required inputs."],
-          ["403 Forbidden", "Incorrect RFX_DELETE_PASSWORD supplied during soft delete.", "Verify RFX_DELETE_PASSWORD in server .env; failed attempts are logged safely with zero secret stored."],
-          ["404 Not Found", "RFx ID does not exist or has been soft-deleted.", "Check Active RFx Dashboard (/) or restore the record from Deleted RFx (/deleted)."],
-          ["409 Conflict", "Duplicate vendor_code on create, seller already linked to this RFx, or Idempotency-Key reused across different RFx IDs.", "Use Modify (AI Check) for existing sellers, set link_existing_if_code_exists=true when reusing a vendor on a new RFx, or generate a fresh Idempotency-Key."],
+          ["403 Forbidden", "Incorrect RFX_DELETE_PASSWORD supplied during archive.", "Verify RFX_DELETE_PASSWORD in server .env; failed attempts are logged safely with zero secret stored."],
+          ["404 Not Found", "RFx ID does not exist or has been archived.", "Check Active RFx Dashboard (/) or restore the record from Archived RFx (/archived)."],
+          ["409 Conflict", "Questionnaire already locked (read-only), delivery office in use, duplicate vendor_code, seller already linked, or Idempotency-Key reused across different RFx IDs.", "Once locked for Suppliers & Invites, questionnaires cannot be edited. For sellers, use Modify (AI Check) or set link_existing_if_code_exists=true."],
           ["503 Service Unavailable", "RFX_DELETE_PASSWORD unset on server, or OpenAI live model validation failed.", "Configure required .env keys and check GET /api/models."],
         ],
       },

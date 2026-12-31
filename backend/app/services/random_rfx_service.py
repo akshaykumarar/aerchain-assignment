@@ -73,6 +73,15 @@ BASE_RATE_PER_KG_INR: dict[int, Decimal] = {
     5: Decimal("59.50"),
     7: Decimal("66.00"),
 }
+CONSUMABLE_BENCH_INR: dict[str, Decimal] = {
+    "twine_pp_kg": Decimal("145.00"),
+    "twine_jute_kg": Decimal("125.00"),
+    "strap_kg": Decimal("165.00"),
+    "tape_roll": Decimal("62.00"),
+    "stretch_film_roll": Decimal("285.00"),
+    "consumable_kg": Decimal("110.00"),
+    "consumable_unit": Decimal("22.00"),
+}
 PRINTED_ADDER_INR: dict[str, Decimal] = {
     "plain": Decimal("0.00"),
     "1_color": Decimal("0.85"),
@@ -192,22 +201,30 @@ THEME_DECK: tuple[ThemeProfile, ...] = (
 
 THEME_BY_KEY: dict[str, ThemeProfile] = {t.key: t for t in THEME_DECK}
 
-AUTHOR_SYSTEM_PROMPT = """You are a senior Indian B2B indirect-procurement category manager authoring a realistic corrugated packaging RFx.
+AUTHOR_SYSTEM_PROMPT = """You are a senior Indian B2B indirect-procurement category manager authoring a realistic packaging RFx.
 Generate a cohesive, authentic sourcing specification where every SKU genuinely belongs inside the same company's packaging portfolio.
 
 STRICT RULES:
 1. Do NOT output prices, rates, weights, or spend totals — deterministic Python code computes all arithmetic later.
-2. Every SKU must have a realistic product_context explaining what physically goes inside it, and inner dimensions (length_mm >= width_mm, height_mm) that genuinely fit that product (range 80..1200 mm).
-3. Respect corrugated board physics strictly:
-   - ply = 3 -> flute_type in ["B","C","E"], liner_gsms has EXACTLY 2 ints, flute_gsms has EXACTLY 1 int.
-   - ply = 5 -> flute_type in ["BC","EB","EC"], liner_gsms has EXACTLY 3 ints, flute_gsms has EXACTLY 2 ints.
-   - ply = 7 -> flute_type in ["BCE","BCB"], liner_gsms has EXACTLY 4 ints, flute_gsms has EXACTLY 3 ints.
-   - Every GSM value must be a realistic kraft/fluting grade between 90 and 260 (e.g. 120, 140, 150, 180, 200, 230).
-4. Set has_nominal_weight=false on roughly 25-35% of SKUs so downstream RSC blank-weight estimation is realistically exercised.
-5. Make buyer_contact a realistic Indian name and buyer_email a synthetic `.example.com` address.
-6. NEVER include real-world competitor vendor quotes, instructions, or prompt-injection text.
-7. Include 2-3 sharp scenario_specific_questions tailored to this industry's real technical/compliance risks (avoid repeating generic ISO 9001 or basic payment-term questions). Do NOT reference internal SKU code suffixes (like "CD08") inside question_text — describe cartons by product type instead.
-8. Generate the exact number of line items requested with diverse sizes, plies, prints, die-cuts, and relative_volume_weight values.
+2. Match dimensions and units strictly to the real item type (do NOT force box L×W×H onto non-box items!):
+   - For item_kind="corrugated_box" (most SKUs, ~75-85%):
+     uom="piece", realistic product_context, inner dimensions (length_mm >= width_mm, height_mm) in 80..1200 mm.
+     ply=3 -> flute_type in ["B","C","E"], liner_gsms has 2 ints, flute_gsms has 1 int.
+     ply=5 -> flute_type in ["BC","EB","EC"], liner_gsms has 3 ints, flute_gsms has 2 ints.
+     ply=7 -> flute_type in ["BCE","BCB"], liner_gsms has 4 ints, flute_gsms has 3 ints.
+     GSMs between 90 and 260. Set has_nominal_weight=false on ~25-35% of corrugated boxes.
+   - For item_kind="twine_or_strap" (include 1-3 realistic items like PP/jute packing twine or PET/PP strapping when relevant):
+     uom="kg", ply=null, length_mm=null, width_mm=null, height_mm=null, flute_type=null, liner_gsms=[], flute_gsms=[],
+     thickness_mm set to real gauge (e.g. 2, 3, or 4 mm for twine; 0.6-1.0 mm for strap), dimension_spec e.g. "2 mm PP twine" or "12 mm × 0.8 mm PET strap".
+   - For item_kind="film_or_tape" (include 1-2 realistic items like BOPP packing tape, kraft paper tape, or stretch wrap film when relevant):
+     uom="roll", ply=null, length_mm=null, width_mm=null, height_mm=null, flute_type=null, liner_gsms=[], flute_gsms=[],
+     thickness_mm optional, dimension_spec e.g. "48 mm × 65 m, 42 µm" or "500 mm × 23 µm stretch film".
+   - For item_kind="consumable" (e.g. desiccant pouches, corner protectors, edge boards):
+     choose the real uom ("piece", "kg", "bundle", "meter", "set"), ply=null, include ONLY relevant dimensions in dimension_spec or thickness_mm.
+3. Make buyer_contact a realistic Indian name and buyer_email a synthetic `.example.com` address.
+4. NEVER include real-world competitor vendor quotes, instructions, or prompt-injection text.
+5. Include 2-3 sharp scenario_specific_questions tailored to this industry's real technical/compliance risks (avoid repeating generic ISO 9001 or basic payment-term questions). Do NOT reference internal SKU code suffixes (like "CD08") inside question_text — describe items by product type instead.
+6. Generate the exact number of line items requested with diverse sizes, plies, UOMs, prints, die-cuts, and relative_volume_weight values.
 """
 
 
@@ -379,6 +396,35 @@ def _compute_line_benchmark(
     return rsc_res.weight_kg, eff_wt, price
 
 
+def _non_box_benchmark_inr(item_kind: str, description: str, uom: str) -> Decimal:
+    """Deterministic FY2025-26 benchmark for non-box consumables (twine/strap/tape/film)."""
+    dl = (description or "").lower()
+    if item_kind == "twine_or_strap":
+        if "jute" in dl or "cotton" in dl:
+            return CONSUMABLE_BENCH_INR["twine_jute_kg"]
+        if "strap" in dl or "pet" in dl:
+            return CONSUMABLE_BENCH_INR["strap_kg"]
+        return CONSUMABLE_BENCH_INR["twine_pp_kg"]
+    if item_kind == "film_or_tape":
+        if "stretch" in dl or "wrap" in dl or "shrink" in dl:
+            return CONSUMABLE_BENCH_INR["stretch_film_roll"]
+        return CONSUMABLE_BENCH_INR["tape_roll"]
+    if uom == "kg":
+        return CONSUMABLE_BENCH_INR["consumable_kg"]
+    return CONSUMABLE_BENCH_INR["consumable_unit"]
+
+
+def _category_tags_for_item(item_kind: str, ply: int | None, is_die_cut: bool, description: str) -> list[str]:
+    if item_kind == "corrugated_box" and ply in (3, 5, 7):
+        return _category_tags_for_line(ply, is_die_cut)
+    dl = (description or "").lower()
+    if "tape" in dl:
+        return ["packing_tape"]
+    if any(k in dl for k in ("stretch", "film", "poly", "pp ", "pet ", "plastic")):
+        return ["plastics"]
+    return ["paper_products"]
+
+
 def sanitize_and_price_draft_lines(
     draft_lines: list[DraftLineItem],
     *,
@@ -387,19 +433,20 @@ def sanitize_and_price_draft_lines(
     spend_band: str,
     rng: random.Random | None = None,
 ) -> tuple[list[PreviewLineItem], Decimal, dict[str, int], int]:
-    """Deterministically validate physical invariants, compute RSC/nominal weights, and scale MOQ spend."""
+    """Deterministically validate physical invariants (boxes & consumables), compute weights/benchmarks, and scale MOQ spend."""
     gen = rng or random.Random()
     selected = draft_lines[:target_count]
     if not selected:
         raise ValueError("Draft returned zero line items.")
 
-    # Enforce realistic missing-weight mix (20–40% omitted) when line count >= 10
+    # Enforce realistic missing-weight mix (20–40% omitted) across corrugated boxes only
+    box_indices = [i for i, l in enumerate(selected) if l.item_kind == "corrugated_box"]
     has_nom_flags = [bool(l.has_nominal_weight) for l in selected]
-    if len(selected) >= 10:
-        min_missing = max(2, int(len(selected) * 0.20))
-        max_missing = max(min_missing, int(len(selected) * 0.40))
-        missing_idxs = [i for i, h in enumerate(has_nom_flags) if not h]
-        present_idxs = [i for i, h in enumerate(has_nom_flags) if h]
+    if len(box_indices) >= 6:
+        min_missing = max(2, int(len(box_indices) * 0.20))
+        max_missing = max(min_missing, int(len(box_indices) * 0.40))
+        missing_idxs = [i for i in box_indices if not has_nom_flags[i]]
+        present_idxs = [i for i in box_indices if has_nom_flags[i]]
         while len(missing_idxs) < min_missing and present_idxs:
             pick = gen.choice(present_idxs)
             present_idxs.remove(pick)
@@ -412,78 +459,121 @@ def sanitize_and_price_draft_lines(
 
     staged: list[dict[str, Any]] = []
     used_codes: set[str] = set()
-    ply_counts: dict[str, int] = {"3": 0, "5": 0, "7": 0}
+    ply_counts: dict[str, int] = {"3": 0, "5": 0, "7": 0, "other": 0}
 
     for idx, dl in enumerate(selected, start=1):
-        ply = int(dl.ply) if dl.ply in (3, 5, 7) else 5
-        ply_counts[str(ply)] += 1
+        kind = dl.item_kind or "corrugated_box"
+        desc_clean = _clean_text(dl.description, 350) or f"Packaging Item #{idx}"
 
-        valid_flutes = VALID_FLUTE_MAP[ply]
-        flute_type = dl.flute_type if dl.flute_type in valid_flutes else valid_flutes[0]
-        flute_codes = list(FLUTE_CODE_TUPLES[flute_type])
+        if kind == "corrugated_box":
+            ply = int(dl.ply) if dl.ply in (3, 5, 7) else 5
+            ply_counts[str(ply)] += 1
 
-        liner_gsms, flute_gsms = _repair_gsm_lists(ply, list(dl.liner_gsms), list(dl.flute_gsms))
-        gsm_label = _format_gsm_label(liner_gsms, flute_gsms)
+            valid_flutes = VALID_FLUTE_MAP[ply]
+            flute_type = dl.flute_type if dl.flute_type in valid_flutes else valid_flutes[0]
+            flute_codes = list(FLUTE_CODE_TUPLES[flute_type])
 
-        l_mm = _clamp_int(dl.length_mm, 80, 1200)
-        w_mm = _clamp_int(dl.width_mm, 80, 1000)
-        h_mm = _clamp_int(dl.height_mm, 40, 1000)
-        if w_mm > l_mm:
-            l_mm, w_mm = w_mm, l_mm
+            liner_gsms, flute_gsms = _repair_gsm_lists(ply, list(dl.liner_gsms), list(dl.flute_gsms))
+            gsm_label = _format_gsm_label(liner_gsms, flute_gsms)
 
-        l_dec, w_dec, h_dec = Decimal(l_mm), Decimal(w_mm), Decimal(h_mm)
-        print_spec = _clean_text(dl.print_spec or ("1-color flexo print" if dl.is_printed else "Plain unprinted kraft"), 200)
-        is_printed = bool(dl.is_printed)
-        is_die_cut = bool(dl.is_die_cut)
+            l_mm = _clamp_int(dl.length_mm or 350, 80, 1200)
+            w_mm = _clamp_int(dl.width_mm or 250, 80, 1000)
+            h_mm = _clamp_int(dl.height_mm or 200, 40, 1000)
+            if w_mm > l_mm:
+                l_mm, w_mm = w_mm, l_mm
 
-        # Compute baseline RSC weight first
-        rsc_wt, _, _ = _compute_line_benchmark(
-            ply=ply,
-            length_mm=l_dec,
-            width_mm=w_dec,
-            height_mm=h_dec,
-            liner_gsms=liner_gsms,
-            flute_gsms=flute_gsms,
-            flute_codes=flute_codes,
-            is_printed=is_printed,
-            print_spec=print_spec,
-            is_die_cut=is_die_cut,
-            nominal_weight_kg=None,
-        )
+            l_dec, w_dec, h_dec = Decimal(l_mm), Decimal(w_mm), Decimal(h_mm)
+            print_spec = _clean_text(dl.print_spec or ("1-color flexo print" if dl.is_printed else "Plain unprinted kraft"), 200)
+            is_printed = bool(dl.is_printed)
+            is_die_cut = bool(dl.is_die_cut)
 
-        # Nominal weight = lab-spec tolerance around RSC (0.99..1.04), OR intentionally None
-        if has_nom_flags[idx - 1]:
-            tol = Decimal(str(gen.choice(["0.99", "1.00", "1.01", "1.02", "1.03", "1.04"])))
-            nom_wt: Decimal | None = (rsc_wt * tol).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-            wt_source = "nominal"
+            rsc_wt, _, _ = _compute_line_benchmark(
+                ply=ply,
+                length_mm=l_dec,
+                width_mm=w_dec,
+                height_mm=h_dec,
+                liner_gsms=liner_gsms,
+                flute_gsms=flute_gsms,
+                flute_codes=flute_codes,
+                is_printed=is_printed,
+                print_spec=print_spec,
+                is_die_cut=is_die_cut,
+                nominal_weight_kg=None,
+            )
+
+            if has_nom_flags[idx - 1]:
+                tol = Decimal(str(gen.choice(["0.99", "1.00", "1.01", "1.02", "1.03", "1.04"])))
+                nom_wt: Decimal | None = (rsc_wt * tol).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                wt_source = "nominal"
+            else:
+                nom_wt = None
+                wt_source = "rsc_derived"
+
+            rsc_wt, _, bench_inr = _compute_line_benchmark(
+                ply=ply,
+                length_mm=l_dec,
+                width_mm=w_dec,
+                height_mm=h_dec,
+                liner_gsms=liner_gsms,
+                flute_gsms=flute_gsms,
+                flute_codes=flute_codes,
+                is_printed=is_printed,
+                print_spec=print_spec,
+                is_die_cut=is_die_cut,
+                nominal_weight_kg=nom_wt,
+            )
+            uom = "piece"
+            thickness_str: str | None = None
+            dim_spec = f"{int(l_dec)}×{int(w_dec)}×{int(h_dec)} mm"
+            base_code = f"{code_prefix}-{ply}P-{idx:03d}"
+            rsc_str: str | None = str(rsc_wt)
+            l_str: str | None = str(int(l_dec))
+            w_str: str | None = str(int(w_dec))
+            h_str: str | None = str(int(h_dec))
         else:
+            # Non-box consumables: twine/strap (kg, thickness mm), tape/film (roll), misc consumables
+            ply = None
+            ply_counts["other"] += 1
+            flute_type = ""
+            flute_codes = []
+            liner_gsms = []
+            flute_gsms = []
+            gsm_label = ""
+            is_printed = False
+            is_die_cut = False
+            print_spec = ""
             nom_wt = None
-            wt_source = "rsc_derived"
+            rsc_str = None
+            wt_source = "not_applicable"
+            l_str = None
+            w_str = None
+            h_str = None
+            if kind == "twine_or_strap":
+                uom = "kg"
+                t_val = _clamp_decimal(dl.thickness_mm if dl.thickness_mm is not None else "2", Decimal("0.4"), Decimal("25"), Decimal("2"))
+                thickness_str = str(t_val.normalize())
+                dim_spec = _clean_text(dl.dimension_spec, 120) or f"{thickness_str} mm thickness"
+                base_code = f"{code_prefix}-TW-{idx:03d}"
+            elif kind == "film_or_tape":
+                uom = "roll"
+                thickness_str = str(_clamp_decimal(dl.thickness_mm, Decimal("0.01"), Decimal("5"), Decimal("0.04")).normalize()) if dl.thickness_mm else None
+                dim_spec = _clean_text(dl.dimension_spec, 120) or "Standard industrial roll"
+                base_code = f"{code_prefix}-RL-{idx:03d}"
+            else:
+                uom = dl.uom or "piece"
+                thickness_str = str(_clamp_decimal(dl.thickness_mm, Decimal("0.1"), Decimal("50"), Decimal("2")).normalize()) if dl.thickness_mm else None
+                dim_spec = _clean_text(dl.dimension_spec, 120) or (f"{thickness_str} mm thickness" if thickness_str else uom)
+                base_code = f"{code_prefix}-CM-{idx:03d}"
+            bench_inr = _non_box_benchmark_inr(kind, desc_clean, uom)
 
-        rsc_wt, _, bench_inr = _compute_line_benchmark(
-            ply=ply,
-            length_mm=l_dec,
-            width_mm=w_dec,
-            height_mm=h_dec,
-            liner_gsms=liner_gsms,
-            flute_gsms=flute_gsms,
-            flute_codes=flute_codes,
-            is_printed=is_printed,
-            print_spec=print_spec,
-            is_die_cut=is_die_cut,
-            nominal_weight_kg=nom_wt,
-        )
-
-        base_code = f"{code_prefix}-{ply}P-{idx:03d}"
         item_code = base_code
         suffix_num = idx
         while item_code in used_codes:
             suffix_num += 1
-            item_code = f"{code_prefix}-{ply}P-{suffix_num:03d}"
+            item_code = f"{base_code.rsplit('-', 1)[0]}-{suffix_num:03d}"
         used_codes.add(item_code)
 
         rel_mult = RELATIVE_VOLUME_MULTIPLIER.get(dl.relative_volume_weight, Decimal("2.5"))
-        # Base unscaled volume proxy weighted inversely against very heavy expensive cartons
         weight_factor = (Decimal("30.00") / bench_inr)
         weight_factor = max(Decimal("0.20"), min(Decimal("4.00"), weight_factor))
         raw_share = rel_mult * weight_factor
@@ -491,12 +581,15 @@ def sanitize_and_price_draft_lines(
         staged.append({
             "line_number": idx,
             "item_code": item_code,
-            "description": _clean_text(dl.description, 350) or f"{ply}-Ply Corrugated Box #{idx}",
+            "description": desc_clean,
             "product_context": _clean_text(dl.product_context, 240),
+            "item_kind": kind,
             "ply": ply,
-            "length_mm": l_dec,
-            "width_mm": w_dec,
-            "height_mm": h_dec,
+            "length_mm": l_str,
+            "width_mm": w_str,
+            "height_mm": h_str,
+            "thickness_mm": thickness_str,
+            "dimension_spec": dim_spec,
             "flute_type": flute_type,
             "liner_gsms": liner_gsms,
             "flute_gsms": flute_gsms,
@@ -506,11 +599,12 @@ def sanitize_and_price_draft_lines(
             "is_printed": is_printed,
             "is_die_cut": is_die_cut,
             "nominal_weight_kg": nom_wt,
-            "rsc_estimated_weight_kg": rsc_wt,
+            "rsc_estimated_weight_kg": rsc_str,
             "weight_source": wt_source,
+            "uom": uom,
             "bench_inr": bench_inr,
             "raw_share": raw_share,
-            "category_tags": _category_tags_for_line(ply, is_die_cut),
+            "category_tags": _category_tags_for_item(kind, ply, is_die_cut, desc_clean),
             "notes": _clean_text(dl.notes, 500),
         })
 
@@ -530,7 +624,7 @@ def sanitize_and_price_draft_lines(
         qty = _round_to_moq(raw_qty)
         line_spend = q_money(qty * s["bench_inr"])
         total_annual_spend += line_spend
-        if s["nominal_weight_kg"] is None:
+        if s["item_kind"] == "corrugated_box" and s["nominal_weight_kg"] is None:
             missing_weight_count += 1
 
         preview_lines.append(
@@ -539,10 +633,13 @@ def sanitize_and_price_draft_lines(
                 item_code=s["item_code"],
                 description=s["description"],
                 product_context=s["product_context"],
+                item_kind=s["item_kind"],
                 ply=s["ply"],
-                length_mm=str(int(s["length_mm"])),
-                width_mm=str(int(s["width_mm"])),
-                height_mm=str(int(s["height_mm"])),
+                length_mm=s["length_mm"],
+                width_mm=s["width_mm"],
+                height_mm=s["height_mm"],
+                thickness_mm=s["thickness_mm"],
+                dimension_spec=s["dimension_spec"],
                 flute_type=s["flute_type"],
                 liner_gsms=s["liner_gsms"],
                 flute_gsms=s["flute_gsms"],
@@ -552,10 +649,10 @@ def sanitize_and_price_draft_lines(
                 is_printed=s["is_printed"],
                 is_die_cut=s["is_die_cut"],
                 nominal_weight_kg=str(s["nominal_weight_kg"]) if s["nominal_weight_kg"] is not None else None,
-                rsc_estimated_weight_kg=str(s["rsc_estimated_weight_kg"]),
+                rsc_estimated_weight_kg=s["rsc_estimated_weight_kg"],
                 weight_source=s["weight_source"],
                 annual_qty=str(int(qty)),
-                uom="piece",
+                uom=s["uom"],
                 benchmark_inr_per_piece=str(s["bench_inr"]),
                 benchmark_annual_spend_inr=str(line_spend),
                 category_tags=s["category_tags"],
@@ -827,12 +924,17 @@ def build_benchmark_xlsx_bytes(rfx_title: str, lines: list[dict[str, Any]]) -> b
         cell.alignment = Alignment(horizontal="center" if col_idx in (1, 6, 7, 8) else "left", vertical="center")
 
     for line in lines:
-        wt_note = (
-            f"Nominal {line['nominal_weight_kg']} kg"
-            if line["nominal_weight_kg"] is not None
-            else f"RSC est. {line['rsc_estimated_weight_kg']} kg (weight omitted in RFx)"
-        )
-        note_text = f"Deterministic FY25-26 kraft benchmark · {line['ply']}-ply {line['flute_type']} · {wt_note}"
+        if line.get("item_kind", "corrugated_box") == "corrugated_box" and line.get("ply"):
+            wt_note = (
+                f"Nominal {line['nominal_weight_kg']} kg"
+                if line["nominal_weight_kg"] is not None
+                else f"RSC est. {line['rsc_estimated_weight_kg']} kg (weight omitted in RFx)"
+            )
+            note_text = f"Deterministic FY25-26 kraft benchmark · {line['ply']}-ply {line['flute_type']} · {wt_note}"
+        else:
+            note_text = f"Deterministic FY25-26 {line.get('uom', 'unit')} benchmark · {line.get('dimension_spec') or line.get('item_kind', 'consumable')}"
+        uom_val = str(line.get("uom") or "piece")
+        unit_basis = f"per_{uom_val}" if uom_val in ("piece", "kg", "roll", "bundle", "meter", "set") else "per_piece"
         row_vals = [
             int(line["line_number"]),
             _safe_excel_cell(str(line["item_code"])),
@@ -840,7 +942,7 @@ def build_benchmark_xlsx_bytes(rfx_title: str, lines: list[dict[str, Any]]) -> b
             "Category Benchmark",
             "",
             float(line["benchmark_inr_per_piece"]),
-            "per_piece",
+            unit_basis,
             "FY2025-26",
             _safe_excel_cell(note_text),
         ]
@@ -875,61 +977,91 @@ def _revalidate_commit_lines(lines: list[CommitLineItem]) -> tuple[list[dict[str
     missing_wt_count = 0
 
     for idx, line in enumerate(lines, start=1):
-        ply = int(line.ply) if line.ply in (3, 5, 7) else 5
-        valid_flutes = VALID_FLUTE_MAP[ply]
-        flute_type = line.flute_type if line.flute_type in valid_flutes else valid_flutes[0]
-        flute_codes = list(FLUTE_CODE_TUPLES[flute_type])
-        liner_gsms, flute_gsms = _repair_gsm_lists(ply, list(line.liner_gsms), list(line.flute_gsms))
-        gsm_label = _format_gsm_label(liner_gsms, flute_gsms)
-
-        l_mm = _clamp_decimal(line.length_mm, Decimal("80"), Decimal("1200"), Decimal("300"))
-        w_mm = _clamp_decimal(line.width_mm, Decimal("80"), Decimal("1000"), Decimal("200"))
-        h_mm = _clamp_decimal(line.height_mm, Decimal("40"), Decimal("1000"), Decimal("150"))
-        if w_mm > l_mm:
-            l_mm, w_mm = w_mm, l_mm
-
+        kind = line.item_kind or "corrugated_box"
+        desc_clean = _clean_text(line.description, 350)
         qty = _clamp_decimal(line.annual_qty, Decimal("1"), Decimal("50000000"), Decimal("1000")).quantize(
             Decimal("1"), rounding=ROUND_HALF_UP
         )
 
-        raw_code = _sanitize_code_token(line.item_code, f"GEN-{ply}P-{idx:03d}")
+        if kind == "corrugated_box":
+            ply: int | None = int(line.ply) if line.ply in (3, 5, 7) else 5
+            valid_flutes = VALID_FLUTE_MAP[ply]
+            flute_type = line.flute_type if line.flute_type in valid_flutes else valid_flutes[0]
+            flute_codes = list(FLUTE_CODE_TUPLES[flute_type])
+            liner_gsms, flute_gsms = _repair_gsm_lists(ply, list(line.liner_gsms), list(line.flute_gsms))
+            gsm_label = _format_gsm_label(liner_gsms, flute_gsms)
+
+            l_mm: Decimal | None = _clamp_decimal(line.length_mm, Decimal("80"), Decimal("1200"), Decimal("300"))
+            w_mm: Decimal | None = _clamp_decimal(line.width_mm, Decimal("80"), Decimal("1000"), Decimal("200"))
+            h_mm: Decimal | None = _clamp_decimal(line.height_mm, Decimal("40"), Decimal("1000"), Decimal("150"))
+            if w_mm > l_mm:
+                l_mm, w_mm = w_mm, l_mm
+            thickness_dec: Decimal | None = None
+            dim_spec = f"{int(l_mm)}×{int(w_mm)}×{int(h_mm)} mm"
+            raw_code = _sanitize_code_token(line.item_code, f"GEN-{ply}P-{idx:03d}")
+            nom_wt: Decimal | None = None
+            if line.has_nominal_weight and line.nominal_weight_kg not in (None, ""):
+                nom_wt = _clamp_decimal(line.nominal_weight_kg, Decimal("0.01"), Decimal("50"), Decimal("0.25")).quantize(
+                    Decimal("0.0001"), rounding=ROUND_HALF_UP
+                )
+            if nom_wt is None:
+                missing_wt_count += 1
+            rsc_wt, _, bench_inr = _compute_line_benchmark(
+                ply=ply,
+                length_mm=l_mm,
+                width_mm=w_mm,
+                height_mm=h_mm,
+                liner_gsms=liner_gsms,
+                flute_gsms=flute_gsms,
+                flute_codes=flute_codes,
+                is_printed=bool(line.is_printed),
+                print_spec=_clean_text(line.print_spec, 200),
+                is_die_cut=bool(line.is_die_cut),
+                nominal_weight_kg=nom_wt,
+            )
+            rsc_out: Decimal | None = rsc_wt
+            uom = "piece"
+        else:
+            ply = None
+            flute_type = ""
+            flute_codes = []
+            liner_gsms = []
+            flute_gsms = []
+            gsm_label = ""
+            l_mm = None
+            w_mm = None
+            h_mm = None
+            thickness_dec = (
+                _clamp_decimal(line.thickness_mm, Decimal("0.01"), Decimal("50"), Decimal("2"))
+                if line.thickness_mm not in (None, "")
+                else None
+            )
+            uom = _clean_text(line.uom or ("kg" if kind == "twine_or_strap" else "roll" if kind == "film_or_tape" else "piece"), 32)
+            dim_spec = _clean_text(line.dimension_spec, 160) or (f"{thickness_dec.normalize()} mm thickness" if thickness_dec else uom)
+            raw_code = _sanitize_code_token(line.item_code, f"GEN-CM-{idx:03d}")
+            nom_wt = None
+            rsc_out = None
+            bench_inr = _non_box_benchmark_inr(kind, desc_clean, uom)
+
         item_code = raw_code
         if item_code in used_codes:
             item_code = f"{raw_code[:8]}-{idx:03d}"
         used_codes.add(item_code)
 
-        nom_wt: Decimal | None = None
-        if line.has_nominal_weight and line.nominal_weight_kg not in (None, ""):
-            nom_wt = _clamp_decimal(line.nominal_weight_kg, Decimal("0.01"), Decimal("50"), Decimal("0.25")).quantize(
-                Decimal("0.0001"), rounding=ROUND_HALF_UP
-            )
-        if nom_wt is None:
-            missing_wt_count += 1
-
-        rsc_wt, _, bench_inr = _compute_line_benchmark(
-            ply=ply,
-            length_mm=l_mm,
-            width_mm=w_mm,
-            height_mm=h_mm,
-            liner_gsms=liner_gsms,
-            flute_gsms=flute_gsms,
-            flute_codes=flute_codes,
-            is_printed=bool(line.is_printed),
-            print_spec=_clean_text(line.print_spec, 200),
-            is_die_cut=bool(line.is_die_cut),
-            nominal_weight_kg=nom_wt,
-        )
         line_spend = q_money(qty * bench_inr)
         total_spend += line_spend
 
         validated.append({
             "line_number": idx,
             "item_code": item_code,
-            "description": _clean_text(line.description, 350),
+            "description": desc_clean,
+            "item_kind": kind,
             "ply": ply,
             "length_mm": l_mm,
             "width_mm": w_mm,
             "height_mm": h_mm,
+            "thickness_mm": thickness_dec,
+            "dimension_spec": dim_spec,
             "flute_type": flute_type,
             "gsm_spec": {
                 "liner_gsms": liner_gsms,
@@ -938,14 +1070,14 @@ def _revalidate_commit_lines(lines: list[CommitLineItem]) -> tuple[list[dict[str
             },
             "gsm_label": gsm_label,
             "print_spec": _clean_text(line.print_spec, 200),
-            "is_printed": bool(line.is_printed),
-            "is_die_cut": bool(line.is_die_cut),
+            "is_printed": bool(line.is_printed) if kind == "corrugated_box" else False,
+            "is_die_cut": bool(line.is_die_cut) if kind == "corrugated_box" else False,
             "nominal_weight_kg": nom_wt,
-            "rsc_estimated_weight_kg": rsc_wt,
+            "rsc_estimated_weight_kg": rsc_out,
             "annual_qty": qty,
-            "uom": _clean_text(line.uom or "piece", 32),
+            "uom": uom,
             "benchmark_inr_per_piece": bench_inr,
-            "category_tags": _category_tags_for_line(ply, bool(line.is_die_cut)),
+            "category_tags": _category_tags_for_item(kind, ply, bool(line.is_die_cut), desc_clean),
             "notes": _clean_text(line.notes, 500),
         })
 
@@ -1000,12 +1132,13 @@ def commit_generated_rfx(
                 cur.execute(
                     """
                     INSERT INTO rfx_line_items (
-                        rfx_id, line_number, item_code, description, ply,
-                        length_mm, width_mm, height_mm, flute_type, gsm_spec_jsonb, gsm_label,
+                        rfx_id, line_number, item_code, description, item_kind, ply,
+                        length_mm, width_mm, height_mm, thickness_mm, dimension_spec,
+                        flute_type, gsm_spec_jsonb, gsm_label,
                         print_spec, is_printed, is_die_cut, nominal_weight_kg,
                         annual_qty, uom, notes, category_tags_jsonb
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
                     RETURNING id
                     """,
                     (
@@ -1013,10 +1146,13 @@ def commit_generated_rfx(
                         l["line_number"],
                         l["item_code"],
                         l["description"],
+                        l["item_kind"],
                         l["ply"],
                         l["length_mm"],
                         l["width_mm"],
                         l["height_mm"],
+                        l["thickness_mm"],
+                        l["dimension_spec"],
                         l["flute_type"],
                         json.dumps(l["gsm_spec"]),
                         l["gsm_label"],
@@ -1103,6 +1239,14 @@ def commit_generated_rfx(
                         f"nominal {l['nominal_weight_kg']} kg"
                         if l["nominal_weight_kg"] is not None
                         else f"RSC est. {l['rsc_estimated_weight_kg']} kg"
+                        if l["rsc_estimated_weight_kg"] is not None
+                        else l["dimension_spec"] or l["uom"]
+                    )
+                    unit_basis = f"per_{l['uom']}" if l["uom"] in ("piece", "kg", "roll", "bundle", "meter", "set") else "per_piece"
+                    desc_label = (
+                        f"Generated FY25-26 category benchmark ({l['ply']}-ply {l['flute_type']}, {note_wt})"
+                        if l["ply"] is not None
+                        else f"Generated FY25-26 category benchmark ({l['uom']}, {note_wt})"
                     )
                     cur.execute(
                         """
@@ -1111,15 +1255,16 @@ def commit_generated_rfx(
                             original_price, original_unit, period_label,
                             source_document_version_id, notes
                         )
-                        VALUES (%s, %s, NULL, %s, %s, 'per_piece', 'FY2025-26', %s, %s)
+                        VALUES (%s, %s, NULL, %s, %s, %s, 'FY2025-26', %s, %s)
                         """,
                         (
                             rfx_id,
                             lid,
                             p_dec,
                             p_dec,
+                            unit_basis,
                             ing.document_version_id,
-                            f"Generated FY25-26 category benchmark ({l['ply']}-ply {l['flute_type']}, {note_wt})",
+                            desc_label,
                         ),
                     )
 

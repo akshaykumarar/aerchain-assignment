@@ -85,12 +85,12 @@ def _match_rate_card_rule(
 
     Returns (rule_row, is_catchall_last_year).
     """
-    ply = int(line["ply"])
+    ply = int(line["ply"]) if line.get("ply") is not None else None
     is_printed = bool(line["is_printed"])
 
     # 1. Exact (ply + print) match first
     for r in rate_rules:
-        if r.get("ply_scope") is not None and int(r["ply_scope"]) == ply:
+        if ply is not None and r.get("ply_scope") is not None and int(r["ply_scope"]) == ply:
             ps = (r.get("print_scope") or "").lower()
             if ps:
                 if is_printed and ("printed" in ps and "unprinted" not in ps):
@@ -100,7 +100,7 @@ def _match_rate_card_rule(
 
     # 2. Ply-only match (e.g. "₹42/kg for 5-ply", "38 for 3-ply")
     for r in rate_rules:
-        if r.get("ply_scope") is not None and int(r["ply_scope"]) == ply and not (r.get("print_scope") or "").strip():
+        if ply is not None and r.get("ply_scope") is not None and int(r["ply_scope"]) == ply and not (r.get("print_scope") or "").strip():
             return r, False
 
     # 3. Fallback: ply=None catch-all "same as last year" rule

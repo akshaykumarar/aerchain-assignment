@@ -1,0 +1,962 @@
+{
+  "cheapest_qualified_split": {
+    "scenario_name": "cheapest_qualified_split",
+    "feasible": true,
+    "total_annual_inr": "9734436.50",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "9734436.50",
+    "vendors_used": [
+      "VND-001",
+      "VND-002",
+      "VND-003",
+      "VND-004"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Pure line-by-line lowest TCO across qualified vendors only.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Atlas Kraft Mills Traders",
+        "unit_tco_inr": "14.96",
+        "line_total_inr": "374000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "21.06",
+        "line_total_inr": "315900.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "20.36",
+        "line_total_inr": "407200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "26.53",
+        "line_total_inr": "318360.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "66.17",
+        "line_total_inr": "661700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "103.42",
+        "line_total_inr": "620520.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "62.98",
+        "line_total_inr": "629800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Atlas Kraft Mills Traders",
+        "unit_tco_inr": "53.46",
+        "line_total_inr": "641520.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "240.77",
+        "line_total_inr": "361155.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "612.37",
+        "line_total_inr": "306185.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "73.32",
+        "line_total_inr": "366600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "43.65",
+        "line_total_inr": "436500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "47.54",
+        "line_total_inr": "285240.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "25.25",
+        "line_total_inr": "303000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "372.13",
+        "line_total_inr": "446556.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "8.30",
+        "line_total_inr": "249000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "50.57",
+        "line_total_inr": "505700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Royal Carton Co Traders",
+        "unit_tco_inr": "1147.31",
+        "line_total_inr": "286827.50",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "710.21",
+        "line_total_inr": "355105.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "16.53",
+        "line_total_inr": "165300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "923.90",
+        "line_total_inr": "277170.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "1844.49",
+        "line_total_inr": "368898.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "30.44",
+        "line_total_inr": "304400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "74.71",
+        "line_total_inr": "373550.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "14.97",
+        "line_total_inr": "374250.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "max_2_qualified_split": {
+    "scenario_name": "max_2_qualified_split",
+    "feasible": true,
+    "total_annual_inr": "9782729.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "9782729.00",
+    "vendors_used": [
+      "VND-001",
+      "VND-003"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Best 2-vendor qualified split: VND-001 + VND-003.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "15.28",
+        "line_total_inr": "382000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "21.06",
+        "line_total_inr": "315900.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "20.36",
+        "line_total_inr": "407200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "26.53",
+        "line_total_inr": "318360.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "66.17",
+        "line_total_inr": "661700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "103.42",
+        "line_total_inr": "620520.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "62.98",
+        "line_total_inr": "629800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "55.80",
+        "line_total_inr": "669600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "240.77",
+        "line_total_inr": "361155.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "612.37",
+        "line_total_inr": "306185.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "73.32",
+        "line_total_inr": "366600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "43.65",
+        "line_total_inr": "436500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "47.54",
+        "line_total_inr": "285240.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "25.25",
+        "line_total_inr": "303000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "372.13",
+        "line_total_inr": "446556.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "8.30",
+        "line_total_inr": "249000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "50.57",
+        "line_total_inr": "505700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "1196.16",
+        "line_total_inr": "299040.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "710.21",
+        "line_total_inr": "355105.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "16.53",
+        "line_total_inr": "165300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "923.90",
+        "line_total_inr": "277170.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "1844.49",
+        "line_total_inr": "368898.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "30.44",
+        "line_total_inr": "304400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "74.71",
+        "line_total_inr": "373550.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "14.97",
+        "line_total_inr": "374250.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "single_qualified": {
+    "scenario_name": "single_qualified",
+    "feasible": true,
+    "total_annual_inr": "10030380.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "10030380.00",
+    "vendors_used": [
+      "VND-001"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Single-source award to VND-001 (Meridian Packtech LLP) — qualified only.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "15.28",
+        "line_total_inr": "382000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "23.10",
+        "line_total_inr": "346500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "20.36",
+        "line_total_inr": "407200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "26.53",
+        "line_total_inr": "318360.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "70.50",
+        "line_total_inr": "705000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "103.42",
+        "line_total_inr": "620520.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "62.98",
+        "line_total_inr": "629800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "55.98",
+        "line_total_inr": "671760.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "240.77",
+        "line_total_inr": "361155.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "612.37",
+        "line_total_inr": "306185.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "79.79",
+        "line_total_inr": "398950.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "44.98",
+        "line_total_inr": "449800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "51.91",
+        "line_total_inr": "311460.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "25.25",
+        "line_total_inr": "303000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "372.13",
+        "line_total_inr": "446556.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "8.30",
+        "line_total_inr": "249000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "50.57",
+        "line_total_inr": "505700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "1196.16",
+        "line_total_inr": "299040.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "754.93",
+        "line_total_inr": "377465.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "17.48",
+        "line_total_inr": "174800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "960.39",
+        "line_total_inr": "288117.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "1937.06",
+        "line_total_inr": "387412.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "30.46",
+        "line_total_inr": "304600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "82.35",
+        "line_total_inr": "411750.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "14.97",
+        "line_total_inr": "374250.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "single_all_vendors_rebate_check": {
+    "scenario_name": "single_all_vendors_rebate_check",
+    "feasible": true,
+    "total_annual_inr": "10030380.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "10030380.00",
+    "vendors_used": [
+      "VND-001"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Single-source award to VND-001 (Meridian Packtech LLP) — all vendors with conditional volume rebate check.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "15.28",
+        "line_total_inr": "382000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "23.10",
+        "line_total_inr": "346500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "20.36",
+        "line_total_inr": "407200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "26.53",
+        "line_total_inr": "318360.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "70.50",
+        "line_total_inr": "705000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "103.42",
+        "line_total_inr": "620520.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "62.98",
+        "line_total_inr": "629800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "55.98",
+        "line_total_inr": "671760.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "240.77",
+        "line_total_inr": "361155.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "612.37",
+        "line_total_inr": "306185.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "79.79",
+        "line_total_inr": "398950.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "44.98",
+        "line_total_inr": "449800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "51.91",
+        "line_total_inr": "311460.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "25.25",
+        "line_total_inr": "303000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "372.13",
+        "line_total_inr": "446556.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "8.30",
+        "line_total_inr": "249000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "50.57",
+        "line_total_inr": "505700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "1196.16",
+        "line_total_inr": "299040.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "754.93",
+        "line_total_inr": "377465.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "17.48",
+        "line_total_inr": "174800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "960.39",
+        "line_total_inr": "288117.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "1937.06",
+        "line_total_inr": "387412.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "30.46",
+        "line_total_inr": "304600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "82.35",
+        "line_total_inr": "411750.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Meridian Packtech LLP",
+        "unit_tco_inr": "14.97",
+        "line_total_inr": "374250.00",
+        "status_note": ""
+      }
+    ]
+  }
+}

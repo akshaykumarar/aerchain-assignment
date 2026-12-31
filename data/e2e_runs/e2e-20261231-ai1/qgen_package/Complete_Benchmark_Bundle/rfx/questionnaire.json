@@ -1,0 +1,82 @@
+[
+  {
+    "question_id": "Q01",
+    "number": 1,
+    "question_text": "Do you hold a valid ISO 9001:2015 QMS certificate? Attach copy.",
+    "is_mandatory": true,
+    "proof_required": "ISO_9001",
+    "expected_answer_type": "yes_no_with_proof"
+  },
+  {
+    "question_id": "Q02",
+    "number": 2,
+    "question_text": "Can you provide an independent lab quality/test report (e.g., ECT/BCT burst report)? Attach copy.",
+    "is_mandatory": true,
+    "proof_required": "ECT_TEST",
+    "expected_answer_type": "yes_no_with_proof"
+  },
+  {
+    "question_id": "Q03",
+    "number": 3,
+    "question_text": "Confirm quote currency, GST/tax basis (exclusive/inclusive), tax rate %, and HSN code(s).",
+    "is_mandatory": true,
+    "proof_required": null,
+    "expected_answer_type": "structured"
+  },
+  {
+    "question_id": "Q04",
+    "number": 4,
+    "question_text": "Specify Incoterms / shipping responsibility and transit damage risk owner.",
+    "is_mandatory": true,
+    "proof_required": null,
+    "expected_answer_type": "text"
+  },
+  {
+    "question_id": "Q05",
+    "number": 5,
+    "question_text": "Confirm dispatch city/state/country and any interstate entry taxes, highway tolls, or customs duties.",
+    "is_mandatory": true,
+    "proof_required": null,
+    "expected_answer_type": "text"
+  },
+  {
+    "question_id": "Q06",
+    "number": 6,
+    "question_text": "State production + shipping lead time in calendar days and rush/expedite capacity.",
+    "is_mandatory": true,
+    "proof_required": null,
+    "expected_answer_type": "number_days"
+  },
+  {
+    "question_id": "Q07",
+    "number": 7,
+    "question_text": "State credit / payment terms (days from GRN/invoice, advance %, early-pay discount if any).",
+    "is_mandatory": true,
+    "proof_required": null,
+    "expected_answer_type": "text"
+  },
+  {
+    "question_id": "Q08",
+    "number": 8,
+    "question_text": "State MOQ per SKU/order and annual / peak monthly production capacity.",
+    "is_mandatory": false,
+    "proof_required": null,
+    "expected_answer_type": "text"
+  },
+  {
+    "question_id": "Q09",
+    "number": 9,
+    "question_text": "State quote validity period and any raw-material (kraft paper/resin) price indexing clause.",
+    "is_mandatory": false,
+    "proof_required": null,
+    "expected_answer_type": "text"
+  },
+  {
+    "question_id": "Q10",
+    "number": 10,
+    "question_text": "Do you hold a valid Sustainability / FSC Chain-of-Custody certificate? Attach copy if available.",
+    "is_mandatory": false,
+    "proof_required": "FSC",
+    "expected_answer_type": "yes_no_with_proof"
+  }
+]

@@ -62,6 +62,26 @@ class Settings(BaseSettings):
     # RFx soft-deletion confirmation password (never exposed to frontend or logged)
     rfx_delete_password: SecretStr | None = Field(None, alias="RFX_DELETE_PASSWORD")
 
+    # Streamlit QGenerator MCP integration (reuses OPENAI_API_KEY; never adds a second key)
+    qgen_mcp_url: str = Field(
+        "https://qgenerator-akshay.streamlit.app/~/+/_stcore/agent/mcp",
+        alias="QGEN_MCP_URL",
+    )
+    qgen_mcp_timeout_seconds: float = Field(120.0, alias="QGEN_MCP_TIMEOUT_SECONDS")
+    qgen_mcp_max_retries: int = Field(2, alias="QGEN_MCP_MAX_RETRIES")
+    qgen_mcp_use_project_openai_key: bool = Field(
+        False,
+        alias="QGEN_MCP_USE_PROJECT_OPENAI_KEY",
+    )
+    qgen_mcp_allow_insecure_http: bool = Field(
+        False,
+        alias="QGEN_MCP_ALLOW_INSECURE_HTTP",
+    )
+    qgen_mcp_max_download_bytes: int = Field(
+        50 * 1024 * 1024,
+        alias="QGEN_MCP_MAX_DOWNLOAD_BYTES",
+    )
+
     # Optional server defaults
     cors_origins: str = Field("http://localhost:5173,http://127.0.0.1:5173", alias="CORS_ORIGINS")
 

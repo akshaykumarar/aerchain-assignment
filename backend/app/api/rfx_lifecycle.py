@@ -52,8 +52,9 @@ class RfxCreateRequest(BaseModel):
     payment_terms: str = Field("", max_length=200)
     validity_days: int | None = Field(None, ge=1, le=3650)
     contract_duration_months: int | None = Field(None, ge=1, le=120)
-    fx_rate_usd_inr: Decimal = Field(Decimal("86.50"), gt=0)
-    fx_rate_source: str = Field("Reference rate (editable buyer assumption)", max_length=200)
+    fx_rate_usd_inr: Decimal | None = Field(None, gt=0, description="Optional override; defaults to org_profile.default_fx_usd_inr (95 INR).")
+    fx_rate_eur_inr: Decimal | None = Field(None, gt=0, description="Optional override; defaults to org_profile.default_fx_eur_inr (100 INR).")
+    fx_rate_source: str = Field("Org default reference rate (editable buyer assumption)", max_length=200)
     fx_rate_date: str = Field("2026-10-15", max_length=32)
     seed_default_questionnaire: bool = Field(True, description="Automatically seed editable org-default questionnaire items.")
     idempotency_key: str | None = Field(None, max_length=200, description="Optional deduplication key.")
@@ -178,6 +179,7 @@ def create_rfx_endpoint(
             validity_days=body.validity_days,
             contract_duration_months=body.contract_duration_months,
             fx_rate_usd_inr=body.fx_rate_usd_inr,
+            fx_rate_eur_inr=body.fx_rate_eur_inr,
             fx_rate_source=body.fx_rate_source,
             fx_rate_date=body.fx_rate_date,
             seed_default_questionnaire=body.seed_default_questionnaire,
@@ -205,10 +207,10 @@ class RandomRfxCommitResponse(RfxSummaryResponse):
     response_model=RandomRfxPreview,
     summary="Generate an AI-authored, deterministically priced random RFx preview",
     description=(
-        "Uses OpenAI (zero tools) to author a coherent corrugated packaging procurement scenario, "
-        "line-item specs, and optional tailored compliance questions. Pure Python Decimal logic "
-        "validates board physics, computes RSC/nominal weights, calculates FY2025-26 benchmarks, "
-        "and scales MOQ quantities to hit the target spend band. Performs zero RFx DB writes."
+        "Uses OpenAI (zero tools) to author a coherent packaging procurement scenario, "
+        "line-item specs (boxes, twine, tape/film, consumables), and optional tailored compliance questions. "
+        "Pure Python Decimal logic validates physics and scales target annual quantities. "
+        "Does not attach last-year vendor-analysis reference data unless explicitly requested. Performs zero RFx DB writes."
     ),
     responses={
         400: {"description": "Invalid options or missing organization configuration."},
@@ -234,9 +236,10 @@ def generate_random_rfx_preview_endpoint(body: RandomRfxOptions) -> RandomRfxPre
     status_code=status.HTTP_201_CREATED,
     summary="Commit an edited random RFx preview atomically",
     description=(
-        "Re-validates all line specs and recomputes weights, FY2025-26 benchmark prices, and "
-        "spend totals server-side in Decimal before inserting the RFx, line items, questionnaire, "
-        "historical benchmarks, and optional `last_year_prices.xlsx` blob. Supports `Idempotency-Key`."
+        "Re-validates all line specs and recomputes weights and spend totals server-side in Decimal "
+        "before inserting the RFx, line items, and questionnaire. Internal vendor-analysis reference data "
+        "(`historical_prices` / `last_year_prices.xlsx`) is created only when `include_historical_benchmarks=true`. "
+        "Supports `Idempotency-Key`."
     ),
 )
 def commit_random_rfx_endpoint(

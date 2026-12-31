@@ -51,6 +51,8 @@ export function OrgSettingsView() {
           legal_name: org.profile.legal_name || "",
           short_name: org.profile.short_name || "",
           default_currency: org.profile.default_currency || "INR",
+          default_fx_usd_inr: String(org.profile.default_fx_usd_inr ?? "95"),
+          default_fx_eur_inr: String(org.profile.default_fx_eur_inr ?? "100"),
           default_payment_terms: org.profile.default_payment_terms || "",
           default_tax_treatment: org.profile.default_tax_treatment || "",
           default_credit_benchmark_days: String(org.profile.default_credit_benchmark_days ?? 30),
@@ -78,6 +80,8 @@ export function OrgSettingsView() {
           ...profDraft,
           default_credit_benchmark_days: Number(profDraft.default_credit_benchmark_days || 30),
           default_cost_of_capital_pct: Number(profDraft.default_cost_of_capital_pct || 0),
+          default_fx_usd_inr: Number(profDraft.default_fx_usd_inr || 95),
+          default_fx_eur_inr: Number(profDraft.default_fx_eur_inr || 100),
         }),
       });
       if (!res.ok) {
@@ -186,6 +190,8 @@ export function OrgSettingsView() {
             ["legal_name", "Company Legal Name"],
             ["short_name", "Short Display Name"],
             ["default_currency", "Base Currency"],
+            ["default_fx_usd_inr", "Default USD → INR"],
+            ["default_fx_eur_inr", "Default EUR → INR"],
             ["default_payment_terms", "Default Payment Terms"],
             ["default_tax_treatment", "Default Tax / GST Treatment"],
             ["default_credit_benchmark_days", "Credit Benchmark (days)"],

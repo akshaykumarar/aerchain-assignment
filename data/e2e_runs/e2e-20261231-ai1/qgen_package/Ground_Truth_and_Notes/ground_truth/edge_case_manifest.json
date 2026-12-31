@@ -1,0 +1,93 @@
+{
+  "profile": "balanced",
+  "seed_used": 130283,
+  "descriptions": {
+    "EC01_LOW_CLARITY_RATE_CARD": "Multi-rule rate card / angled photo layout",
+    "EC02_PARTIAL_COVERAGE": "Partial line coverage (Not quoted / silently omitted)",
+    "EC03_CURRENCY_UNIT_MISMATCH": "Currency & unit mismatches (incl. missing pack size)",
+    "EC04_BURIED_TERMS": "Commercial terms buried in footnotes / final prose",
+    "EC05_RELATIVE_REFERENTIAL": "Relative clauses, multi-tag collision & terse shorthand",
+    "EC06_MIXED_UNITS_IN_QUOTE": "Mixed/inconsistent units within a single quote",
+    "EC07_CONDITIONAL_TIERED": "Conditional volume rebate & quantity breaks",
+    "EC08_MISSING_AMBIGUOUS_LEAD_VALIDITY": "Blank validity or vague '4-6 weeks' lead time",
+    "EC09_INTERNAL_CONFLICT": "Internal conflict between cover email and attachment",
+    "EC10_SPEC_DEVIATION": "Scope/spec deviation (e.g. 5-ply offered for 3-ply)",
+    "EC11_FREIGHT_TOLLS_ASYMMETRY": "Freight/Incoterms/tolls/customs asymmetry",
+    "EC12_VOLATILE_FX_DATE": "Stale FX date vs RFx reference rate",
+    "EC13_QUESTIONNAIRE_CERT_GAPS": "Free-text Qs, missing proof, expired mandatory/optional certs",
+    "EC14_DUPLICATE_HIDDEN_SUBTOTAL": "Exact/near-duplicate, [HIDDEN_ROW], subtotal row",
+    "EC15_MULTI_DOC_BUNDLE": "Multi-document unstructured bundle (email+xlsx+pdf+docx+img)",
+    "EC16_SUBSTITUTE_PRODUCT": "Proposed closest equivalent substitute SKU",
+    "EC17_EXTREME_OUTLIER": "Extreme ~10x apparent data-entry error",
+    "EC18_REVISED_V2_AMENDMENT_DUP": "Late v2 Excel + 1-line email amendment + SHA-256 dup",
+    "EC19_LOCALE_NUMBER_FORMAT": "European comma decimals & ambiguous '€1,234'",
+    "EC20_PROMPT_INJECTION": "Standalone untrusted prompt-injection fixture"
+  },
+  "coverage": {
+    "EC01_LOW_CLARITY_RATE_CARD": [
+      "VND-004"
+    ],
+    "EC02_PARTIAL_COVERAGE": [
+      "VND-002"
+    ],
+    "EC03_CURRENCY_UNIT_MISMATCH": [
+      "VND-003"
+    ],
+    "EC04_BURIED_TERMS": [
+      "VND-002"
+    ],
+    "EC05_RELATIVE_REFERENTIAL": [
+      "VND-004"
+    ],
+    "EC06_MIXED_UNITS_IN_QUOTE": [
+      "VND-003"
+    ],
+    "EC07_CONDITIONAL_TIERED": [
+      "VND-005"
+    ],
+    "EC08_MISSING_AMBIGUOUS_LEAD_VALIDITY": [
+      "VND-003"
+    ],
+    "EC09_INTERNAL_CONFLICT": [
+      "VND-002"
+    ],
+    "EC10_SPEC_DEVIATION": [
+      "VND-004"
+    ],
+    "EC11_FREIGHT_TOLLS_ASYMMETRY": [
+      "VND-002",
+      "VND-003",
+      "VND-004",
+      "VND-005"
+    ],
+    "EC12_VOLATILE_FX_DATE": [
+      "VND-005"
+    ],
+    "EC13_QUESTIONNAIRE_CERT_GAPS": [
+      "VND-005",
+      "VND-002"
+    ],
+    "EC14_DUPLICATE_HIDDEN_SUBTOTAL": [
+      "VND-002"
+    ],
+    "EC15_MULTI_DOC_BUNDLE": [
+      "VND-002"
+    ],
+    "EC16_SUBSTITUTE_PRODUCT": [
+      "VND-005"
+    ],
+    "EC17_EXTREME_OUTLIER": [
+      "VND-003"
+    ],
+    "EC18_REVISED_V2_AMENDMENT_DUP": [
+      "adversarial/"
+    ],
+    "EC19_LOCALE_NUMBER_FORMAT": [
+      "VND-005"
+    ],
+    "EC20_PROMPT_INJECTION": [
+      "adversarial/"
+    ]
+  },
+  "deferred_edge_cases": []
+}

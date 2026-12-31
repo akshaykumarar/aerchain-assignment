@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Clock, History, MapPin, Plus, Search, Sparkles, Truck, Archive, Save } from "lucide-react";
+import { CheckCircle2, Clock, History, MapPin, Plus, Search, Sparkles, Truck, Archive, Save, TrendingUp, TrendingDown, Minus, AlertTriangle, Award } from "lucide-react";
 
 interface OrgVendor {
   id: string;
@@ -81,6 +81,82 @@ interface CleanPreview {
   tags: string[];
 }
 
+interface AreaScore {
+  area: string;
+  label: string;
+  avg_score: string;
+  note_count: number;
+}
+
+interface RankedVendor {
+  rank: number | null;
+  vendor_id: string;
+  vendor_code: string;
+  name: string;
+  origin_city: string;
+  origin_state: string;
+  origin_country: string;
+  default_currency: string;
+  shipping_responsibility: string;
+  typical_lead_time_days: number | null;
+  typical_credit_days: number | null;
+  total_notes: number;
+  scored_notes: number;
+  overall_avg_score: string | null;
+  positive_count: number;
+  mixed_count: number;
+  negative_count: number;
+  tier: string;
+  trend: string;
+  trend_delta: string | null;
+  area_scores: Record<string, AreaScore>;
+  best_areas: string[];
+  risk_areas: string[];
+  top_strengths: string[];
+  top_watchouts: string[];
+}
+
+interface AreaLeader {
+  area: string;
+  label: string;
+  winner_vendor_id: string;
+  winner_vendor_code: string;
+  winner_name: string;
+  winner_avg_score: string;
+  winner_note_count: number;
+  runner_up_vendor_code: string | null;
+  runner_up_name: string | null;
+  runner_up_avg_score: string | null;
+}
+
+interface RankingsPayload {
+  vendors: RankedVendor[];
+  area_leaders: AreaLeader[];
+  avoid_or_spot_only: { vendor_id: string; vendor_code: string; name: string; tier: string; overall_avg_score: string | null; top_watchouts: string[] }[];
+  areas_catalog: Record<string, string>;
+}
+
+const TIER_STYLES: Record<string, { bg: string; color: string; border: string }> = {
+  Preferred: { bg: "#e4fbf7", color: "#065f46", border: "#99f6e4" },
+  Conditional: { bg: "#eef2ff", color: "#2e2689", border: "#c7d2fe" },
+  Watch: { bg: "#fff6e0", color: "#854d0e", border: "#fcd34d" },
+  "High Risk": { bg: "#fee2e2", color: "#991b1b", border: "#fca5a5" },
+  "Insufficient Data": { bg: "#f1f5f9", color: "#475569", border: "#cbd5e1" },
+};
+
+const SENTIMENT_STYLES: Record<string, { label: string; bg: string; color: string; border: string }> = {
+  positive: { label: "Positive", bg: "#e4fbf7", color: "#065f46", border: "#99f6e4" },
+  mixed: { label: "Mixed", bg: "#fff6e0", color: "#854d0e", border: "#fcd34d" },
+  negative: { label: "Negative", bg: "#fee2e2", color: "#991b1b", border: "#fca5a5" },
+};
+
+function formatSignedScore(raw: string | number | null | undefined): string {
+  if (raw === null || raw === undefined || raw === "") return "—";
+  const n = Number(raw);
+  if (Number.isNaN(n)) return String(raw);
+  return n > 0 ? `+${n.toFixed(2)}` : n.toFixed(2);
+}
+
 const SHIPPING_LABELS: Record<string, string> = {
   unknown: "Unknown",
   vendor_delivered: "Vendor Delivered (FOR)",
@@ -111,7 +187,23 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
   const [revisionsNoteId, setRevisionsNoteId] = useState<string | null>(null);
   const [revisions, setRevisions] = useState<{ revision_num: number; raw_note: string; cleaned_summary: string; change_reason: string; created_at: string }[]>([]);
 
+  const [activeTab, setActiveTab] = useState<"directory" | "rankings">("directory");
+  const [rankings, setRankings] = useState<RankingsPayload | null>(null);
+  const [loadingRankings, setLoadingRankings] = useState(false);
+
   const [histDraft, setHistDraft] = useState({ item_code: "", item_description: "", quote_kind: "last_awarded", unit_price: "", currency: "INR", unit_basis: "per_piece", period_label: "FY2025-26" });
+
+  const loadRankings = useCallback(async () => {
+    setLoadingRankings(true);
+    try {
+      const res = await fetch("/api/vendors/rankings");
+      if (res.ok) {
+        setRankings(await res.json());
+      }
+    } finally {
+      setLoadingRankings(false);
+    }
+  }, []);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -156,6 +248,10 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
   useEffect(() => {
     void loadVendors(search);
   }, [search]);
+
+  useEffect(() => {
+    void loadRankings();
+  }, [loadRankings]);
 
   useEffect(() => {
     if (selectedId) {
@@ -247,6 +343,7 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
         setCleanPreview(null);
         await loadDetail(selectedId);
         await loadVendors(search);
+        await loadRankings();
         showToast(applyToProfile ? "Note saved & traits applied to vendor profile." : "Internal vendor note saved.");
       }
     } finally {
@@ -272,6 +369,7 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
     });
     if (res.ok) {
       await loadDetail(selectedId);
+      await loadRankings();
       showToast("Note archived (immutable revision preserved).");
     }
   };
@@ -313,10 +411,210 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
               Shared across every RFx. Store rough buyer feedback, clean it into editable logistics &amp; quoting traits, and retain historical quotes for relative pricing rules (+10% vs last year, −15% plastics). Untrusted vendor files never write here.
             </p>
           </div>
-          <button className="btn-primary" onClick={() => setCreateOpen((v) => !v)}>
-            <Plus size={13} /> Add Org Vendor
-          </button>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <button
+              className={activeTab === "directory" ? "btn-primary" : "btn-outline"}
+              onClick={() => setActiveTab("directory")}
+            >
+              Directory &amp; Notes
+            </button>
+            <button
+              className={activeTab === "rankings" ? "btn-primary" : "btn-outline"}
+              onClick={() => {
+                setActiveTab("rankings");
+                void loadRankings();
+              }}
+            >
+              <Award size={13} /> Rankings &amp; Area Fit
+            </button>
+            <button className="btn-outline" onClick={() => { setActiveTab("directory"); setCreateOpen((v) => !v); }}>
+              <Plus size={13} /> Add Org Vendor
+            </button>
+          </div>
         </div>
+
+        {activeTab === "rankings" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 18, marginBottom: 20 }}>
+            {loadingRankings && !rankings && (
+              <div className="section-card mono" style={{ fontSize: 12, color: "var(--body-muted)" }}>
+                Computing deterministic vendor rankings from active feedback notes…
+              </div>
+            )}
+
+            {rankings && rankings.avoid_or_spot_only.length > 0 && (
+              <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 4, padding: "12px 14px" }}>
+                <div className="mono" style={{ fontSize: 11, fontWeight: 600, color: "#991b1b", display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                  <AlertTriangle size={13} /> WATCH &amp; HIGH-RISK VENDORS ({rankings.avoid_or_spot_only.length}) — SPOT / REMEDIATION ONLY
+                </div>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  {rankings.avoid_or_spot_only.map((v) => (
+                    <button
+                      key={v.vendor_id}
+                      onClick={() => { setSelectedId(v.vendor_id); setActiveTab("directory"); }}
+                      style={{
+                        background: "#ffffff",
+                        border: "1px solid #fca5a5",
+                        borderRadius: 4,
+                        padding: "6px 10px",
+                        cursor: "pointer",
+                        textAlign: "left",
+                        fontSize: 12,
+                      }}
+                    >
+                      <strong>{v.vendor_code}</strong> · {v.name}{" "}
+                      <span className="mono" style={{ fontSize: 10.5, color: "#991b1b" }}>
+                        ({v.tier}, {formatSignedScore(v.overall_avg_score)})
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {rankings && rankings.area_leaders.length > 0 && (
+              <div className="section-card">
+                <div className="eyebrow" style={{ color: "var(--body-muted)" }}>BEST CHOICE BY PROCUREMENT AREA</div>
+                <h2 style={{ margin: "2px 0 12px", fontSize: 18, fontWeight: 500 }}>Area-by-Area Historical Leaders</h2>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+                  {rankings.area_leaders.map((leader) => (
+                    <button
+                      key={leader.area}
+                      onClick={() => { setSelectedId(leader.winner_vendor_id); setActiveTab("directory"); }}
+                      style={{
+                        textAlign: "left",
+                        border: "1px solid var(--hairline)",
+                        borderRadius: 4,
+                        padding: "10px 12px",
+                        background: "#fafafa",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <div className="eyebrow" style={{ fontSize: 9.5, color: "var(--body-muted)" }}>{leader.label}</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 4 }}>
+                        {leader.winner_vendor_code} · {leader.winner_name}
+                      </div>
+                      <div className="mono" style={{ fontSize: 11, color: "#065f46", marginTop: 4 }}>
+                        Score {formatSignedScore(leader.winner_avg_score)} · {leader.winner_note_count} note{leader.winner_note_count === 1 ? "" : "s"}
+                      </div>
+                      {leader.runner_up_vendor_code && (
+                        <div className="mono" style={{ fontSize: 10, color: "var(--body-muted)", marginTop: 3 }}>
+                          Runner-up: {leader.runner_up_vendor_code} ({formatSignedScore(leader.runner_up_avg_score)})
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {rankings && (
+              <div className="section-card">
+                <div className="eyebrow" style={{ color: "var(--body-muted)" }}>OVERALL HISTORICAL SCORECARD (DECIMAL AVERAGE, −2.00 TO +2.00)</div>
+                <h2 style={{ margin: "2px 0 12px", fontSize: 18, fontWeight: 500 }}>Org-Wide Vendor Ranking ({rankings.vendors.length})</h2>
+                <div className="grid-shell" style={{ overflowX: "auto" }}>
+                  <table className="comp-grid" style={{ fontSize: 12 }}>
+                    <thead>
+                      <tr>
+                        <th>Rank</th>
+                        <th>Vendor</th>
+                        <th>Origin / Terms</th>
+                        <th>Avg Score</th>
+                        <th>Tier</th>
+                        <th>Notes (Pos / Mix / Neg)</th>
+                        <th>Trend</th>
+                        <th>Best Areas</th>
+                        <th>Top Watchout</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rankings.vendors.map((v) => {
+                        const ts = TIER_STYLES[v.tier] || TIER_STYLES["Insufficient Data"];
+                        return (
+                          <tr
+                            key={v.vendor_id}
+                            onClick={() => { setSelectedId(v.vendor_id); setActiveTab("directory"); }}
+                            style={{ cursor: "pointer" }}
+                          >
+                            <td className="mono" style={{ fontWeight: 600 }}>{v.rank != null ? `#${v.rank}` : "—"}</td>
+                            <td>
+                              <strong>{v.name}</strong>
+                              <div className="mono" style={{ fontSize: 10, color: "var(--body-muted)" }}>{v.vendor_code}</div>
+                            </td>
+                            <td className="mono" style={{ fontSize: 11 }}>
+                              {v.origin_city || "—"} · {v.default_currency}
+                              <div style={{ color: "var(--body-muted)", fontSize: 10 }}>
+                                {v.typical_lead_time_days != null ? `${v.typical_lead_time_days}d lead` : "Lead —"} · {v.typical_credit_days != null ? `Net ${v.typical_credit_days}d` : "Credit —"}
+                              </div>
+                            </td>
+                            <td className="mono" style={{ fontWeight: 600 }}>{formatSignedScore(v.overall_avg_score)}</td>
+                            <td>
+                              <span
+                                className="mono"
+                                style={{
+                                  fontSize: 10,
+                                  padding: "2px 7px",
+                                  borderRadius: 4,
+                                  background: ts.bg,
+                                  color: ts.color,
+                                  border: `1px solid ${ts.border}`,
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {v.tier}
+                              </span>
+                            </td>
+                            <td className="mono" style={{ fontSize: 11 }}>
+                              {v.scored_notes}/{v.total_notes} scored
+                              <div style={{ fontSize: 10, color: "var(--body-muted)" }}>
+                                +{v.positive_count} / ~{v.mixed_count} / −{v.negative_count}
+                              </div>
+                            </td>
+                            <td className="mono" style={{ fontSize: 10.5, whiteSpace: "nowrap" }}>
+                              {v.trend === "improving" && (
+                                <span style={{ color: "#065f46", display: "inline-flex", alignItems: "center", gap: 3 }}>
+                                  <TrendingUp size={12} /> Improving ({formatSignedScore(v.trend_delta)})
+                                </span>
+                              )}
+                              {v.trend === "declining" && (
+                                <span style={{ color: "#991b1b", display: "inline-flex", alignItems: "center", gap: 3 }}>
+                                  <TrendingDown size={12} /> Declining ({formatSignedScore(v.trend_delta)})
+                                </span>
+                              )}
+                              {v.trend === "stable" && (
+                                <span style={{ color: "#475569", display: "inline-flex", alignItems: "center", gap: 3 }}>
+                                  <Minus size={12} /> Stable
+                                </span>
+                              )}
+                              {v.trend === "insufficient_data" && <span style={{ color: "var(--body-muted)" }}>—</span>}
+                            </td>
+                            <td style={{ fontSize: 11 }}>
+                              {v.best_areas.length > 0 ? (
+                                <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                                  {v.best_areas.slice(0, 3).map((a) => (
+                                    <span key={a} className="mono" style={{ fontSize: 9.5, background: "#e4fbf7", color: "#065f46", border: "1px solid #99f6e4", padding: "1px 5px", borderRadius: 3 }}>
+                                      {rankings.areas_catalog[a] || a}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span style={{ color: "var(--body-muted)" }}>—</span>
+                              )}
+                            </td>
+                            <td style={{ fontSize: 11, color: "#7f1d1d", maxWidth: 220 }}>
+                              {v.top_watchouts[0] || <span style={{ color: "var(--body-muted)" }}>—</span>}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "directory" && (<>
 
         {toast && (
           <div className="mono" style={{ fontSize: 11.5, color: "#065f46", background: "#e4fbf7", border: "1px solid #99f6e4", padding: "8px 12px", borderRadius: 4, marginBottom: 14 }}>
@@ -515,7 +813,15 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
                 {/* Existing Notes */}
                 <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 8 }}>
                   {detail.notes.length === 0 && <div style={{ fontSize: 12.5, color: "var(--body-muted)" }}>No internal buyer notes yet.</div>}
-                  {detail.notes.map((n) => (
+                  {detail.notes.map((n) => {
+                    const traits = (n.structured_traits_jsonb || {}) as Record<string, unknown>;
+                    const areaKey = typeof traits.area === "string" ? traits.area : "";
+                    const sentimentKey = typeof traits.sentiment === "string" ? traits.sentiment.toLowerCase() : "";
+                    const sentStyle = SENTIMENT_STYLES[sentimentKey];
+                    const periodStr = typeof traits.period === "string" ? traits.period : "";
+                    const scoreRaw = traits.score_signal;
+                    const hasScore = scoreRaw !== undefined && scoreRaw !== null && scoreRaw !== "";
+                    return (
                     <div key={n.id} style={{ border: "1px solid var(--hairline)", borderRadius: 4, padding: 10, opacity: n.status === "archived" ? 0.6 : 1 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                         <div style={{ fontSize: 13, fontWeight: 500 }}>
@@ -537,6 +843,30 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
                           )}
                         </div>
                       </div>
+                      {(areaKey || sentStyle || hasScore || periodStr || (n.tags_jsonb?.length || 0) > 0) && (
+                        <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 6 }}>
+                          {sentStyle && (
+                            <span className="mono" style={{ fontSize: 9.5, padding: "1px 6px", borderRadius: 3, background: sentStyle.bg, color: sentStyle.color, border: `1px solid ${sentStyle.border}` }}>
+                              {sentStyle.label}{hasScore ? ` (${Number(scoreRaw) > 0 ? `+${scoreRaw}` : String(scoreRaw)})` : ""}
+                            </span>
+                          )}
+                          {areaKey && (
+                            <span className="mono" style={{ fontSize: 9.5, padding: "1px 6px", borderRadius: 3, background: "#eef2ff", color: "#2e2689", border: "1px solid #c7d2fe" }}>
+                              {rankings?.areas_catalog?.[areaKey] || areaKey.replace(/_/g, " ")}
+                            </span>
+                          )}
+                          {periodStr && (
+                            <span className="mono" style={{ fontSize: 9.5, padding: "1px 6px", borderRadius: 3, background: "#f1f5f9", color: "#334155", border: "1px solid #cbd5e1" }}>
+                              {periodStr}
+                            </span>
+                          )}
+                          {(n.tags_jsonb || []).slice(0, 4).map((t) => (
+                            <span key={t} className="mono" style={{ fontSize: 9.5, padding: "1px 5px", borderRadius: 3, background: "#ebebeb", color: "#334155" }}>
+                              #{t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       {n.cleaned_summary && (
                         <div style={{ fontSize: 11.5, color: "var(--body-muted)", marginTop: 4 }}>
                           Original rough note: “{n.raw_note}”
@@ -555,7 +885,8 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
                         </div>
                       )}
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
               </div>
 
@@ -617,6 +948,7 @@ export function VendorsDirectoryView({ onOpenRfx }: { onOpenRfx: (id: string) =>
             <div className="section-card">Select a vendor to view and edit org-wide profile &amp; feedback notes.</div>
           )}
         </div>
+        </>)}
       </div>
     </main>
   );

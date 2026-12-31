@@ -29,6 +29,10 @@ _PARTIAL_AMENDMENT_RE = re.compile(
     r"line\s*#?\s*(\d{1,3}).*?(?:from\s*(?:₹|Rs\.?|INR|USD|\$|EUR|€)?\s*[\d,]+(?:\.\d+)?\s*)?(?:to|is\s*revised\s*to|now|at)\s*(₹|Rs\.?|INR|USD|\$|EUR|€)?\s*([\d,]+(?:\.\d+)?)",
     re.IGNORECASE | re.DOTALL,
 )
+_PARTIAL_ITEM_CODE_RE = re.compile(
+    r"(?:line|item|sku)\s+([A-Z]{2,6}-\d{2,5})\s+(?:(?:is\s+)?revised\s+)?to\s*(₹|Rs\.?|INR|USD|\$|EUR|€)?\s*([\d,]+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
 
 
 def _q2(val: Decimal) -> Decimal:
@@ -54,6 +58,20 @@ def parse_partial_amendment_text(text: str) -> list[dict[str, Any]]:
         if new_price is not None and new_price > 0:
             results.append({
                 "line_number": line_num,
+                "item_code": None,
+                "currency": currency,
+                "new_price": new_price,
+                "snippet": m.group(0).strip()[:240],
+            })
+    for m in _PARTIAL_ITEM_CODE_RE.finditer(text):
+        code = m.group(1).upper()
+        sym = (m.group(2) or "INR").upper()
+        currency = "USD" if sym in ("USD", "$") else "EUR" if sym in ("EUR", "€") else "INR"
+        new_price = _to_dec(m.group(3))
+        if new_price is not None and new_price > 0:
+            results.append({
+                "line_number": None,
+                "item_code": code,
                 "currency": currency,
                 "new_price": new_price,
                 "snippet": m.group(0).strip()[:240],

@@ -1,0 +1,2921 @@
+[
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 1,
+    "item_code": "CP-001",
+    "raw_price_str": "Rs. 15.21",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "15.21",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "15.21",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.07",
+      "total_tco_inr_per_piece": "15.28"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "ambiguous_historical_anchor"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 2,
+    "item_code": "CP-002",
+    "raw_price_str": "Rs. 23.00",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "23.00",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "23.00",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.10",
+      "total_tco_inr_per_piece": "23.10"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "ambiguous_historical_anchor"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 3,
+    "item_code": "CP-003",
+    "raw_price_str": "Rs. 20.27",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "20.27",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "20.27",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.09",
+      "total_tco_inr_per_piece": "20.36"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 4,
+    "item_code": "CP-004",
+    "raw_price_str": "Rs. 26.41",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "26.41",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "26.41",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.12",
+      "total_tco_inr_per_piece": "26.53"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 5,
+    "item_code": "CP-005",
+    "raw_price_str": "Rs. 70.18",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "70.18",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "70.18",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.32",
+      "total_tco_inr_per_piece": "70.50"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 6,
+    "item_code": "CP-006",
+    "raw_price_str": "Rs. 102.96",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "102.96",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "102.96",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.46",
+      "total_tco_inr_per_piece": "103.42"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 7,
+    "item_code": "CP-007",
+    "raw_price_str": "Rs. 62.70",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "62.70",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "62.70",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.28",
+      "total_tco_inr_per_piece": "62.98"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 8,
+    "item_code": "CP-008",
+    "raw_price_str": "Rs. 55.73",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "55.73",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "55.73",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.25",
+      "total_tco_inr_per_piece": "55.98"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 9,
+    "item_code": "CP-009",
+    "raw_price_str": "Rs. 239.69",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "239.69",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "239.69",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "1.08",
+      "total_tco_inr_per_piece": "240.77"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 10,
+    "item_code": "CP-010",
+    "raw_price_str": "Rs. 609.63",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "609.63",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "609.63",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "2.74",
+      "total_tco_inr_per_piece": "612.37"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 11,
+    "item_code": "CP-011",
+    "raw_price_str": "Rs. 79.43",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "79.43",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "79.43",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.36",
+      "total_tco_inr_per_piece": "79.79"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 12,
+    "item_code": "CP-012",
+    "raw_price_str": "Rs. 44.78",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "44.78",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "44.78",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.20",
+      "total_tco_inr_per_piece": "44.98"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 13,
+    "item_code": "CP-013",
+    "raw_price_str": "Rs. 51.68",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "51.68",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "51.68",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.23",
+      "total_tco_inr_per_piece": "51.91"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 14,
+    "item_code": "CP-014",
+    "raw_price_str": "Rs. 25.14",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "25.14",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "25.14",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.11",
+      "total_tco_inr_per_piece": "25.25"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 15,
+    "item_code": "CP-015",
+    "raw_price_str": "Rs. 370.46",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "370.46",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "370.46",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "1.67",
+      "total_tco_inr_per_piece": "372.13"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 16,
+    "item_code": "CP-016",
+    "raw_price_str": "Rs. 8.26",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "8.26",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "8.26",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.04",
+      "total_tco_inr_per_piece": "8.30"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 17,
+    "item_code": "CP-017",
+    "raw_price_str": "Rs. 50.34",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "50.34",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "50.34",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.23",
+      "total_tco_inr_per_piece": "50.57"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 18,
+    "item_code": "CP-018",
+    "raw_price_str": "Rs. 1,190.80",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "1190.80",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "1190.80",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "5.36",
+      "total_tco_inr_per_piece": "1196.16"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 19,
+    "item_code": "CP-019",
+    "raw_price_str": "Rs. 751.55",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "751.55",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "751.55",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "3.38",
+      "total_tco_inr_per_piece": "754.93"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 20,
+    "item_code": "CP-020",
+    "raw_price_str": "Rs. 17.40",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "17.40",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "17.40",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.08",
+      "total_tco_inr_per_piece": "17.48"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 21,
+    "item_code": "CP-021",
+    "raw_price_str": "Rs. 956.09",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "956.09",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "956.09",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "4.30",
+      "total_tco_inr_per_piece": "960.39"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 22,
+    "item_code": "CP-022",
+    "raw_price_str": "Rs. 1,928.38",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "1928.38",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "1928.38",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "8.68",
+      "total_tco_inr_per_piece": "1937.06"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 23,
+    "item_code": "CP-023",
+    "raw_price_str": "Rs. 30.32",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "30.32",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "30.32",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.14",
+      "total_tco_inr_per_piece": "30.46"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 24,
+    "item_code": "CP-024",
+    "raw_price_str": "Rs. 81.98",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "81.98",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "81.98",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.37",
+      "total_tco_inr_per_piece": "82.35"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Meridian Packtech LLP",
+    "line_number": 25,
+    "item_code": "CP-025",
+    "raw_price_str": "Rs. 14.90",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "14.90",
+    "expected_freight_inr_per_piece": "0.00",
+    "expected_landed_ex_tax_inr": "14.90",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.07",
+      "total_tco_inr_per_piece": "14.97"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 1,
+    "item_code": "CP-001",
+    "raw_price_str": "Rs. 15.12",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "15.12",
+    "expected_freight_inr_per_piece": "0.45",
+    "expected_landed_ex_tax_inr": "15.57",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.72",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "16.29"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "ambiguous_historical_anchor",
+      "internal_conflict"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 2,
+    "item_code": "CP-002",
+    "raw_price_str": "Rs. 21.14",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "21.14",
+    "expected_freight_inr_per_piece": "0.63",
+    "expected_landed_ex_tax_inr": "21.77",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.20",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "22.97"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "ambiguous_historical_anchor"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 3,
+    "item_code": "CP-003",
+    "raw_price_str": "Rs. 19.41",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "19.41",
+    "expected_freight_inr_per_piece": "0.58",
+    "expected_landed_ex_tax_inr": "19.99",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.90",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "20.89"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 4,
+    "item_code": "CP-004",
+    "raw_price_str": "Rs. 24.91",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "24.91",
+    "expected_freight_inr_per_piece": "0.75",
+    "expected_landed_ex_tax_inr": "25.66",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "27.16"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 5,
+    "item_code": "CP-005",
+    "raw_price_str": "Rs. 63.74",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "63.74",
+    "expected_freight_inr_per_piece": "1.91",
+    "expected_landed_ex_tax_inr": "65.65",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "67.15"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 6,
+    "item_code": "CP-006",
+    "raw_price_str": "Rs. 101.75",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "101.75",
+    "expected_freight_inr_per_piece": "3.05",
+    "expected_landed_ex_tax_inr": "104.80",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "106.30"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 7,
+    "item_code": "CP-007",
+    "raw_price_str": "Not quoted",
+    "raw_currency": "INR",
+    "raw_unit_basis": null,
+    "pack_size": null,
+    "expected_base_inr_per_piece": null,
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": null,
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": null,
+      "credit_cost_inr_per_piece": null,
+      "delay_cost_inr_per_piece": null,
+      "total_tco_inr_per_piece": null
+    },
+    "expected_status": "missing",
+    "expected_flags": [
+      "partial_line_omitted"
+    ],
+    "notes": "Explicitly unquoted line — never treat as zero."
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 8,
+    "item_code": "CP-008",
+    "raw_price_str": "Rs. 52.39",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "52.39",
+    "expected_freight_inr_per_piece": "1.57",
+    "expected_landed_ex_tax_inr": "53.96",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "55.46"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 9,
+    "item_code": "CP-009",
+    "raw_price_str": "Not quoted",
+    "raw_currency": "INR",
+    "raw_unit_basis": null,
+    "pack_size": null,
+    "expected_base_inr_per_piece": null,
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": null,
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": null,
+      "credit_cost_inr_per_piece": null,
+      "delay_cost_inr_per_piece": null,
+      "total_tco_inr_per_piece": null
+    },
+    "expected_status": "missing",
+    "expected_flags": [
+      "partial_line_omitted"
+    ],
+    "notes": "Explicitly unquoted line — never treat as zero."
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 10,
+    "item_code": "CP-010",
+    "raw_price_str": "Rs. 620.76",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "620.76",
+    "expected_freight_inr_per_piece": "18.62",
+    "expected_landed_ex_tax_inr": "639.38",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "3.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "642.38"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 11,
+    "item_code": "CP-011",
+    "raw_price_str": "Rs. 75.10",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "75.10",
+    "expected_freight_inr_per_piece": "2.25",
+    "expected_landed_ex_tax_inr": "77.35",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "78.85"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 12,
+    "item_code": "CP-012",
+    "raw_price_str": "Rs. 42.05",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "42.05",
+    "expected_freight_inr_per_piece": "1.26",
+    "expected_landed_ex_tax_inr": "43.31",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "44.81"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 13,
+    "item_code": "CP-013",
+    "raw_price_str": "Rs. 46.75",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "46.75",
+    "expected_freight_inr_per_piece": "1.40",
+    "expected_landed_ex_tax_inr": "48.15",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "49.65"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 14,
+    "item_code": "CP-014",
+    "raw_price_str": "Rs. 24.93",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "24.93",
+    "expected_freight_inr_per_piece": "0.75",
+    "expected_landed_ex_tax_inr": "25.68",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "27.18"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 15,
+    "item_code": "CP-015",
+    "raw_price_str": "Rs. 393.47",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "393.47",
+    "expected_freight_inr_per_piece": "11.80",
+    "expected_landed_ex_tax_inr": "405.27",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.25",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "406.52"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 16,
+    "item_code": "CP-016",
+    "raw_price_str": "Not quoted",
+    "raw_currency": "INR",
+    "raw_unit_basis": null,
+    "pack_size": null,
+    "expected_base_inr_per_piece": null,
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": null,
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": null,
+      "credit_cost_inr_per_piece": null,
+      "delay_cost_inr_per_piece": null,
+      "total_tco_inr_per_piece": null
+    },
+    "expected_status": "missing",
+    "expected_flags": [
+      "partial_line_omitted"
+    ],
+    "notes": "Explicitly unquoted line — never treat as zero."
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 17,
+    "item_code": "CP-017",
+    "raw_price_str": "Rs. 52.57",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "52.57",
+    "expected_freight_inr_per_piece": "1.58",
+    "expected_landed_ex_tax_inr": "54.15",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "55.65"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 18,
+    "item_code": "CP-018",
+    "raw_price_str": "Rs. 1,108.07",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "1108.07",
+    "expected_freight_inr_per_piece": "33.24",
+    "expected_landed_ex_tax_inr": "1141.31",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "6.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "1147.31"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 19,
+    "item_code": "CP-019",
+    "raw_price_str": "Rs. 734.37",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "734.37",
+    "expected_freight_inr_per_piece": "22.03",
+    "expected_landed_ex_tax_inr": "756.40",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "3.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "759.40"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 20,
+    "item_code": "CP-020",
+    "raw_price_str": "Rs. 17.39",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "17.39",
+    "expected_freight_inr_per_piece": "0.52",
+    "expected_landed_ex_tax_inr": "17.91",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "19.41"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 21,
+    "item_code": "CP-021",
+    "raw_price_str": "Rs. 902.67",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "902.67",
+    "expected_freight_inr_per_piece": "27.08",
+    "expected_landed_ex_tax_inr": "929.75",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "5.00",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "934.75"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 22,
+    "item_code": "CP-022",
+    "raw_price_str": "Rs. 1,908.07",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "1908.07",
+    "expected_freight_inr_per_piece": "57.24",
+    "expected_landed_ex_tax_inr": "1965.31",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "7.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "1972.81"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 23,
+    "item_code": "CP-023",
+    "raw_price_str": "Rs. 30.02",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "30.02",
+    "expected_freight_inr_per_piece": "0.90",
+    "expected_landed_ex_tax_inr": "30.92",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "32.42"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 24,
+    "item_code": "CP-024",
+    "raw_price_str": "Rs. 76.74",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "76.74",
+    "expected_freight_inr_per_piece": "2.30",
+    "expected_landed_ex_tax_inr": "79.04",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "80.54"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Royal Carton Co Traders",
+    "line_number": 25,
+    "item_code": "CP-025",
+    "raw_price_str": "Rs. 14.25",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "14.25",
+    "expected_freight_inr_per_piece": "0.43",
+    "expected_landed_ex_tax_inr": "14.68",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.72",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "15.40"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 1,
+    "item_code": "CP-001",
+    "raw_price_str": "Rs. 15.41",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "15.41",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "15.41",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.08",
+      "credit_cost_inr_per_piece": "0.10",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "15.58"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "ambiguous_historical_anchor",
+      "missing_freight_rate",
+      "mixed_unit_vocabulary"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 2,
+    "item_code": "CP-002",
+    "raw_price_str": "Rs. 20.82",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "20.82",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "20.82",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.10",
+      "credit_cost_inr_per_piece": "0.13",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "21.06"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "ambiguous_historical_anchor",
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 3,
+    "item_code": "CP-003",
+    "raw_price_str": "Rs. 21.25",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "21.25",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "21.25",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.11",
+      "credit_cost_inr_per_piece": "0.13",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "21.49"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 4,
+    "item_code": "CP-004",
+    "raw_price_str": "Rs. 146.05",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_kg",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "27.00",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "27.00",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.13",
+      "credit_cost_inr_per_piece": "0.17",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "27.30"
+    },
+    "expected_status": "derived",
+    "expected_flags": [
+      "derived_dimensional_weight",
+      "missing_freight_rate",
+      "mixed_unit_vocabulary"
+    ],
+    "notes": "Used derived dimensional weight 0.1849 kg (nominal_weight_kg=null)."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 5,
+    "item_code": "CP-005",
+    "raw_price_str": "Rs. 65.43",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "65.43",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "65.43",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.33",
+      "credit_cost_inr_per_piece": "0.41",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "66.17"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 6,
+    "item_code": "CP-006",
+    "raw_price_str": "Rs. 105.34",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "105.34",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "105.34",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.53",
+      "credit_cost_inr_per_piece": "0.66",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "106.53"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 7,
+    "item_code": "CP-007",
+    "raw_price_str": "Rs. 6,317.94",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_100_pieces",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "63.18",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "63.18",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.32",
+      "credit_cost_inr_per_piece": "0.40",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "63.89"
+    },
+    "expected_status": "derived",
+    "expected_flags": [
+      "missing_freight_rate",
+      "mixed_unit_vocabulary"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 8,
+    "item_code": "CP-008",
+    "raw_price_str": "Rs. 55.18",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "55.18",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "55.18",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.28",
+      "credit_cost_inr_per_piece": "0.35",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "55.80"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 9,
+    "item_code": "CP-009",
+    "raw_price_str": "Rs. 251.60",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "251.60",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "251.60",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.26",
+      "credit_cost_inr_per_piece": "1.59",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "254.44"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 10,
+    "item_code": "CP-010",
+    "raw_price_str": "Rs. 5,759.41",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_pack",
+    "pack_size": null,
+    "expected_base_inr_per_piece": null,
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": null,
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": null,
+      "credit_cost_inr_per_piece": null,
+      "delay_cost_inr_per_piece": null,
+      "total_tco_inr_per_piece": null
+    },
+    "expected_status": "ambiguous",
+    "expected_flags": [
+      "missing_freight_rate",
+      "mixed_unit_vocabulary",
+      "unit_ambiguity"
+    ],
+    "notes": "Quoted per_pack with missing pack size."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 11,
+    "item_code": "CP-011",
+    "raw_price_str": "Rs. 72.50",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "72.50",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "72.50",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.36",
+      "credit_cost_inr_per_piece": "0.46",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "73.32"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 12,
+    "item_code": "CP-012",
+    "raw_price_str": "Rs. 43.16",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "43.16",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "43.16",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.22",
+      "credit_cost_inr_per_piece": "0.27",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "43.65"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 13,
+    "item_code": "CP-013",
+    "raw_price_str": "Rs. 47,010.86",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_1000_pieces",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "47.01",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "47.01",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.24",
+      "credit_cost_inr_per_piece": "0.30",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "47.54"
+    },
+    "expected_status": "derived",
+    "expected_flags": [
+      "missing_freight_rate",
+      "mixed_unit_vocabulary"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 14,
+    "item_code": "CP-014",
+    "raw_price_str": "Rs. 25.07",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "25.07",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "25.07",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.13",
+      "credit_cost_inr_per_piece": "0.16",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "25.35"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 15,
+    "item_code": "CP-015",
+    "raw_price_str": "Rs. 386.09",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "386.09",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "386.09",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.93",
+      "credit_cost_inr_per_piece": "2.43",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "390.45"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 16,
+    "item_code": "CP-016",
+    "raw_price_str": "Rs. 8.32",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "8.32",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "8.32",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.04",
+      "credit_cost_inr_per_piece": "0.05",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "8.41"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate",
+      "mixed_unit_vocabulary"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 17,
+    "item_code": "CP-017",
+    "raw_price_str": "Rs. 52.50",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "52.50",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "52.50",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.26",
+      "credit_cost_inr_per_piece": "0.33",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "53.09"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 18,
+    "item_code": "CP-018",
+    "raw_price_str": "Rs. 1,203.06",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "1203.06",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "1203.06",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "6.02",
+      "credit_cost_inr_per_piece": "7.58",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "1216.66"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 19,
+    "item_code": "CP-019",
+    "raw_price_str": "Rs. 219.46",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_kg",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "702.27",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "702.27",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "3.51",
+      "credit_cost_inr_per_piece": "4.43",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "710.21"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate",
+      "mixed_unit_vocabulary"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 20,
+    "item_code": "CP-020",
+    "raw_price_str": "Rs. 16.35",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "16.35",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "16.35",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.08",
+      "credit_cost_inr_per_piece": "0.10",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "16.53"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 21,
+    "item_code": "CP-021",
+    "raw_price_str": "Rs. 913.58",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "913.58",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "913.58",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "4.57",
+      "credit_cost_inr_per_piece": "5.76",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "923.90"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 22,
+    "item_code": "CP-022",
+    "raw_price_str": "Rs. 182,388.07",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_100_pieces",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "1823.88",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "1823.88",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "9.12",
+      "credit_cost_inr_per_piece": "11.49",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "1844.49"
+    },
+    "expected_status": "derived",
+    "expected_flags": [
+      "missing_freight_rate",
+      "mixed_unit_vocabulary"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 23,
+    "item_code": "CP-023",
+    "raw_price_str": "Rs. 30.10",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "30.10",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "30.10",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.15",
+      "credit_cost_inr_per_piece": "0.19",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "30.44"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 24,
+    "item_code": "CP-024",
+    "raw_price_str": "Rs. 73.88",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "73.88",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "73.88",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.37",
+      "credit_cost_inr_per_piece": "0.47",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "74.71"
+    },
+    "expected_status": "assumed",
+    "expected_flags": [
+      "missing_freight_rate"
+    ],
+    "notes": "Ex-Works with no freight rate; landed assumes 0 freight pending buyer confirmation."
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Konkan Fiber Solutions Pvt Ltd",
+    "line_number": 25,
+    "item_code": "CP-025",
+    "raw_price_str": "Rs. 3,462.62",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_pack",
+    "pack_size": 24,
+    "expected_base_inr_per_piece": "144.28",
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": "144.28",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.72",
+      "credit_cost_inr_per_piece": "0.91",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "145.91"
+    },
+    "expected_status": "derived",
+    "expected_flags": [
+      "missing_freight_rate",
+      "mixed_unit_vocabulary",
+      "outlier"
+    ],
+    "notes": "Apparent 10x data-entry error outlier."
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 1,
+    "item_code": "CP-001",
+    "raw_price_str": "10% more than last year",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "14.59",
+    "expected_freight_inr_per_piece": "0.44",
+    "expected_landed_ex_tax_inr": "15.02",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.06",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "14.96"
+    },
+    "expected_status": "derived",
+    "expected_flags": [
+      "ambiguous_historical_anchor",
+      "ambiguous_spec"
+    ],
+    "notes": "Vendor substituted higher ply/GSM than requested. | Derived +10% from FY2025-26 last_awarded (13.26 INR)."
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 2,
+    "item_code": "CP-002",
+    "raw_price_str": "Rs. 21.40",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "21.40",
+    "expected_freight_inr_per_piece": "0.64",
+    "expected_landed_ex_tax_inr": "22.04",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.09",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "21.95"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "ambiguous_historical_anchor"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 3,
+    "item_code": "CP-003",
+    "raw_price_str": "Rs. 21.72",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "21.72",
+    "expected_freight_inr_per_piece": "0.65",
+    "expected_landed_ex_tax_inr": "22.37",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.09",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "22.28"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 4,
+    "item_code": "CP-004",
+    "raw_price_str": "Rs. 26.28",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "26.28",
+    "expected_freight_inr_per_piece": "0.79",
+    "expected_landed_ex_tax_inr": "27.07",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.11",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "26.96"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 5,
+    "item_code": "CP-005",
+    "raw_price_str": "Rs. 67.82",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "67.82",
+    "expected_freight_inr_per_piece": "2.03",
+    "expected_landed_ex_tax_inr": "69.85",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.29",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "69.57"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 6,
+    "item_code": "CP-006",
+    "raw_price_str": "10% more than last year",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": null,
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": null,
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": null,
+      "credit_cost_inr_per_piece": null,
+      "delay_cost_inr_per_piece": null,
+      "total_tco_inr_per_piece": null
+    },
+    "expected_status": "ambiguous",
+    "expected_flags": [
+      "missing_freight_rate",
+      "missing_historical_anchor"
+    ],
+    "notes": "Relative 'last year' clause applied to a NEW SKU with zero historical anchor."
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 7,
+    "item_code": "CP-007",
+    "raw_price_str": "Rs. 61.89",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "61.89",
+    "expected_freight_inr_per_piece": "1.86",
+    "expected_landed_ex_tax_inr": "63.75",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.26",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "63.48"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 8,
+    "item_code": "CP-008",
+    "raw_price_str": "Rs. 52.12",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "52.12",
+    "expected_freight_inr_per_piece": "1.56",
+    "expected_landed_ex_tax_inr": "53.68",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.22",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "53.46"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 9,
+    "item_code": "CP-009",
+    "raw_price_str": "Rs. 255.83",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "255.83",
+    "expected_freight_inr_per_piece": "7.67",
+    "expected_landed_ex_tax_inr": "263.50",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-1.08",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "262.42"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 10,
+    "item_code": "CP-010",
+    "raw_price_str": "Rs. 639.63",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "639.63",
+    "expected_freight_inr_per_piece": "19.19",
+    "expected_landed_ex_tax_inr": "658.82",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-2.71",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "656.11"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 11,
+    "item_code": "CP-011",
+    "raw_price_str": "See rule (+5% paper / +10% packing tape vs last year)",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": null,
+    "expected_freight_inr_per_piece": null,
+    "expected_landed_ex_tax_inr": null,
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": null,
+      "credit_cost_inr_per_piece": null,
+      "delay_cost_inr_per_piece": null,
+      "total_tco_inr_per_piece": null
+    },
+    "expected_status": "ambiguous",
+    "expected_flags": [
+      "dual_reading",
+      "missing_freight_rate",
+      "relative_rule_collision"
+    ],
+    "notes": "Multi-tag item matches conflicting relative rules (+5% paper_products vs +10% packing_tape)."
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 12,
+    "item_code": "CP-012",
+    "raw_price_str": "Rs. 43.80",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "43.80",
+    "expected_freight_inr_per_piece": "1.31",
+    "expected_landed_ex_tax_inr": "45.11",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.19",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "44.93"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 13,
+    "item_code": "CP-013",
+    "raw_price_str": "Rs. 47.12",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "47.12",
+    "expected_freight_inr_per_piece": "1.41",
+    "expected_landed_ex_tax_inr": "48.53",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.20",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "48.33"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 14,
+    "item_code": "CP-014",
+    "raw_price_str": "Rs. 24.63",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "24.63",
+    "expected_freight_inr_per_piece": "0.74",
+    "expected_landed_ex_tax_inr": "25.37",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.10",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "25.26"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 15,
+    "item_code": "CP-015",
+    "raw_price_str": "Rs. 398.44",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "398.44",
+    "expected_freight_inr_per_piece": "11.95",
+    "expected_landed_ex_tax_inr": "410.39",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-1.69",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "408.71"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 16,
+    "item_code": "CP-016",
+    "raw_price_str": "Rs. 8.19",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "8.19",
+    "expected_freight_inr_per_piece": "0.25",
+    "expected_landed_ex_tax_inr": "8.44",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.03",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "8.40"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 17,
+    "item_code": "CP-017",
+    "raw_price_str": "Rs. 52.34",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "52.34",
+    "expected_freight_inr_per_piece": "1.57",
+    "expected_landed_ex_tax_inr": "53.91",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.22",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "53.69"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 18,
+    "item_code": "CP-018",
+    "raw_price_str": "Rs. 1,210.15",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "1210.15",
+    "expected_freight_inr_per_piece": "36.30",
+    "expected_landed_ex_tax_inr": "1246.45",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-5.12",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "1241.33"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 19,
+    "item_code": "CP-019",
+    "raw_price_str": "Rs. 712.07",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "712.07",
+    "expected_freight_inr_per_piece": "21.36",
+    "expected_landed_ex_tax_inr": "733.43",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-3.01",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "730.42"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 20,
+    "item_code": "CP-020",
+    "raw_price_str": "Rs. 17.44",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "17.44",
+    "expected_freight_inr_per_piece": "0.52",
+    "expected_landed_ex_tax_inr": "17.96",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.07",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "17.89"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 21,
+    "item_code": "CP-021",
+    "raw_price_str": "Rs. 901.16",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "901.16",
+    "expected_freight_inr_per_piece": "27.03",
+    "expected_landed_ex_tax_inr": "928.19",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-3.81",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "924.38"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 22,
+    "item_code": "CP-022",
+    "raw_price_str": "Rs. 1,858.70",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "1858.70",
+    "expected_freight_inr_per_piece": "55.76",
+    "expected_landed_ex_tax_inr": "1914.46",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-7.87",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "1906.59"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 23,
+    "item_code": "CP-023",
+    "raw_price_str": "Rs. 31.65",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "31.65",
+    "expected_freight_inr_per_piece": "0.95",
+    "expected_landed_ex_tax_inr": "32.60",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.13",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "32.47"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 24,
+    "item_code": "CP-024",
+    "raw_price_str": "Rs. 75.38",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "75.38",
+    "expected_freight_inr_per_piece": "2.26",
+    "expected_landed_ex_tax_inr": "77.64",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.32",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "77.32"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Atlas Kraft Mills Traders",
+    "line_number": 25,
+    "item_code": "CP-025",
+    "raw_price_str": "Rs. 14.64",
+    "raw_currency": "INR",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "14.64",
+    "expected_freight_inr_per_piece": "0.44",
+    "expected_landed_ex_tax_inr": "15.08",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.00",
+      "credit_cost_inr_per_piece": "-0.06",
+      "delay_cost_inr_per_piece": "0.00",
+      "total_tco_inr_per_piece": "15.02"
+    },
+    "expected_status": "stated",
+    "expected_flags": [],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 1,
+    "item_code": "CP-001",
+    "raw_price_str": "$1,234",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "15.21",
+    "expected_freight_inr_per_piece": "0.05",
+    "expected_landed_ex_tax_inr": "15.26",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.22",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.48",
+      "total_tco_inr_per_piece": "16.96"
+    },
+    "expected_status": "ambiguous",
+    "expected_flags": [
+      "ambiguous_historical_anchor",
+      "locale_ambiguous",
+      "stale_fx_date"
+    ],
+    "notes": "Ambiguous single-separator European figure (could be thousands or decimal)."
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 2,
+    "item_code": "CP-002",
+    "raw_price_str": "$0,26",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "21.97",
+    "expected_freight_inr_per_piece": "0.09",
+    "expected_landed_ex_tax_inr": "22.06",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.76",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.69",
+      "total_tco_inr_per_piece": "24.51"
+    },
+    "expected_status": "ambiguous",
+    "expected_flags": [
+      "ambiguous_historical_anchor",
+      "european_decimal_format",
+      "proposed_substitute",
+      "stale_fx_date"
+    ],
+    "notes": "Vendor proposed closest equivalent SKU."
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 3,
+    "item_code": "CP-003",
+    "raw_price_str": "$0,25",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "21.13",
+    "expected_freight_inr_per_piece": "0.06",
+    "expected_landed_ex_tax_inr": "21.19",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.70",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.67",
+      "total_tco_inr_per_piece": "23.55"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 4,
+    "item_code": "CP-004",
+    "raw_price_str": "$0,32",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "27.04",
+    "expected_freight_inr_per_piece": "0.11",
+    "expected_landed_ex_tax_inr": "27.15",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "2.17",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.86",
+      "total_tco_inr_per_piece": "30.17"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 5,
+    "item_code": "CP-005",
+    "raw_price_str": "$0,83",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "70.14",
+    "expected_freight_inr_per_piece": "0.13",
+    "expected_landed_ex_tax_inr": "70.26",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "5.62",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "2.21",
+      "total_tco_inr_per_piece": "78.10"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 6,
+    "item_code": "CP-006",
+    "raw_price_str": "$1,31",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "110.70",
+    "expected_freight_inr_per_piece": "0.21",
+    "expected_landed_ex_tax_inr": "110.91",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "8.87",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "3.49",
+      "total_tco_inr_per_piece": "123.28"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 7,
+    "item_code": "CP-007",
+    "raw_price_str": "$0,74",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "62.53",
+    "expected_freight_inr_per_piece": "0.13",
+    "expected_landed_ex_tax_inr": "62.66",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "5.01",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "1.97",
+      "total_tco_inr_per_piece": "69.64"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 8,
+    "item_code": "CP-008",
+    "raw_price_str": "$0,68",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "57.46",
+    "expected_freight_inr_per_piece": "0.11",
+    "expected_landed_ex_tax_inr": "57.57",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "4.61",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "1.81",
+      "total_tco_inr_per_piece": "63.99"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 9,
+    "item_code": "CP-009",
+    "raw_price_str": "$2,97",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "250.97",
+    "expected_freight_inr_per_piece": "0.86",
+    "expected_landed_ex_tax_inr": "251.82",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "20.15",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "7.93",
+      "total_tco_inr_per_piece": "279.90"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 10,
+    "item_code": "CP-010",
+    "raw_price_str": "$7,36",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "621.92",
+    "expected_freight_inr_per_piece": "2.57",
+    "expected_landed_ex_tax_inr": "624.49",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "49.96",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "19.67",
+      "total_tco_inr_per_piece": "694.12"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 11,
+    "item_code": "CP-011",
+    "raw_price_str": "$0,93",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "78.59",
+    "expected_freight_inr_per_piece": "0.26",
+    "expected_landed_ex_tax_inr": "78.84",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "6.31",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "2.48",
+      "total_tco_inr_per_piece": "87.63"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 12,
+    "item_code": "CP-012",
+    "raw_price_str": "$0,53",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "44.79",
+    "expected_freight_inr_per_piece": "0.13",
+    "expected_landed_ex_tax_inr": "44.91",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "3.59",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "1.41",
+      "total_tco_inr_per_piece": "49.92"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 13,
+    "item_code": "CP-013",
+    "raw_price_str": "$0,62",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "52.39",
+    "expected_freight_inr_per_piece": "0.21",
+    "expected_landed_ex_tax_inr": "52.60",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "4.21",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "1.66",
+      "total_tco_inr_per_piece": "58.47"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 14,
+    "item_code": "CP-014",
+    "raw_price_str": "$0,30",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "25.35",
+    "expected_freight_inr_per_piece": "0.11",
+    "expected_landed_ex_tax_inr": "25.46",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "2.04",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.80",
+      "total_tco_inr_per_piece": "28.30"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 15,
+    "item_code": "CP-015",
+    "raw_price_str": "$4,68",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "395.46",
+    "expected_freight_inr_per_piece": "1.07",
+    "expected_landed_ex_tax_inr": "396.53",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "31.72",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "12.49",
+      "total_tco_inr_per_piece": "440.74"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 16,
+    "item_code": "CP-016",
+    "raw_price_str": "$0,11",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "9.30",
+    "expected_freight_inr_per_piece": "0.04",
+    "expected_landed_ex_tax_inr": "9.34",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "0.75",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.29",
+      "total_tco_inr_per_piece": "10.38"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 17,
+    "item_code": "CP-017",
+    "raw_price_str": "$0,68",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "57.46",
+    "expected_freight_inr_per_piece": "0.13",
+    "expected_landed_ex_tax_inr": "57.59",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "4.61",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "1.81",
+      "total_tco_inr_per_piece": "64.01"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 18,
+    "item_code": "CP-018",
+    "raw_price_str": "$14,51",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "1226.10",
+    "expected_freight_inr_per_piece": "5.14",
+    "expected_landed_ex_tax_inr": "1231.23",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "98.50",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "38.78",
+      "total_tco_inr_per_piece": "1368.52"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 19,
+    "item_code": "CP-019",
+    "raw_price_str": "$9,03",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "763.04",
+    "expected_freight_inr_per_piece": "2.57",
+    "expected_landed_ex_tax_inr": "765.60",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "61.25",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "24.12",
+      "total_tco_inr_per_piece": "850.97"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 20,
+    "item_code": "CP-020",
+    "raw_price_str": "$0,20",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "16.90",
+    "expected_freight_inr_per_piece": "0.13",
+    "expected_landed_ex_tax_inr": "17.03",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.36",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.54",
+      "total_tco_inr_per_piece": "18.93"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 21,
+    "item_code": "CP-021",
+    "raw_price_str": "$11,25",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "950.63",
+    "expected_freight_inr_per_piece": "4.28",
+    "expected_landed_ex_tax_inr": "954.91",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "76.39",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "30.08",
+      "total_tco_inr_per_piece": "1061.38"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 22,
+    "item_code": "CP-022",
+    "raw_price_str": "$22,51",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "1902.10",
+    "expected_freight_inr_per_piece": "6.42",
+    "expected_landed_ex_tax_inr": "1908.52",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "152.68",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "60.12",
+      "total_tco_inr_per_piece": "2121.32"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 23,
+    "item_code": "CP-023",
+    "raw_price_str": "$0,39",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "32.96",
+    "expected_freight_inr_per_piece": "0.13",
+    "expected_landed_ex_tax_inr": "33.08",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "2.65",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "1.04",
+      "total_tco_inr_per_piece": "36.77"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 24,
+    "item_code": "CP-024",
+    "raw_price_str": "$0,98",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "82.81",
+    "expected_freight_inr_per_piece": "0.26",
+    "expected_landed_ex_tax_inr": "83.07",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "6.65",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "2.62",
+      "total_tco_inr_per_piece": "92.33"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Sterling Carton Co Pte Ltd",
+    "line_number": 25,
+    "item_code": "CP-025",
+    "raw_price_str": "$0,18",
+    "raw_currency": "USD",
+    "raw_unit_basis": "per_piece",
+    "pack_size": null,
+    "expected_base_inr_per_piece": "15.21",
+    "expected_freight_inr_per_piece": "0.05",
+    "expected_landed_ex_tax_inr": "15.26",
+    "expected_tco_components": {
+      "toll_duty_inr_per_piece": "1.22",
+      "credit_cost_inr_per_piece": "0.00",
+      "delay_cost_inr_per_piece": "0.48",
+      "total_tco_inr_per_piece": "16.96"
+    },
+    "expected_status": "stated",
+    "expected_flags": [
+      "european_decimal_format",
+      "stale_fx_date"
+    ],
+    "notes": ""
+  }
+]
