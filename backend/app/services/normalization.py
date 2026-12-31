@@ -93,9 +93,9 @@ class NormalizationInput:
     # Surcharge (e.g. die-cut /kg)
     die_cut_surcharge_per_kg_inr: Decimal | None
     is_die_cut: bool
-    # Weight (used for per_kg)
+    # Weight (used for per_kg on piece-based box lines; None for non-box consumables)
     nominal_weight_kg: Decimal | None
-    rsc_spec: RscBoxSpec
+    rsc_spec: RscBoxSpec | None
     rsc_assumptions: RscAssumptions
     # History (for "same as last year")
     is_last_year_ref: bool
@@ -110,6 +110,8 @@ class NormalizationInput:
     fx_eur_inr: Decimal | None = None
     fx_eur_date: str = ""
     fx_eur_source: str = ""
+    # RFx line native UOM (e.g. piece, kg, roll, meter, set)
+    line_uom: str = "piece"
 
 
 @dataclass
@@ -382,9 +384,30 @@ def normalize_unit_price(inp: NormalizationInput) -> NormalizationOutput:
     sens_low: Decimal | None = None
     sens_high: Decimal | None = None
     unit = inp.raw_unit_basis
+    line_uom = (inp.line_uom or "piece").strip().lower()
 
     if unit == "per_piece":
         pass
+    elif unit in ("per_roll", "per_meter", "per_set"):
+        expected_uom = unit.removeprefix("per_")
+        if line_uom != expected_uom:
+            flags.append("unit_mismatch")
+            return NormalizationOutput(
+                base_unit_inr=None,
+                freight_per_piece_inr=None,
+                landed_ex_tax_inr=None,
+                sensitivity_low_inr=None,
+                sensitivity_high_inr=None,
+                annual_line_spend_inr=None,
+                freight_basis=inp.freight_basis,
+                tax_basis=inp.tax_basis,
+                weight_used_kg=None,
+                weight_source=None,
+                conversion_formula=f"Ambiguous — quoted {unit} against RFx UOM '{line_uom}'",
+                steps=steps,
+                flags=sorted(set(flags)),
+                status=ValueStatus.AMBIGUOUS,
+            )
     elif unit == "per_100_pieces":
         prev = price_work
         price_work = price_work / Decimal("100")
@@ -453,55 +476,85 @@ def normalize_unit_price(inp: NormalizationInput) -> NormalizationOutput:
         ))
         order += 1
     elif unit == "per_kg":
-        wt_res = resolve_box_weight(inp.nominal_weight_kg, inp.rsc_spec, inp.rsc_assumptions)
-        weight_used = wt_res.weight_kg
-        weight_source = wt_res.source
-        derived = True
-        flags.append("rate_per_kg_derived")
-        if wt_res.source == "rsc_derived":
-            flags.append("weight_estimated_rsc")
-        steps.append(ConversionStep(
-            step_order=order,
-            step_name="Box Weight Resolution" + (" (RFx Nominal)" if wt_res.source == "nominal" else " (RSC Estimated)"),
-            formula=wt_res.formula,
-            inputs=wt_res.inputs,
-            output_value=wt_res.weight_kg,
-            output_unit="kg/pc",
-            note=(
-                f"Estimated ±{int(inp.rsc_assumptions.sensitivity_pct * 100)}% range: "
-                f"{wt_res.sensitivity_low_kg:.4f}–{wt_res.sensitivity_high_kg:.4f} kg/pc."
-                if wt_res.source == "rsc_derived"
-                else "Using RFx-stated nominal carton weight."
-            ),
-        ))
-        order += 1
-
-        rate_per_kg = price_work
-        if inp.is_die_cut and inp.die_cut_surcharge_per_kg_inr:
-            rate_per_kg = rate_per_kg + inp.die_cut_surcharge_per_kg_inr
-            flags.append("die_cut_surcharge_applied")
+        if line_uom == "kg":
+            pass
+        elif inp.nominal_weight_kg is None and inp.rsc_spec is None:
+            flags.append("weight_unavailable")
             steps.append(ConversionStep(
                 step_order=order,
-                step_name="Die-Cut / Partition Surcharge",
-                formula=f"₹{price_work:.2f}/kg + ₹{inp.die_cut_surcharge_per_kg_inr:.2f}/kg = ₹{rate_per_kg:.2f}/kg",
-                inputs={"base_rate_kg": str(price_work), "surcharge_kg": str(inp.die_cut_surcharge_per_kg_inr)},
-                output_value=rate_per_kg.quantize(Q6, rounding=ROUND_HALF_UP),
-                output_unit="INR/kg",
+                step_name="Box Weight Resolution (Unavailable)",
+                formula=f"Quoted per_kg against RFx UOM '{line_uom}' with no nominal weight or box dimensions",
+                inputs={"unit": unit, "line_uom": line_uom},
+                output_value=None,
+                output_unit=f"INR/{line_uom}",
+                note="Cannot convert per-kg quote without nominal weight or L×W×H dimensions.",
+            ))
+            return NormalizationOutput(
+                base_unit_inr=None,
+                freight_per_piece_inr=None,
+                landed_ex_tax_inr=None,
+                sensitivity_low_inr=None,
+                sensitivity_high_inr=None,
+                annual_line_spend_inr=None,
+                freight_basis=inp.freight_basis,
+                tax_basis=inp.tax_basis,
+                weight_used_kg=None,
+                weight_source=None,
+                conversion_formula=f"Ambiguous — quoted per_kg without weight or box dimensions (RFx UOM: {line_uom})",
+                steps=steps,
+                flags=sorted(set(flags)),
+                status=ValueStatus.AMBIGUOUS,
+            )
+        else:
+            wt_res = resolve_box_weight(inp.nominal_weight_kg, inp.rsc_spec, inp.rsc_assumptions)  # type: ignore[arg-type]
+            weight_used = wt_res.weight_kg
+            weight_source = wt_res.source
+            derived = True
+            flags.append("rate_per_kg_derived")
+            if wt_res.source == "rsc_derived":
+                flags.append("weight_estimated_rsc")
+            steps.append(ConversionStep(
+                step_order=order,
+                step_name="Box Weight Resolution" + (" (RFx Nominal)" if wt_res.source == "nominal" else " (RSC Estimated)"),
+                formula=wt_res.formula,
+                inputs=wt_res.inputs,
+                output_value=wt_res.weight_kg,
+                output_unit="kg/pc",
+                note=(
+                    f"Estimated ±{int(inp.rsc_assumptions.sensitivity_pct * 100)}% range: "
+                    f"{wt_res.sensitivity_low_kg:.4f}–{wt_res.sensitivity_high_kg:.4f} kg/pc."
+                    if wt_res.source == "rsc_derived"
+                    else "Using RFx-stated nominal carton weight."
+                ),
             ))
             order += 1
 
-        price_work = rate_per_kg * wt_res.weight_kg
-        sens_low = rate_per_kg * wt_res.sensitivity_low_kg
-        sens_high = rate_per_kg * wt_res.sensitivity_high_kg
-        steps.append(ConversionStep(
-            step_order=order,
-            step_name="Weight Multiplication (per kg → per pc)",
-            formula=f"₹{rate_per_kg:.2f}/kg × {wt_res.weight_kg:.4f} kg = ₹{price_work:.4f}/pc",
-            inputs={"rate_per_kg": str(rate_per_kg), "weight_kg": str(wt_res.weight_kg)},
-            output_value=price_work.quantize(Q6, rounding=ROUND_HALF_UP),
-            output_unit="INR/pc",
-        ))
-        order += 1
+            rate_per_kg = price_work
+            if inp.is_die_cut and inp.die_cut_surcharge_per_kg_inr:
+                rate_per_kg = rate_per_kg + inp.die_cut_surcharge_per_kg_inr
+                flags.append("die_cut_surcharge_applied")
+                steps.append(ConversionStep(
+                    step_order=order,
+                    step_name="Die-Cut / Partition Surcharge",
+                    formula=f"₹{price_work:.2f}/kg + ₹{inp.die_cut_surcharge_per_kg_inr:.2f}/kg = ₹{rate_per_kg:.2f}/kg",
+                    inputs={"base_rate_kg": str(price_work), "surcharge_kg": str(inp.die_cut_surcharge_per_kg_inr)},
+                    output_value=rate_per_kg.quantize(Q6, rounding=ROUND_HALF_UP),
+                    output_unit="INR/kg",
+                ))
+                order += 1
+
+            price_work = rate_per_kg * wt_res.weight_kg
+            sens_low = rate_per_kg * wt_res.sensitivity_low_kg
+            sens_high = rate_per_kg * wt_res.sensitivity_high_kg
+            steps.append(ConversionStep(
+                step_order=order,
+                step_name="Weight Multiplication (per kg → per pc)",
+                formula=f"₹{rate_per_kg:.2f}/kg × {wt_res.weight_kg:.4f} kg = ₹{price_work:.4f}/pc",
+                inputs={"rate_per_kg": str(rate_per_kg), "weight_kg": str(wt_res.weight_kg)},
+                output_value=price_work.quantize(Q6, rounding=ROUND_HALF_UP),
+                output_unit="INR/pc",
+            ))
+            order += 1
     else:
         flags.append("unit_unclear")
         return NormalizationOutput(

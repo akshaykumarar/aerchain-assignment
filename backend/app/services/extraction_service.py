@@ -200,13 +200,39 @@ def _create_issue(
             )
 
 
+def _format_rfx_line_for_match(line: dict[str, Any]) -> str:
+    """Format an RFx line item safely for LLM matching (boxes and non-box consumables)."""
+    parts = [f"L{line['line_number']}: {line['item_code']}", str(line.get("description") or "")]
+    if line.get("ply") is not None:
+        flute = (line.get("flute_type") or "").strip()
+        parts.append(f"{line['ply']}-ply {flute}".strip())
+    if (
+        line.get("length_mm") is not None
+        and line.get("width_mm") is not None
+        and line.get("height_mm") is not None
+    ):
+        parts.append(f"{int(line['length_mm'])}x{int(line['width_mm'])}x{int(line['height_mm'])}mm")
+    elif line.get("dimension_spec"):
+        parts.append(str(line["dimension_spec"]))
+    elif line.get("thickness_mm") is not None:
+        parts.append(f"{Decimal(str(line['thickness_mm'])).normalize()}mm thickness")
+    if line.get("gsm_label"):
+        parts.append(f"Spec/GSM {line['gsm_label']}")
+    if line.get("print_spec"):
+        parts.append(str(line["print_spec"]))
+    if line.get("uom"):
+        parts.append(f"UOM {line['uom']}")
+    return " | ".join(parts)
+
+
 def _fetch_rfx_lines(rfx_id: UUID) -> list[dict[str, Any]]:
     with get_conn(read_only=True) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT id, line_number, item_code, description, ply, length_mm, width_mm, height_mm,
-                       flute_type, gsm_label, print_spec, is_printed, is_die_cut, annual_qty
+                SELECT id, line_number, item_code, description, item_kind, ply, length_mm, width_mm, height_mm,
+                       thickness_mm, dimension_spec, flute_type, gsm_label, print_spec, is_printed, is_die_cut,
+                       annual_qty, uom
                 FROM rfx_line_items
                 WHERE rfx_id = %s AND active = TRUE
                 ORDER BY line_number
@@ -399,11 +425,7 @@ def extract_quote_document(
     matches_by_idx: dict[int, dict[str, Any]] = {}
 
     if payload.line_rows:
-        rfx_catalog_txt = "\n".join(
-            f"L{l['line_number']}: {l['item_code']} | {l['description']} | {l['ply']}-ply {l['flute_type']} | "
-            f"{int(l['length_mm'])}x{int(l['width_mm'])}x{int(l['height_mm'])}mm | GSM {l['gsm_label']} | {l['print_spec']}"
-            for l in rfx_lines
-        )
+        rfx_catalog_txt = "\n".join(_format_rfx_line_for_match(l) for l in rfx_lines)
         extracted_list_txt = "\n".join(
             f"[{idx}] item={r.raw_item_text!r} price={r.raw_price_str!r} unit={r.raw_unit_basis!r} "
             f"ply_scope={r.ply_scope} is_rate_card={r.is_rate_card_rule}"

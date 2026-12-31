@@ -1,0 +1,19 @@
+{
+  "org_profile": {
+    "legal_name": "Sample Company Private Limited",
+    "base_currency": "INR",
+    "credit_benchmark_days": 30,
+    "buyer_email": "sourcing@samplecompany.in",
+    "contact_person": "Strategic Sourcing Team"
+  },
+  "delivery_office": {
+    "office_code": "BLR-HQ",
+    "office_name": "Bangalore HQ & Plant",
+    "address_line": "Plot 42, Peenya Industrial Area Phase II",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "country": "IN",
+    "postal_code": "560058",
+    "gstin": "29AABCS1234F1Z5"
+  }
+}

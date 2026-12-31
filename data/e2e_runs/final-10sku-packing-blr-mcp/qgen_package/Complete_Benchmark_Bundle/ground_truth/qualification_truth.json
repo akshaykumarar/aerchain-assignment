@@ -1,0 +1,75 @@
+[
+  {
+    "vendor_code": "VND-001",
+    "vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+    "route_type": "same_state",
+    "qualification_status": "qualified",
+    "failure_reasons": [],
+    "warning_reasons": [],
+    "certs_state": {
+      "ISO_9001": "valid",
+      "ECT_TEST": "valid",
+      "FSC": "valid"
+    }
+  },
+  {
+    "vendor_code": "VND-002",
+    "vendor_name": "Southern Box Works LLP",
+    "route_type": "interstate",
+    "qualification_status": "qualified",
+    "failure_reasons": [],
+    "warning_reasons": [
+      "Optional FSC sustainability certificate is EXPIRED."
+    ],
+    "certs_state": {
+      "ISO_9001": "valid",
+      "ECT_TEST": "valid",
+      "FSC": "expired"
+    }
+  },
+  {
+    "vendor_code": "VND-003",
+    "vendor_name": "Malabar Packtech Co",
+    "route_type": "interstate",
+    "qualification_status": "qualified",
+    "failure_reasons": [],
+    "warning_reasons": [
+      "Optional question Q08 left blank.",
+      "Optional question Q09 left blank."
+    ],
+    "certs_state": {
+      "ISO_9001": "valid",
+      "ECT_TEST": "valid",
+      "FSC": "valid"
+    }
+  },
+  {
+    "vendor_code": "VND-004",
+    "vendor_name": "Evergreen Fiber Solutions Traders",
+    "route_type": "same_state",
+    "qualification_status": "qualified",
+    "failure_reasons": [],
+    "warning_reasons": [],
+    "certs_state": {
+      "ISO_9001": "valid",
+      "ECT_TEST": "valid",
+      "FSC": "valid"
+    }
+  },
+  {
+    "vendor_code": "VND-005",
+    "vendor_name": "Narmada Carton Co Pte Ltd",
+    "route_type": "international",
+    "qualification_status": "disqualified",
+    "failure_reasons": [
+      "Mandatory ISO_9001 certificate is EXPIRED.",
+      "Mandatory ECT_TEST proof claimed 'attached' but file is MISSING."
+    ],
+    "warning_reasons": [],
+    "certs_state": {
+      "ISO_9001": "expired",
+      "ECT_TEST": "missing_claimed",
+      "FSC": "valid"
+    }
+  }
+]

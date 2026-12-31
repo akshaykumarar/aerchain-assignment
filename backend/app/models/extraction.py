@@ -23,7 +23,7 @@ class ExtractedLineRow(StrictModel):
     raw_currency: str | None = Field(None, description="Currency code if stated or clear from symbol: INR, USD, EUR, etc.")
     raw_unit_basis: str | None = Field(
         None,
-        description="Canonical unit hint as written: per_piece, per_100_pieces, per_1000_pieces, per_bundle, per_box, per_kg, or null if unclear.",
+        description="Canonical unit hint as written: per_piece, per_100_pieces, per_1000_pieces, per_bundle, per_box, per_pack, per_kg, per_roll, per_meter, per_set, or null if unclear.",
     )
     pack_size_str: str | None = Field(None, description="Pieces per bundle/box/pack ONLY if explicitly stated in the source; otherwise null.")
     ply_scope: int | None = Field(None, description="If this is a ply-level rate rule (e.g., 3, 5, 7), enter 3/5/7; else null.")

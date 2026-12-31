@@ -243,15 +243,25 @@ def run_recalculation(rfx_id: UUID, *, trigger_reason: str = "phase3_initial") -
                 for line in lines:
                     lid = line["id"]
                     gsm_json = line["gsm_spec_jsonb"] or {}
-                    rsc_spec = RscBoxSpec(
-                        length_mm=Decimal(str(line["length_mm"])),
-                        width_mm=Decimal(str(line["width_mm"])),
-                        height_mm=Decimal(str(line["height_mm"])),
-                        liner_gsms=tuple(int(x) for x in gsm_json.get("liner_gsms", [])),
-                        flute_gsms=tuple(int(x) for x in gsm_json.get("flute_gsms", [])),
-                        flute_codes=tuple(str(x) for x in gsm_json.get("flute_codes", [])),
-                        is_die_cut=bool(line["is_die_cut"]),
+                    has_box_dims = (
+                        line.get("length_mm") is not None
+                        and line.get("width_mm") is not None
+                        and line.get("height_mm") is not None
                     )
+                    rsc_spec = (
+                        RscBoxSpec(
+                            length_mm=Decimal(str(line["length_mm"])),
+                            width_mm=Decimal(str(line["width_mm"])),
+                            height_mm=Decimal(str(line["height_mm"])),
+                            liner_gsms=tuple(int(x) for x in gsm_json.get("liner_gsms", [])),
+                            flute_gsms=tuple(int(x) for x in gsm_json.get("flute_gsms", [])),
+                            flute_codes=tuple(str(x) for x in gsm_json.get("flute_codes", [])),
+                            is_die_cut=bool(line["is_die_cut"]),
+                        )
+                        if has_box_dims
+                        else None
+                    )
+                    line_uom = str(line.get("uom") or "piece").strip().lower()
 
                     # Buyer weight override?
                     wt_ovr = ovr_by_line.get((lid, "weight_kg")) or ovr_by_cell.get((vid, lid, "weight_kg"))
@@ -405,6 +415,7 @@ def run_recalculation(rfx_id: UUID, *, trigger_reason: str = "phase3_initial") -
                         nominal_weight_kg=nom_wt,
                         rsc_spec=rsc_spec,
                         rsc_assumptions=rsc_assumptions,
+                        line_uom=line_uom,
                         is_last_year_ref=is_ly,
                         vendor_last_year_price_inr=vendor_ly.get((lid, vid)),
                         spec_deviation_note=spec_dev,

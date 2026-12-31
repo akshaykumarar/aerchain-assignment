@@ -8,7 +8,7 @@ An AI-powered procurement co-pilot that turns messy multi-format vendor quotes i
 
 ## Core Capabilities
 
-- **Multi-Format Document Ingestion** — Upload vendor quotes, certificates, test reports, and questionnaires in `.xlsx`, `.pdf`, `.docx`, `.jpg`/`.jpeg`/`.png`, `.eml`, or `.txt`. Original binaries are stored immutably in PostgreSQL (`document_blobs`) with SHA-256 deduplication and full version history (`v1`, `v2`, ...).
+- **Multi-Format Document Ingestion** — Upload vendor quotes, certificates, test reports, and questionnaires in `.xlsx`, `.pdf`, `.docx`, `.jpg`/`.jpeg`/`.png`, `.eml`, or `.txt` across both corrugated boxes and non-box consumables (`piece`, `kg`, `roll`, `meter`, `set`, nullable box dimensions). Original binaries are stored immutably in PostgreSQL (`document_blobs`) with SHA-256 deduplication and full version history (`v1`, `v2`, ...).
 - **Evidence-Backed AI Extraction** — Uses OpenAI structured outputs to interpret vendor documents with zero tool access during extraction. Every extracted value records its file, page/sheet/cell/region, and verbatim source text.
 - **Deterministic Normalization & Math** — All currency conversions, unit/pack normalizations, weight derivations, GST handling, freight adjustments, conditional volume rebates, totals, and rankings run strictly in Python `Decimal` backed by PostgreSQL `NUMERIC(20,6)`.
 - **Honest Uncertainty Tracking** — Every value carries one of six explicit statuses displayed with both color and label: `Quoted` (`stated`), `Derived` (`derived`), `Assumed` (`assumed`), `Ambiguous` (`ambiguous`), `Missing` (`missing`), or `Confirmed` (`buyer_confirmed`).

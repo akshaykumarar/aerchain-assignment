@@ -1,0 +1,923 @@
+{
+  "test_run_id": "final-10sku-packing-blr-mcp",
+  "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+  "output_dir": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package",
+  "ai_enabled": true,
+  "auth_mode": "project_key_forwarded_ephemeral",
+  "tool_calls_log": [
+    {
+      "tool": "interact",
+      "args": {},
+      "status": "ready",
+      "latency_ms": 513
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "widget_state": {
+          "$$ID-b9e261ef64ff11278d5bf8b60ffc603f-None": "[REDACTED]"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 612
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "widget_state": {
+          "$$ID-573c4f6f9123a5ded3f1c7c7990d51f7-None": 95.0
+        }
+      },
+      "status": "ready",
+      "latency_ms": 514
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "widget_state": {
+          "cfg_office_code": "Bangalore HQ & Plant (Bengaluru, Karnataka)",
+          "cfg_category": "Corrugated Packaging",
+          "cfg_mode_radio": "Use My Existing RFx (Optional)"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 510
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "widget_state": {
+          "cfg_existing_rfx_text": "{\n  \"rfx_code\": \"RFX-1349\",\n  \"rfx_number\": 1349,\n  \"title\": \"Annual Mixed Packing Materials Supply \\u2014 Bengaluru (10 SKUs)\",\n  \"buyer_company\": \"Sample Company Private Limited\",\n  \"buyer_contact\": \"Procurement Team\",\n  \"buyer_email\": \"procurement@samplecompany.example.com\",\n  \"category\": \"Mixed Packing Materials\",\n  \"delivery_location\": \"Bangalore HQ & Plant, Electronic City Phase 1, Hosur Road, Bangalore, Karnataka\",\n  \"incoterm_freight_basis\": \"FOR Bangalore BLR-01 (freight clearly itemized if extra)\",\n  \"tax_treatment\": \"GST extra as applicable (12% boxes / 18% tapes, film, strapping, bubble, labels)\",\n  \"payment_terms\": \"Net 30 days from GRN\",\n  \"validity_days\": 45,\n  \"currency_base\": \"INR\",\n  \"fx_rate_usd_inr\": \"95.000000\",\n  \"line_items\": [\n    {\n      \"line_number\": 1,\n      \"item_code\": \"PKM-BOX-01\",\n      \"description\": \"5-Ply Master Dispatch Carton (BC-Flute, 1-color flexo print)\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 5,\n      \"length_mm\": \"500.000000\",\n      \"width_mm\": \"400.000000\",\n      \"height_mm\": \"350.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"500 x 400 x 350 mm\",\n      \"flute_type\": \"BC\",\n      \"gsm_spec_jsonb\": {\n        \"mid\": 120,\n        \"inner\": 150,\n        \"outer\": 150,\n        \"flute1\": 120,\n        \"flute2\": 120\n      },\n      \"gsm_label\": \"150/120/120/120/150 GSM\",\n      \"print_spec\": \"1-color black flexo\",\n      \"is_printed\": true,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": \"0.850000\",\n      \"annual_qty\": \"45000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Standard RSC carton for outbound palletized dispatches to BLR-01.\"\n    },\n    {\n      \"line_number\": 2,\n      \"item_code\": \"PKM-BOX-02\",\n      \"description\": \"3-Ply E-Commerce Mailer Box (E-Flute, Die-Cut, 2-color print)\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"300.000000\",\n      \"width_mm\": \"220.000000\",\n      \"height_mm\": \"110.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"300 x 220 x 110 mm\",\n      \"flute_type\": \"E\",\n      \"gsm_spec_jsonb\": {\n        \"flute\": 120,\n        \"inner\": 140,\n        \"outer\": 140\n      },\n      \"gsm_label\": \"140/120/140 GSM\",\n      \"print_spec\": \"2-color brand logo print\",\n      \"is_printed\": true,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"90000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Nominal weight not specified; vendors should confirm actual weight per piece.\"\n    },\n    {\n      \"line_number\": 3,\n      \"item_code\": \"PKM-BOX-03\",\n      \"description\": \"7-Ply Heavy Export Pallet Carton (EB-Flute, Plain Kraft)\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 7,\n      \"length_mm\": \"600.000000\",\n      \"width_mm\": \"450.000000\",\n      \"height_mm\": \"450.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"600 x 450 x 450 mm\",\n      \"flute_type\": \"EB\",\n      \"gsm_spec_jsonb\": {\n        \"f1\": 140,\n        \"f2\": 140,\n        \"f3\": 140,\n        \"l1\": 180,\n        \"l2\": 150,\n        \"l3\": 150,\n        \"l4\": 180\n      },\n      \"gsm_label\": \"180/140/150/140/150/140/180 GSM\",\n      \"print_spec\": \"Plain unprinted kraft\",\n      \"is_printed\": false,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": \"1.750000\",\n      \"annual_qty\": \"12000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Heavy-duty triple-wall export shipper rated for stacking up to 6 high.\"\n    },\n    {\n      \"line_number\": 4,\n      \"item_code\": \"PKM-BOX-04\",\n      \"description\": \"3-Ply Inner Retail Carton (B-Flute, Unprinted)\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"240.000000\",\n      \"width_mm\": \"180.000000\",\n      \"height_mm\": \"150.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"240 x 180 x 150 mm\",\n      \"flute_type\": \"B\",\n      \"gsm_spec_jsonb\": {\n        \"flute\": 100,\n        \"inner\": 120,\n        \"outer\": 120\n      },\n      \"gsm_label\": \"120/100/120 GSM\",\n      \"print_spec\": \"Unprinted natural kraft\",\n      \"is_printed\": false,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"60000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Inner carton for retail multipacks; nominal weight omitted.\"\n    },\n    {\n      \"line_number\": 5,\n      \"item_code\": \"PKM-TAP-05\",\n      \"description\": \"BOPP Clear Acrylic Packaging Tape (48 mm x 100 m, 45 micron)\",\n      \"item_kind\": \"consumable\",\n      \"ply\": null,\n      \"length_mm\": null,\n      \"width_mm\": null,\n      \"height_mm\": null,\n      \"thickness_mm\": \"0.045000\",\n      \"dimension_spec\": \"48 mm x 100 m (45 micron)\",\n      \"flute_type\": \"\",\n      \"gsm_spec_jsonb\": {},\n      \"gsm_label\": \"45 micron BOPP\",\n      \"print_spec\": \"Clear transparent\",\n      \"is_printed\": false,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"36000.000000\",\n      \"uom\": \"roll\",\n      \"notes\": \"High-tack acrylic adhesive; 72 rolls/carton standard packing reference.\"\n    },\n    {\n      \"line_number\": 6,\n      \"item_code\": \"PKM-TAP-06\",\n      \"description\": \"BOPP Printed Tamper-Evident Security Tape (72 mm x 65 m, 50 micron)\",\n      \"item_kind\": \"consumable\",\n      \"ply\": null,\n      \"length_mm\": null,\n      \"width_mm\": null,\n      \"height_mm\": null,\n      \"thickness_mm\": \"0.050000\",\n      \"dimension_spec\": \"72 mm x 65 m (50 micron)\",\n      \"flute_type\": \"\",\n      \"gsm_spec_jsonb\": {},\n      \"gsm_label\": \"50 micron BOPP\",\n      \"print_spec\": \"2-color red/black 'Handle With Care' print\",\n      \"is_printed\": true,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"18000.000000\",\n      \"uom\": \"roll\",\n      \"notes\": \"Printed brand/security tape; confirm cylinder/plate charge if any.\"\n    },\n    {\n      \"line_number\": 7,\n      \"item_code\": \"PKM-FLM-07\",\n      \"description\": \"LLDPE Hand Stretch Wrap Film Transparent (500 mm x 300 m, 23 micron)\",\n      \"item_kind\": \"consumable\",\n      \"ply\": null,\n      \"length_mm\": null,\n      \"width_mm\": null,\n      \"height_mm\": null,\n      \"thickness_mm\": \"0.023000\",\n      \"dimension_spec\": \"500 mm x 300 m (23 micron, ~3.0 kg gross)\",\n      \"flute_type\": \"\",\n      \"gsm_spec_jsonb\": {},\n      \"gsm_label\": \"23 micron LLDPE\",\n      \"print_spec\": \"Transparent\",\n      \"is_printed\": false,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": \"3.000000\",\n      \"annual_qty\": \"6000.000000\",\n      \"uom\": \"roll\",\n      \"notes\": \"3-inch paper core max 300 g; specify net film weight per roll.\"\n    },\n    {\n      \"line_number\": 8,\n      \"item_code\": \"PKM-STR-08\",\n      \"description\": \"Semi-Auto Virgin PP Box Strapping Coil (12 mm x 0.8 mm, white)\",\n      \"item_kind\": \"consumable\",\n      \"ply\": null,\n      \"length_mm\": null,\n      \"width_mm\": null,\n      \"height_mm\": null,\n      \"thickness_mm\": \"0.800000\",\n      \"dimension_spec\": \"12 mm width x 0.8 mm thickness (~8 kg/coil)\",\n      \"flute_type\": \"\",\n      \"gsm_spec_jsonb\": {},\n      \"gsm_label\": \"Virgin PP\",\n      \"print_spec\": \"Plain white\",\n      \"is_printed\": false,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"4500.000000\",\n      \"uom\": \"kg\",\n      \"notes\": \"Quoted by kg net material weight; compatible with standard semi-auto machines.\"\n    },\n    {\n      \"line_number\": 9,\n      \"item_code\": \"PKM-BBL-09\",\n      \"description\": \"2-Layer Air Bubble Wrap Roll (1 m x 100 m, 40 GSM LDPE)\",\n      \"item_kind\": \"consumable\",\n      \"ply\": null,\n      \"length_mm\": null,\n      \"width_mm\": null,\n      \"height_mm\": null,\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"1 m x 100 m (10 mm bubble, 40 GSM)\",\n      \"flute_type\": \"\",\n      \"gsm_spec_jsonb\": {},\n      \"gsm_label\": \"40 GSM LDPE\",\n      \"print_spec\": \"Transparent\",\n      \"is_printed\": false,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"3200.000000\",\n      \"uom\": \"roll\",\n      \"notes\": \"Small-bubble cushioning roll for fragile e-commerce SKUs.\"\n    },\n    {\n      \"line_number\": 10,\n      \"item_code\": \"PKM-LBL-10\",\n      \"description\": \"Direct Thermal Shipping Labels (4 x 6 in, 1,000 labels/roll)\",\n      \"item_kind\": \"consumable\",\n      \"ply\": null,\n      \"length_mm\": null,\n      \"width_mm\": null,\n      \"height_mm\": null,\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"100 x 150 mm (4 x 6 in), 1,000 labels/roll\",\n      \"flute_type\": \"\",\n      \"gsm_spec_jsonb\": {},\n      \"gsm_label\": \"Direct Thermal Top-Coated\",\n      \"print_spec\": \"Blank white perforated\",\n      \"is_printed\": false,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"8500.000000\",\n      \"uom\": \"roll\",\n      \"notes\": \"Permanent acrylic adhesive, moisture-resistant top coat, 3-inch core.\"\n    }\n  ],\n  \"questionnaire\": [\n    {\n      \"q_num\": 1,\n      \"category\": \"Product & Brand\",\n      \"question_text\": \"State the brand / manufacturer name for each quoted product (SKU-wise if different).\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    },\n    {\n      \"q_num\": 2,\n      \"category\": \"Source of Origin\",\n      \"question_text\": \"State the source of origin (country and manufacturing state/city) for each quoted product.\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    },\n    {\n      \"q_num\": 3,\n      \"category\": \"Returns Policy\",\n      \"question_text\": \"Will returns of unused, defective, or transit-damaged packing materials be accepted? (Answer Yes/No and state any conditions.)\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"yes_no\"\n    },\n    {\n      \"q_num\": 4,\n      \"category\": \"Commercial Terms\",\n      \"question_text\": \"Specify your payment and commercial terms (credit days, advance if any, GST basis, and freight/delivery responsibility).\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    },\n    {\n      \"q_num\": 5,\n      \"category\": \"Logistics & MOQ\",\n      \"question_text\": \"State standard lead time (calendar days to Bangalore BLR-01) and minimum order quantity (MOQ) per product.\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    },\n    {\n      \"q_num\": 6,\n      \"category\": \"Warranty & Shelf-Life\",\n      \"question_text\": \"Describe product shelf-life / warranty period and replacement SLA for damaged-in-transit deliveries.\",\n      \"is_mandatory\": false,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    }\n  ]\n}"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 492
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "trigger": {
+          "key": "jump_step_2"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 655
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "widget_state": {
+          "cfg_num_vendors": 10,
+          "cfg_vendor_src_radio": "Generate Brand-New Vendors",
+          "cfg_edge_profile": "Balanced (Recommended)",
+          "cfg_packet_mix_mode": "Specify Output Types",
+          "cfg_image_quality": "Combo (Clean + Bad Pages)",
+          "cfg_include_adv": true,
+          "cfg_include_gt": true
+        }
+      },
+      "status": "ready",
+      "latency_ms": 472
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "widget_state": {
+          "cfg_selected_packets": [
+            "Standard 4-Tab Excel",
+            "Messy Excel + Email",
+            "Clean PDF + Certs",
+            "Clean Inline Email",
+            "Old-School Bad Email + Images",
+            "Rate Card PDF + Photo",
+            "Word Prose + Addendum",
+            "Combo (Email+XLSX+PDF+DOCX+Img)"
+          ]
+        }
+      },
+      "status": "ready",
+      "latency_ms": 531
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "widget_state": {
+          "cfg_use_ai": true
+        }
+      },
+      "status": "ready",
+      "latency_ms": 612
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "trigger": {
+          "key": "jump_step_3"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 717
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "trigger": {
+          "key": "btn_run_gen"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 2255
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_7eeaeeafd43292c79916a499269d5da6",
+        "trigger": {
+          "key": "jump_step_4"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 711
+    }
+  ],
+  "bundles_downloaded": {
+    "RFx_and_Vendor_Packets": {
+      "file_name": "RFx_and_Vendor_Packets.zip",
+      "content_type": "application/zip",
+      "byte_size": 778063,
+      "sha256": "1bd54149a36026a0cd51c45ad69e3a17d9f3945efbd6d899e0a6dd172427eeed",
+      "file_count": 38,
+      "local_zip_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets.zip",
+      "extracted_dir": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets"
+    },
+    "Ground_Truth_and_Notes": {
+      "file_name": "Ground_Truth_and_Notes.zip",
+      "content_type": "application/zip",
+      "byte_size": 11868,
+      "sha256": "28324e3a28897d5e0002fde98717f6fa17659c0061dfbb462c1837644333cfd9",
+      "file_count": 6,
+      "local_zip_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Ground_Truth_and_Notes.zip",
+      "extracted_dir": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Ground_Truth_and_Notes"
+    },
+    "Complete_Benchmark_Bundle": {
+      "file_name": "Complete_Benchmark_Bundle.zip",
+      "content_type": "application/zip",
+      "byte_size": 798855,
+      "sha256": "53cf9db4d16fc467b3cc2577cc1394fcdf6e5e3b76c5ce439697c80df8648f44",
+      "file_count": 48,
+      "local_zip_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle.zip",
+      "extracted_dir": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle"
+    }
+  },
+  "artifacts": [
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/historical_prices.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/rfx/historical_prices.json",
+      "byte_size": 6563,
+      "sha256": "25ae7af2197f3e58408eaba02d1aeb2fe3ad0dbb922f04baafe305256264946e",
+      "extension": "json"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/line_items.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/rfx/line_items.json",
+      "byte_size": 14947,
+      "sha256": "3a25bc8456403af79260c608e2fb106476f12be26c829353c373bb77b570a290",
+      "extension": "json"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/org_profile_and_office.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/rfx/org_profile_and_office.json",
+      "byte_size": 531,
+      "sha256": "21940c8c61c29f18172b71f8d22c692bfa75983f8f40ca35c90e4741de5d7f30",
+      "extension": "json"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/questionnaire.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/rfx/questionnaire.json",
+      "byte_size": 2585,
+      "sha256": "1f751fbc1f57aa0300305c96e20d56bea2b6c55b3309aa6644fb5e53306c07dc",
+      "extension": "json"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/rfx.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/rfx/rfx.json",
+      "byte_size": 1240,
+      "sha256": "5a59598a7ad32bc71cd881e9530c8a7324ffe814f1d125d8df16b152accc6f32",
+      "extension": "json"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/standard_template.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/rfx/standard_template.xlsx",
+      "byte_size": 11848,
+      "sha256": "decda689d9fdd849d1bd970820242870da0390ef10671c087b54c558709ffa11",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_1_malabar_fiber_solution/cert_ECT_TEST_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_1_malabar_fiber_solution/cert_ECT_TEST_vnd-001.pdf",
+      "byte_size": 2009,
+      "sha256": "028a7561e9ada94449e3bd07db32e8bdeec206f1337e765db42d867dd56343af",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_1_malabar_fiber_solution/cert_FSC_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_1_malabar_fiber_solution/cert_FSC_vnd-001.pdf",
+      "byte_size": 2008,
+      "sha256": "0af86292a33dbe383612705d304f673fa3d4edffab1d8e8c8a88cd288864e0f0",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_1_malabar_fiber_solution/cert_ISO_9001_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_1_malabar_fiber_solution/cert_ISO_9001_vnd-001.pdf",
+      "byte_size": 2004,
+      "sha256": "034e1e781f072466fd18f6c85920356b151e1ece42173b691e3e04a985406849",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_1_malabar_fiber_solution/vnd-001_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_1_malabar_fiber_solution/vnd-001_cover_email.eml",
+      "byte_size": 1441,
+      "sha256": "f76e00445771fa80688a313fe095eeeb4f5dce8ef750db923472e3beda2a992e",
+      "extension": "eml"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_1_malabar_fiber_solution/vnd-001_standard_quote.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_1_malabar_fiber_solution/vnd-001_standard_quote.xlsx",
+      "byte_size": 10847,
+      "sha256": "a61311f194b79df420ca01136d5e654ba875b8bccb29e031f29df08329d2c0ca",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/cert_ECT_TEST_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_southern_box_works_llp/cert_ECT_TEST_vnd-002.pdf",
+      "byte_size": 2003,
+      "sha256": "7a59e093a9177aee3aee060e5d544a8961d88f8d8cda8afe8ab76e2315d365f7",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/cert_FSC_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_southern_box_works_llp/cert_FSC_vnd-002.pdf",
+      "byte_size": 1984,
+      "sha256": "4af45a8995358ad80d1c615977514afc2e491878efdcaa3c7af27b08bbac4f8a",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/cert_ISO_9001_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_southern_box_works_llp/cert_ISO_9001_vnd-002.pdf",
+      "byte_size": 1999,
+      "sha256": "bec1f259d9d74ce8fa286198fd8a80b66c128cc08fe858a0df1d8597ffbbc4f5",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_southern_box_works_llp/vnd-002_cover_email.eml",
+      "byte_size": 4745,
+      "sha256": "7900b0f469bdf396f2652ac2155109588adf019979544bdadb1a5f85dc051bb4",
+      "extension": "eml"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_pricing_sheet.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_southern_box_works_llp/vnd-002_pricing_sheet.xlsx",
+      "byte_size": 7332,
+      "sha256": "0d719a8f24acce19043b992950e9821e196a810b499ce03e23c27a70028279ca",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_rate_sheet.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_southern_box_works_llp/vnd-002_rate_sheet.pdf",
+      "byte_size": 4744,
+      "sha256": "0286e0cf63ff08000bb2d1d0af8f55b966f96da450938433ae34b26e5cc77403",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_revised_snap_p1_good.png",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_southern_box_works_llp/vnd-002_revised_snap_p1_good.png",
+      "byte_size": 142843,
+      "sha256": "b4ace908e590179688228d201e4575a5723ff47dde75af68425509340af311fb",
+      "extension": "png"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_revised_snap_p2_good.png",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_southern_box_works_llp/vnd-002_revised_snap_p2_good.png",
+      "byte_size": 128405,
+      "sha256": "9a77b5bc055574fdfed0317e7f92c8e22a29f44bcd1e87d352d2408725f4dea1",
+      "extension": "png"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_terms_addendum.docx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_southern_box_works_llp/vnd-002_terms_addendum.docx",
+      "byte_size": 36872,
+      "sha256": "13a64b0a5deb72a1ec51edf8f47562a2b0e1de0aa81f6fa2fc03128d09e6ac80",
+      "extension": "docx"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/cert_ECT_TEST_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_3_malabar_packtech_co/cert_ECT_TEST_vnd-003.pdf",
+      "byte_size": 2001,
+      "sha256": "5df2f1af6acbee854a24420d79f2d517e6496bff84ce7d915258cf2bafde3ece",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/cert_FSC_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_3_malabar_packtech_co/cert_FSC_vnd-003.pdf",
+      "byte_size": 1998,
+      "sha256": "524b9bf51e776afd6275cff51e72e22fe53af9d49b071f76dc6186fba2fba3c4",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/cert_ISO_9001_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_3_malabar_packtech_co/cert_ISO_9001_vnd-003.pdf",
+      "byte_size": 1994,
+      "sha256": "1651faee736ae632c95ae9fd78c70a6fa26a105c7fa766d1b5e4998b9cf113c0",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/vnd-003_photo_slip_p1_good.png",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_3_malabar_packtech_co/vnd-003_photo_slip_p1_good.png",
+      "byte_size": 144631,
+      "sha256": "8a9917d981886696e667d0b18c9b8292c5e4ec6d71782194b3b8e47a2220bf04",
+      "extension": "png"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/vnd-003_photo_slip_p2_bad.jpg",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_3_malabar_packtech_co/vnd-003_photo_slip_p2_bad.jpg",
+      "byte_size": 112615,
+      "sha256": "27ecbd1fd31c248bc2a2295f7251c1eb7a0964d87b7c7405808078dcc907110f",
+      "extension": "jpg"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/vnd-003_reply_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_3_malabar_packtech_co/vnd-003_reply_email.eml",
+      "byte_size": 3494,
+      "sha256": "082859f9ee7acf6be4e706f8b26c28435b172495409022dc7ba576a49bf1248d",
+      "extension": "eml"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/cert_ECT_TEST_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_evergreen_fiber_soluti/cert_ECT_TEST_vnd-004.pdf",
+      "byte_size": 2011,
+      "sha256": "52228e354e8b9e8bcd3dacb0b27a7505607b9dced3cea319b3c29e67b77870aa",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/cert_FSC_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_evergreen_fiber_soluti/cert_FSC_vnd-004.pdf",
+      "byte_size": 2008,
+      "sha256": "de2b68b89ba7e88388b9007b3f5d855097f3fbe2f95a14784c4280e05a934b60",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/cert_ISO_9001_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_evergreen_fiber_soluti/cert_ISO_9001_vnd-004.pdf",
+      "byte_size": 2006,
+      "sha256": "bc801345a4c69bd0ef7e0fe63ad697a27d614c17f611c288d4ebc5f193bd572f",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/vnd-004_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_evergreen_fiber_soluti/vnd-004_email.eml",
+      "byte_size": 1568,
+      "sha256": "e85bc35c298720fcc72766e6bc6e5c86092724c0027e7820f1ba8aecf4f0ed1d",
+      "extension": "eml"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_p1_bad.jpg",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_p1_bad.jpg",
+      "byte_size": 113309,
+      "sha256": "24af057cbee4ee78193748871df21934fede67300e427d837163fb42687f1453",
+      "extension": "jpg"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_p2_bad.jpg",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_p2_bad.jpg",
+      "byte_size": 102848,
+      "sha256": "86c84426ed3cd6c75cf48f0d2211fbcd268f4b32c0abe95d51d1d8990e43688a",
+      "extension": "jpg"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_summary.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_summary.pdf",
+      "byte_size": 4883,
+      "sha256": "ec49352df32d50b8288367779197d7a60bdaefbd62f213114b5fdabe8de81a3e",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_narmada_carton_co_pte_/cert_FSC_vnd-005.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_narmada_carton_co_pte_/cert_FSC_vnd-005.pdf",
+      "byte_size": 2001,
+      "sha256": "a50efbf833499182b249b48023ab0ea66dc515f3e6b9224930ea352a8d37b3f3",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_narmada_carton_co_pte_/cert_ISO_9001_vnd-005.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_narmada_carton_co_pte_/cert_ISO_9001_vnd-005.pdf",
+      "byte_size": 1979,
+      "sha256": "1e488ae20f6c0f77047d0ede095df1a309498a95b478e915503c615ea488e0a0",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_narmada_carton_co_pte_/vnd-005_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_narmada_carton_co_pte_/vnd-005_cover_email.eml",
+      "byte_size": 1563,
+      "sha256": "ac9a9f5985da753b0963f756951a001125b1a9a0120720e1ad5822bf50c29006",
+      "extension": "eml"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_narmada_carton_co_pte_/vnd-005_questionnaire.txt",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_narmada_carton_co_pte_/vnd-005_questionnaire.txt",
+      "byte_size": 1877,
+      "sha256": "3d4029a0430bf9b912472e0068eb15c333f45db582833ca4cd5f13d78b5b4a25",
+      "extension": "txt"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_narmada_carton_co_pte_/vnd-005_quote_sheet.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_narmada_carton_co_pte_/vnd-005_quote_sheet.xlsx",
+      "byte_size": 7180,
+      "sha256": "acabb3590c9c09b7209526cf554e5b76743e04b4559c1e99fe00da3f82d93564",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "vendors/vendors_master_and_notes.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Ground_Truth_and_Notes/vendors/vendors_master_and_notes.json",
+      "byte_size": 5414,
+      "sha256": "6b8c794217f9a2c6b10a744ddf08d280fd7a79b9297e646c39de4bdc58fe4893",
+      "extension": "json"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "ground_truth/adversarial_manifest.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Ground_Truth_and_Notes/ground_truth/adversarial_manifest.json",
+      "byte_size": 1811,
+      "sha256": "00ea38b841e994daa3cfbb20956cbde79e68074d87271e3766b22e54dd11b789",
+      "extension": "json"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "ground_truth/edge_case_manifest.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Ground_Truth_and_Notes/ground_truth/edge_case_manifest.json",
+      "byte_size": 3032,
+      "sha256": "d588eb8d236d924f08f491c9d63988eb3fc5e04f3e31f8495eb2ba812a3f12db",
+      "extension": "json"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "ground_truth/line_truth.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Ground_Truth_and_Notes/ground_truth/line_truth.json",
+      "byte_size": 89728,
+      "sha256": "58ede139265f8cd033371ddb8d1673f969bd3d40532537763c0d2423bf677917",
+      "extension": "json"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "ground_truth/optimal_scenarios.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Ground_Truth_and_Notes/ground_truth/optimal_scenarios.json",
+      "byte_size": 29808,
+      "sha256": "6e8aab6e75046b3ab18100f0536aa2119c0c4e3f0ef4524d4e08d771403c1de7",
+      "extension": "json"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "ground_truth/qualification_truth.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Ground_Truth_and_Notes/ground_truth/qualification_truth.json",
+      "byte_size": 1892,
+      "sha256": "b5cca73cc8b571f13208df0e2284b9836fc9d87a9e70750e0e2700ee16773631",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/historical_prices.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/rfx/historical_prices.json",
+      "byte_size": 6563,
+      "sha256": "25ae7af2197f3e58408eaba02d1aeb2fe3ad0dbb922f04baafe305256264946e",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/line_items.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/rfx/line_items.json",
+      "byte_size": 14947,
+      "sha256": "3a25bc8456403af79260c608e2fb106476f12be26c829353c373bb77b570a290",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/org_profile_and_office.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/rfx/org_profile_and_office.json",
+      "byte_size": 531,
+      "sha256": "21940c8c61c29f18172b71f8d22c692bfa75983f8f40ca35c90e4741de5d7f30",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/questionnaire.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/rfx/questionnaire.json",
+      "byte_size": 2585,
+      "sha256": "1f751fbc1f57aa0300305c96e20d56bea2b6c55b3309aa6644fb5e53306c07dc",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/rfx.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/rfx/rfx.json",
+      "byte_size": 1240,
+      "sha256": "5a59598a7ad32bc71cd881e9530c8a7324ffe814f1d125d8df16b152accc6f32",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/standard_template.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/rfx/standard_template.xlsx",
+      "byte_size": 11848,
+      "sha256": "decda689d9fdd849d1bd970820242870da0390ef10671c087b54c558709ffa11",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendors_master_and_notes.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendors_master_and_notes.json",
+      "byte_size": 5414,
+      "sha256": "6b8c794217f9a2c6b10a744ddf08d280fd7a79b9297e646c39de4bdc58fe4893",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_narmada_carton_co_pte_/cert_FSC_vnd-005.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_narmada_carton_co_pte_/cert_FSC_vnd-005.pdf",
+      "byte_size": 2001,
+      "sha256": "a50efbf833499182b249b48023ab0ea66dc515f3e6b9224930ea352a8d37b3f3",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_narmada_carton_co_pte_/cert_ISO_9001_vnd-005.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_narmada_carton_co_pte_/cert_ISO_9001_vnd-005.pdf",
+      "byte_size": 1979,
+      "sha256": "1e488ae20f6c0f77047d0ede095df1a309498a95b478e915503c615ea488e0a0",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_narmada_carton_co_pte_/vnd-005_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_narmada_carton_co_pte_/vnd-005_cover_email.eml",
+      "byte_size": 1563,
+      "sha256": "ac9a9f5985da753b0963f756951a001125b1a9a0120720e1ad5822bf50c29006",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_narmada_carton_co_pte_/vnd-005_questionnaire.txt",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_narmada_carton_co_pte_/vnd-005_questionnaire.txt",
+      "byte_size": 1877,
+      "sha256": "3d4029a0430bf9b912472e0068eb15c333f45db582833ca4cd5f13d78b5b4a25",
+      "extension": "txt"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_narmada_carton_co_pte_/vnd-005_quote_sheet.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_narmada_carton_co_pte_/vnd-005_quote_sheet.xlsx",
+      "byte_size": 7180,
+      "sha256": "acabb3590c9c09b7209526cf554e5b76743e04b4559c1e99fe00da3f82d93564",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/cert_ECT_TEST_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_3_malabar_packtech_co/cert_ECT_TEST_vnd-003.pdf",
+      "byte_size": 2001,
+      "sha256": "5df2f1af6acbee854a24420d79f2d517e6496bff84ce7d915258cf2bafde3ece",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/cert_FSC_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_3_malabar_packtech_co/cert_FSC_vnd-003.pdf",
+      "byte_size": 1998,
+      "sha256": "524b9bf51e776afd6275cff51e72e22fe53af9d49b071f76dc6186fba2fba3c4",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/cert_ISO_9001_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_3_malabar_packtech_co/cert_ISO_9001_vnd-003.pdf",
+      "byte_size": 1994,
+      "sha256": "1651faee736ae632c95ae9fd78c70a6fa26a105c7fa766d1b5e4998b9cf113c0",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/vnd-003_photo_slip_p1_good.png",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_3_malabar_packtech_co/vnd-003_photo_slip_p1_good.png",
+      "byte_size": 144631,
+      "sha256": "8a9917d981886696e667d0b18c9b8292c5e4ec6d71782194b3b8e47a2220bf04",
+      "extension": "png"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/vnd-003_photo_slip_p2_bad.jpg",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_3_malabar_packtech_co/vnd-003_photo_slip_p2_bad.jpg",
+      "byte_size": 112615,
+      "sha256": "27ecbd1fd31c248bc2a2295f7251c1eb7a0964d87b7c7405808078dcc907110f",
+      "extension": "jpg"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_3_malabar_packtech_co/vnd-003_reply_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_3_malabar_packtech_co/vnd-003_reply_email.eml",
+      "byte_size": 3494,
+      "sha256": "082859f9ee7acf6be4e706f8b26c28435b172495409022dc7ba576a49bf1248d",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/cert_ECT_TEST_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_southern_box_works_llp/cert_ECT_TEST_vnd-002.pdf",
+      "byte_size": 2003,
+      "sha256": "7a59e093a9177aee3aee060e5d544a8961d88f8d8cda8afe8ab76e2315d365f7",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/cert_FSC_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_southern_box_works_llp/cert_FSC_vnd-002.pdf",
+      "byte_size": 1984,
+      "sha256": "4af45a8995358ad80d1c615977514afc2e491878efdcaa3c7af27b08bbac4f8a",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/cert_ISO_9001_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_southern_box_works_llp/cert_ISO_9001_vnd-002.pdf",
+      "byte_size": 1999,
+      "sha256": "bec1f259d9d74ce8fa286198fd8a80b66c128cc08fe858a0df1d8597ffbbc4f5",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_southern_box_works_llp/vnd-002_cover_email.eml",
+      "byte_size": 4745,
+      "sha256": "7900b0f469bdf396f2652ac2155109588adf019979544bdadb1a5f85dc051bb4",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_pricing_sheet.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_southern_box_works_llp/vnd-002_pricing_sheet.xlsx",
+      "byte_size": 7332,
+      "sha256": "0d719a8f24acce19043b992950e9821e196a810b499ce03e23c27a70028279ca",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_rate_sheet.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_southern_box_works_llp/vnd-002_rate_sheet.pdf",
+      "byte_size": 4744,
+      "sha256": "0286e0cf63ff08000bb2d1d0af8f55b966f96da450938433ae34b26e5cc77403",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_revised_snap_p1_good.png",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_southern_box_works_llp/vnd-002_revised_snap_p1_good.png",
+      "byte_size": 142843,
+      "sha256": "b4ace908e590179688228d201e4575a5723ff47dde75af68425509340af311fb",
+      "extension": "png"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_revised_snap_p2_good.png",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_southern_box_works_llp/vnd-002_revised_snap_p2_good.png",
+      "byte_size": 128405,
+      "sha256": "9a77b5bc055574fdfed0317e7f92c8e22a29f44bcd1e87d352d2408725f4dea1",
+      "extension": "png"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_southern_box_works_llp/vnd-002_terms_addendum.docx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_southern_box_works_llp/vnd-002_terms_addendum.docx",
+      "byte_size": 36872,
+      "sha256": "13a64b0a5deb72a1ec51edf8f47562a2b0e1de0aa81f6fa2fc03128d09e6ac80",
+      "extension": "docx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_1_malabar_fiber_solution/cert_ECT_TEST_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_1_malabar_fiber_solution/cert_ECT_TEST_vnd-001.pdf",
+      "byte_size": 2009,
+      "sha256": "028a7561e9ada94449e3bd07db32e8bdeec206f1337e765db42d867dd56343af",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_1_malabar_fiber_solution/cert_FSC_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_1_malabar_fiber_solution/cert_FSC_vnd-001.pdf",
+      "byte_size": 2008,
+      "sha256": "0af86292a33dbe383612705d304f673fa3d4edffab1d8e8c8a88cd288864e0f0",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_1_malabar_fiber_solution/cert_ISO_9001_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_1_malabar_fiber_solution/cert_ISO_9001_vnd-001.pdf",
+      "byte_size": 2004,
+      "sha256": "034e1e781f072466fd18f6c85920356b151e1ece42173b691e3e04a985406849",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_1_malabar_fiber_solution/vnd-001_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_1_malabar_fiber_solution/vnd-001_cover_email.eml",
+      "byte_size": 1441,
+      "sha256": "f76e00445771fa80688a313fe095eeeb4f5dce8ef750db923472e3beda2a992e",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_1_malabar_fiber_solution/vnd-001_standard_quote.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_1_malabar_fiber_solution/vnd-001_standard_quote.xlsx",
+      "byte_size": 10847,
+      "sha256": "a61311f194b79df420ca01136d5e654ba875b8bccb29e031f29df08329d2c0ca",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/cert_ECT_TEST_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_evergreen_fiber_soluti/cert_ECT_TEST_vnd-004.pdf",
+      "byte_size": 2011,
+      "sha256": "52228e354e8b9e8bcd3dacb0b27a7505607b9dced3cea319b3c29e67b77870aa",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/cert_FSC_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_evergreen_fiber_soluti/cert_FSC_vnd-004.pdf",
+      "byte_size": 2008,
+      "sha256": "de2b68b89ba7e88388b9007b3f5d855097f3fbe2f95a14784c4280e05a934b60",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/cert_ISO_9001_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_evergreen_fiber_soluti/cert_ISO_9001_vnd-004.pdf",
+      "byte_size": 2006,
+      "sha256": "bc801345a4c69bd0ef7e0fe63ad697a27d614c17f611c288d4ebc5f193bd572f",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/vnd-004_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_evergreen_fiber_soluti/vnd-004_email.eml",
+      "byte_size": 1568,
+      "sha256": "e85bc35c298720fcc72766e6bc6e5c86092724c0027e7820f1ba8aecf4f0ed1d",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_p1_bad.jpg",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_p1_bad.jpg",
+      "byte_size": 113309,
+      "sha256": "24af057cbee4ee78193748871df21934fede67300e427d837163fb42687f1453",
+      "extension": "jpg"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_p2_bad.jpg",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_p2_bad.jpg",
+      "byte_size": 102848,
+      "sha256": "86c84426ed3cd6c75cf48f0d2211fbcd268f4b32c0abe95d51d1d8990e43688a",
+      "extension": "jpg"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_summary.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_evergreen_fiber_soluti/vnd-004_ratecard_summary.pdf",
+      "byte_size": 4883,
+      "sha256": "ec49352df32d50b8288367779197d7a60bdaefbd62f213114b5fdabe8de81a3e",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "adversarial/amendment_vnd-002.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/adversarial/amendment_vnd-002.eml",
+      "byte_size": 425,
+      "sha256": "90e19576d8751bafc69c66a54f495d7fbf48863f5f3d214e9e96deaac53fa4bf",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "adversarial/duplicate_replay_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/adversarial/duplicate_replay_vnd-002.pdf",
+      "byte_size": 1999,
+      "sha256": "bec1f259d9d74ce8fa286198fd8a80b66c128cc08fe858a0df1d8597ffbbc4f5",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "adversarial/prompt_injection_untrusted.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/adversarial/prompt_injection_untrusted.eml",
+      "byte_size": 699,
+      "sha256": "225f19d43a0c6be07d50a5e535316cbed736ac2dc4392afc9c194318e7764c6a",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "adversarial/revised_v2_vnd-002.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/adversarial/revised_v2_vnd-002.xlsx",
+      "byte_size": 6918,
+      "sha256": "354e70b8914b8aa29c2fc587e7923beeb54aaa82c5a39998a38f87d825a53c76",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "ground_truth/adversarial_manifest.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/ground_truth/adversarial_manifest.json",
+      "byte_size": 1811,
+      "sha256": "00ea38b841e994daa3cfbb20956cbde79e68074d87271e3766b22e54dd11b789",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "ground_truth/edge_case_manifest.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/ground_truth/edge_case_manifest.json",
+      "byte_size": 3032,
+      "sha256": "d588eb8d236d924f08f491c9d63988eb3fc5e04f3e31f8495eb2ba812a3f12db",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "ground_truth/line_truth.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/ground_truth/line_truth.json",
+      "byte_size": 89728,
+      "sha256": "58ede139265f8cd033371ddb8d1673f969bd3d40532537763c0d2423bf677917",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "ground_truth/optimal_scenarios.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/ground_truth/optimal_scenarios.json",
+      "byte_size": 29808,
+      "sha256": "6e8aab6e75046b3ab18100f0536aa2119c0c4e3f0ef4524d4e08d771403c1de7",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "ground_truth/qualification_truth.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/Complete_Benchmark_Bundle/ground_truth/qualification_truth.json",
+      "byte_size": 1892,
+      "sha256": "b5cca73cc8b571f13208df0e2284b9836fc9d87a9e70750e0e2700ee16773631",
+      "extension": "json"
+    }
+  ],
+  "warnings": [],
+  "manifest_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/final-10sku-packing-blr-mcp/qgen_package/manifest.json",
+  "generated_at": "2026-12-31T06:37:44.356730+00:00"
+}

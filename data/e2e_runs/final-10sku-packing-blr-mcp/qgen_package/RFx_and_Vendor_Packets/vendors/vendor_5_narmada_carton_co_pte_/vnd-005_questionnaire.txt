@@ -1,0 +1,36 @@
+QUESTIONNAIRE RESPONSE — Narmada Carton Co Pte Ltd (VND-005)
+RFx: RFX-202612-731 | Date: 2026-10-27
+========================================================================
+
+[Q01] (MANDATORY) Do you hold a valid ISO 9001:2015 QMS certificate? Attach copy.
+Answer: Yes, ISO 9001 copy attached (renewal audit in progress).
+Attachment: cert_ISO_9001_vnd-005.pdf
+
+[Q02] (MANDATORY) Can you provide an independent lab quality/test report (e.g., ECT/BCT burst report)? Attach copy.
+Answer: Yes (attached).
+Attachment: ECT_TEST_certificate.pdf (NOT FOUND IN PACKET)
+
+[Q03] (MANDATORY) Confirm quote currency, GST/tax basis (exclusive/inclusive), tax rate %, and HSN code(s).
+Answer: USD, export zero-rated; Indian customs duty & IGST to buyer account.
+
+[Q04] (MANDATORY) Specify Incoterms / shipping responsibility and transit damage risk owner.
+Answer: Fob Port; transit risk per Incoterm.
+
+[Q05] (MANDATORY) Confirm dispatch city/state/country and any interstate entry taxes, highway tolls, or customs duties.
+Answer: Dispatch from Singapore, Singapore, SG. Customs duty, port handling & clearance extra at Indian port.
+
+[Q06] (MANDATORY) State production + shipping lead time in calendar days and rush/expedite capacity.
+Answer: Fob Port; transit risk per Incoterm.
+
+[Q07] (MANDATORY) State credit / payment terms (days from GRN/invoice, advance %, early-pay discount if any).
+Answer: Net 30 days
+
+[Q08] (OPTIONAL) State MOQ per SKU/order and annual / peak monthly production capacity.
+Answer: MOQ 100-500 per SKU; monthly capacity 100,000+ cartons.
+
+[Q09] (OPTIONAL) State quote validity period and any raw-material (kraft paper/resin) price indexing clause.
+Answer: 90 days
+
+[Q10] (OPTIONAL) Do you hold a valid Sustainability / FSC Chain-of-Custody certificate? Attach copy if available.
+Answer: Yes, FSC Chain-of-Custody certificate attached.
+Attachment: cert_FSC_vnd-005.pdf

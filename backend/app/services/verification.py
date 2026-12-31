@@ -14,6 +14,7 @@ _NUM_RE = re.compile(r"[-+]?\d[\d,]*(?:\.\d+)?")
 _VALID_UNITS = {
     "per_piece", "per_100_pieces", "per_1000_pieces",
     "per_bundle", "per_box", "per_pack", "per_kg",
+    "per_roll", "per_meter", "per_set",
 }
 
 

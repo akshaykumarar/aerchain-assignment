@@ -1,0 +1,961 @@
+{
+  "cheapest_qualified_split": {
+    "scenario_name": "cheapest_qualified_split",
+    "feasible": true,
+    "total_annual_inr": "9204895.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "9204895.00",
+    "vendors_used": [
+      "VND-002",
+      "VND-003",
+      "VND-004"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Pure line-by-line lowest TCO across qualified vendors only.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Malabar Packtech Co",
+        "unit_tco_inr": "14.26",
+        "line_total_inr": "356500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "21.02",
+        "line_total_inr": "315300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "17.32",
+        "line_total_inr": "346400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "25.30",
+        "line_total_inr": "303600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "64.00",
+        "line_total_inr": "640000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "97.82",
+        "line_total_inr": "586920.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "60.17",
+        "line_total_inr": "601700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "49.51",
+        "line_total_inr": "594120.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "235.90",
+        "line_total_inr": "353850.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "609.73",
+        "line_total_inr": "304865.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "66.54",
+        "line_total_inr": "332700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "40.05",
+        "line_total_inr": "400500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "42.20",
+        "line_total_inr": "253200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "21.76",
+        "line_total_inr": "261120.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Malabar Packtech Co",
+        "unit_tco_inr": "372.20",
+        "line_total_inr": "446640.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "7.58",
+        "line_total_inr": "227400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "48.16",
+        "line_total_inr": "481600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "1001.70",
+        "line_total_inr": "250425.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "641.21",
+        "line_total_inr": "320605.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "15.80",
+        "line_total_inr": "158000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "867.70",
+        "line_total_inr": "260310.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "1813.20",
+        "line_total_inr": "362640.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "33.13",
+        "line_total_inr": "331300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "71.14",
+        "line_total_inr": "355700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "14.38",
+        "line_total_inr": "359500.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "max_2_qualified_split": {
+    "scenario_name": "max_2_qualified_split",
+    "feasible": true,
+    "total_annual_inr": "9218403.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "9218403.00",
+    "vendors_used": [
+      "VND-002",
+      "VND-004"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Best 2-vendor qualified split: VND-002 + VND-004.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "14.70",
+        "line_total_inr": "367500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "21.02",
+        "line_total_inr": "315300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "17.32",
+        "line_total_inr": "346400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "25.30",
+        "line_total_inr": "303600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "64.00",
+        "line_total_inr": "640000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "97.82",
+        "line_total_inr": "586920.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "60.17",
+        "line_total_inr": "601700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "49.51",
+        "line_total_inr": "594120.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "235.90",
+        "line_total_inr": "353850.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "609.73",
+        "line_total_inr": "304865.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "66.54",
+        "line_total_inr": "332700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "40.05",
+        "line_total_inr": "400500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "42.20",
+        "line_total_inr": "253200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "21.76",
+        "line_total_inr": "261120.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "374.29",
+        "line_total_inr": "449148.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "7.58",
+        "line_total_inr": "227400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "48.16",
+        "line_total_inr": "481600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "1001.70",
+        "line_total_inr": "250425.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "641.21",
+        "line_total_inr": "320605.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "15.80",
+        "line_total_inr": "158000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "867.70",
+        "line_total_inr": "260310.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "1813.20",
+        "line_total_inr": "362640.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Southern Box Works LLP",
+        "unit_tco_inr": "33.13",
+        "line_total_inr": "331300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "71.14",
+        "line_total_inr": "355700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Evergreen Fiber Solutions Traders",
+        "unit_tco_inr": "14.38",
+        "line_total_inr": "359500.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "single_qualified": {
+    "scenario_name": "single_qualified",
+    "feasible": true,
+    "total_annual_inr": "10203055.50",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "10203055.50",
+    "vendors_used": [
+      "VND-001"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Single-source award to VND-001 (Malabar Fiber Solutions Pvt Ltd) — qualified only.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "15.55",
+        "line_total_inr": "388750.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "22.11",
+        "line_total_inr": "331650.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "20.15",
+        "line_total_inr": "403000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "29.38",
+        "line_total_inr": "352560.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "69.09",
+        "line_total_inr": "690900.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "101.66",
+        "line_total_inr": "609960.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "68.38",
+        "line_total_inr": "683800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "57.50",
+        "line_total_inr": "690000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "272.75",
+        "line_total_inr": "409125.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "692.97",
+        "line_total_inr": "346485.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "72.29",
+        "line_total_inr": "361450.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "43.35",
+        "line_total_inr": "433500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "49.16",
+        "line_total_inr": "294960.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "24.48",
+        "line_total_inr": "293760.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "386.70",
+        "line_total_inr": "464040.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "8.66",
+        "line_total_inr": "259800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "50.48",
+        "line_total_inr": "504800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "1053.95",
+        "line_total_inr": "263487.50",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "709.76",
+        "line_total_inr": "354880.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "18.55",
+        "line_total_inr": "185500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "1009.48",
+        "line_total_inr": "302844.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "2057.52",
+        "line_total_inr": "411504.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "34.38",
+        "line_total_inr": "343800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "86.00",
+        "line_total_inr": "430000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "15.70",
+        "line_total_inr": "392500.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "single_all_vendors_rebate_check": {
+    "scenario_name": "single_all_vendors_rebate_check",
+    "feasible": true,
+    "total_annual_inr": "10203055.50",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "10203055.50",
+    "vendors_used": [
+      "VND-001"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Single-source award to VND-001 (Malabar Fiber Solutions Pvt Ltd) — all vendors with conditional volume rebate check.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "15.55",
+        "line_total_inr": "388750.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "22.11",
+        "line_total_inr": "331650.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "20.15",
+        "line_total_inr": "403000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "29.38",
+        "line_total_inr": "352560.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "69.09",
+        "line_total_inr": "690900.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "101.66",
+        "line_total_inr": "609960.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "68.38",
+        "line_total_inr": "683800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "57.50",
+        "line_total_inr": "690000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "272.75",
+        "line_total_inr": "409125.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "692.97",
+        "line_total_inr": "346485.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "72.29",
+        "line_total_inr": "361450.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "43.35",
+        "line_total_inr": "433500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "49.16",
+        "line_total_inr": "294960.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "24.48",
+        "line_total_inr": "293760.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "386.70",
+        "line_total_inr": "464040.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "8.66",
+        "line_total_inr": "259800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "50.48",
+        "line_total_inr": "504800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "1053.95",
+        "line_total_inr": "263487.50",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "709.76",
+        "line_total_inr": "354880.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "18.55",
+        "line_total_inr": "185500.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "1009.48",
+        "line_total_inr": "302844.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "2057.52",
+        "line_total_inr": "411504.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "34.38",
+        "line_total_inr": "343800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "86.00",
+        "line_total_inr": "430000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "Malabar Fiber Solutions Pvt Ltd",
+        "unit_tco_inr": "15.70",
+        "line_total_inr": "392500.00",
+        "status_note": ""
+      }
+    ]
+  }
+}
