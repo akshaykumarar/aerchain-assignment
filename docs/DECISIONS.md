@@ -213,3 +213,14 @@ Append-only log of material choices, why they were made, and what was rejected.
 - **Choice:** Format nullable `ply`/`L×W×H` safely in `_format_rfx_line_for_match()`, allow `NormalizationInput.rsc_spec: RscBoxSpec | None`, pass `line_uom`, and accept `per_roll`, `per_meter`, `per_set` plus direct 1:1 `per_kg` when `line_uom == 'kg'`. Flag mismatches (`unit_mismatch`) and missing weights (`weight_unavailable`) as `ambiguous`.
 - **Why:** Non-box consumables (`PKM-TAP-05`–`PKM-LBL-10`) in `RFx #1349` caused HTTP 500 `TypeError: int(None)` after Pass 1 extraction succeeded, and would next hit `decimal.InvalidOperation` in `recalc_service.py` and reject `per_roll` / native `per_kg` quotes.
 - **Rejected:** Coalescing `NULL` dimensions to `0` (corrupts RSC math and LLM matching), requiring non-null box dimensions on consumables, or swallowing errors with broad `try/except`.
+
+
+## 2026-12-31 — Latest-Doc → Email-Body Compare → Decide, Ignore & Re-ingest
+- **Choice:** Auto-activate the latest uploaded document ONLY when comparing the email body against the latest doc yields zero conflicts, zero supplemental missing-item quotes, and zero prompt-injection hits; otherwise hold in `pending_review`. Added first-class `status='ignored'` (**Ignore / Do Not Consider**) and `POST /api/rfx/{rfx_id}/documents/{document_version_id}/reingest` from immutable `document_blobs`.
+- **Why:** Vendors sometimes send updated sheets alongside clarifying/conflicting email text or missing-item addendums; procurers also need a way to disregard noisy emails and retry failed extractions without hitting SHA-256 deduplication.
+- **Rejected:** Always silently overwriting accepted quotes while ignoring email body text; hard-deleting `extracted_values` on re-ingest; encoding `ignored` inside `rejected`.
+
+## 2026-12-31 — Global Slide-Over Procurement Agent Drawer + Confirmation-Gated Action Proposals
+- **Choice:** Make the floating circular orb open a global slide-over Agent Drawer on ALL 6 stages (keeping side-by-side Analyst on Stage `6. Award`). Added `list_revisions_and_emails` and `propose_action` (`POST /api/rfx/{rfx_id}/agent/execute-action`) executing only after explicit buyer click confirmation. Restored `RFx #1343` (5 vendors, 30 lines, 10 questions).
+- **Why:** The agent was previously trapped inside Stage 6 and strictly read-only. Buyers need natural-language analysis, charts, exports, revision/email inspection, and confirmation-gated actions across the entire workflow.
+- **Rejected:** Allowing LLM tool calls to execute DB mutations without buyer confirmation (violates untrusted-data and audit rules).

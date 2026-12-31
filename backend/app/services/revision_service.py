@@ -161,23 +161,34 @@ def create_pending_revision_from_version(
     *,
     rfx_id: UUID,
     vendor_id: UUID,
-    previous_doc_version_id: UUID,
+    previous_doc_version_id: UUID | None,
     new_doc_version_id: UUID,
     email_id: UUID | None = None,
     revision_kind: str = "revised_quotation",
+    email_reconciliation: dict[str, Any] | None = None,
+    auto_activate: bool = False,
 ) -> dict[str, Any]:
-    """Compare a newly extracted pending version against the currently accepted quote.
+    """Compare a newly extracted version against the accepted quote and optional email-body check.
 
-    Marks new extracted_values as `is_active = FALSE, revision_status = 'pending_review'` so
-    active comparison prices, rankings, and awards stay 100% unchanged until explicit buyer approval.
+    When `auto_activate=False` (default), isolates new extracted_values as
+    `is_active = FALSE, revision_status = 'pending_review'` until explicit buyer approval.
+    When `auto_activate=True` (used ONLY when email body & latest doc have zero conflicts),
+    activates the latest doc, marks the prior version `superseded`, and logs an immutable
+    `quotation_revisions` + `audit_events` record.
     """
-    # Step 1: Isolate newly extracted rows as pending_review (NEVER auto-overwrite accepted!)
+    # Step 1: Temporarily isolate new rows unless auto-activating (so diff reads prior accepted cleanly)
     with get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE document_versions SET revision_status = 'pending_review', previous_version_id = %s WHERE id = %s",
-                (previous_doc_version_id, new_doc_version_id),
-            )
+            if previous_doc_version_id is not None:
+                cur.execute(
+                    "UPDATE document_versions SET revision_status = 'pending_review', previous_version_id = %s WHERE id = %s",
+                    (previous_doc_version_id, new_doc_version_id),
+                )
+            else:
+                cur.execute(
+                    "UPDATE document_versions SET revision_status = 'pending_review' WHERE id = %s",
+                    (new_doc_version_id,),
+                )
             cur.execute(
                 "UPDATE extracted_values SET is_active = FALSE, revision_status = 'pending_review' WHERE document_version_id = %s",
                 (new_doc_version_id,),
@@ -312,53 +323,96 @@ def create_pending_revision_from_version(
             "line_inr_impact": str(inr_impact) if inr_impact is not None else None,
         })
 
-    summary = {**counts, "duplicate_lines_flagged": dup_lines, "material_changes": counts["modified_price"] + counts["added"] + counts["removed"]}
+    summary: dict[str, Any] = {
+        **counts,
+        "duplicate_lines_flagged": dup_lines,
+        "material_changes": counts["modified_price"] + counts["added"] + counts["removed"],
+        "decision_mode": "auto_activated_no_conflict" if auto_activate else "pending_buyer_review",
+    }
+    if email_reconciliation is not None:
+        summary["email_reconciliation"] = email_reconciliation
+
+    rev_status = "accepted" if auto_activate else "pending_review"
+    now_ts = datetime.now(timezone.utc) if auto_activate else None
 
     with get_conn() as conn:
         with conn.cursor() as cur:
+            if auto_activate:
+                if previous_doc_version_id is not None:
+                    cur.execute("UPDATE document_versions SET revision_status = 'superseded' WHERE id = %s", (previous_doc_version_id,))
+                    cur.execute(
+                        "UPDATE extracted_values SET is_active = FALSE, revision_status = 'superseded' WHERE rfx_id = %s AND vendor_id = %s AND is_active = TRUE AND document_version_id <> %s",
+                        (rfx_id, vendor_id, new_doc_version_id),
+                    )
+                    cur.execute(
+                        "UPDATE extracted_header_terms SET is_active = FALSE, revision_status = 'superseded' WHERE rfx_id = %s AND vendor_id = %s AND is_active = TRUE AND document_version_id <> %s",
+                        (rfx_id, vendor_id, new_doc_version_id),
+                    )
+                cur.execute("UPDATE document_versions SET revision_status = 'accepted' WHERE id = %s", (new_doc_version_id,))
+                cur.execute("UPDATE extracted_values SET is_active = TRUE, revision_status = 'accepted' WHERE document_version_id = %s", (new_doc_version_id,))
+                cur.execute("UPDATE extracted_header_terms SET is_active = TRUE, revision_status = 'accepted' WHERE document_version_id = %s", (new_doc_version_id,))
+
             cur.execute(
                 """
                 INSERT INTO quotation_revisions (
                     rfx_id, vendor_id, previous_doc_version_id, new_doc_version_id, email_id,
-                    revision_kind, status, summary_jsonb, diff_jsonb, total_comparable_impact_inr
+                    revision_kind, status, summary_jsonb, diff_jsonb, total_comparable_impact_inr,
+                    reviewed_by, review_note, reviewed_at
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, 'pending_review', %s::jsonb, %s::jsonb, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s, %s)
                 RETURNING id
                 """,
                 (
                     rfx_id, vendor_id, previous_doc_version_id, new_doc_version_id, email_id,
-                    revision_kind, json.dumps(summary), json.dumps(diff_rows), _q2(total_impact),
+                    revision_kind, rev_status, json.dumps(summary), json.dumps(diff_rows), _q2(total_impact),
+                    "system_reconciler" if auto_activate else None,
+                    "Auto-activated latest document (zero email-body conflicts)." if auto_activate else "",
+                    now_ts,
                 ),
             )
             rev_id = cur.fetchone()["id"]
-            cur.execute(
-                """
-                INSERT INTO issues (
-                    rfx_id, vendor_id, document_version_id, issue_type, severity,
-                    title, description, inr_impact, impact_basis, dedup_key
+            if not auto_activate:
+                issue_title = (
+                    "Email-body conflict with latest document"
+                    if revision_kind == "conflict"
+                    else f"Pending revised quotation ({summary['modified_price']} price change(s))"
                 )
-                VALUES (%s, %s, %s, 'pending_revision', 'blocker', %s, %s, %s, %s, %s)
-                ON CONFLICT (rfx_id, dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
-                """,
-                (
-                    rfx_id, vendor_id, new_doc_version_id,
-                    f"Pending revised quotation ({summary['modified_price']} price change(s))",
-                    "New vendor submission preserved separately for buyer review. Currently accepted quotation remains unchanged until explicit approval.",
-                    abs(_q2(total_impact)),
-                    "Sum of comparable line-item INR deltas across modified lines",
-                    f"pending_rev:{rev_id}",
-                ),
-            )
+                issue_desc = (
+                    (email_reconciliation or {}).get("reason")
+                    or "New vendor submission preserved separately for buyer review. Currently accepted quotation remains unchanged until explicit approval."
+                )
+                cur.execute(
+                    """
+                    INSERT INTO issues (
+                        rfx_id, vendor_id, document_version_id, issue_type, severity,
+                        title, description, inr_impact, impact_basis, dedup_key
+                    )
+                    VALUES (%s, %s, %s, 'pending_revision', 'blocker', %s, %s, %s, %s, %s)
+                    ON CONFLICT (rfx_id, dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
+                    """,
+                    (
+                        rfx_id, vendor_id, new_doc_version_id,
+                        issue_title,
+                        issue_desc,
+                        abs(_q2(total_impact)),
+                        "Sum of comparable line-item INR deltas across modified lines",
+                        f"pending_rev:{rev_id}",
+                    ),
+                )
 
     _log_audit(
-        rfx_id, rfx_num, "revision_created", rev_id,
-        f"Queued {revision_kind} for buyer review (accepted quote preserved).",
+        rfx_id,
+        rfx_num,
+        "revision_auto_activated" if auto_activate else "revision_created",
+        rev_id,
+        "Auto-activated latest document (zero email-body conflicts)." if auto_activate else f"Queued {revision_kind} for buyer review.",
         {"vendor_id": str(vendor_id), "summary": summary, "total_comparable_impact_inr": str(_q2(total_impact))},
+        actor="system_reconciler" if auto_activate else "buyer",
     )
     return {
         "revision_id": str(rev_id),
         "revision_kind": revision_kind,
-        "status": "pending_review",
+        "status": rev_status,
         "summary": summary,
         "total_comparable_impact_inr": str(_q2(total_impact)),
     }
@@ -423,14 +477,14 @@ def decide_revision(
     rfx_id: UUID,
     revision_id: UUID,
     *,
-    action: str,  # accept | reject | partial_accept | clarify
+    action: str,  # accept | reject | partial_accept | clarify | ignore
     rationale: str = "",
     selected_line_item_ids: list[UUID] | None = None,
     actor: str = "buyer",
 ) -> dict[str, Any]:
     """Apply explicit buyer decision to a pending quotation revision."""
-    if action not in ("accept", "reject", "partial_accept", "clarify"):
-        raise ValueError("action must be one of: accept, reject, partial_accept, clarify")
+    if action not in ("accept", "reject", "partial_accept", "clarify", "ignore"):
+        raise ValueError("action must be one of: accept, reject, partial_accept, clarify, ignore")
 
     with get_conn() as conn:
         with conn.cursor() as cur:
@@ -495,6 +549,40 @@ def decide_revision(
                 dec_id = cur.fetchone()["id"]
                 _log_audit(rfx_id, rfx_num, "revision_clarification_requested", revision_id, clean_note, {"email_id": str(email_id)}, actor=actor)
                 return {"revision_id": str(revision_id), "status": "clarification_requested", "decision_id": str(dec_id), "draft_email": {"id": str(email_id), "subject": subj, "body_text": body}}
+
+            if action == "ignore":
+                cur.execute(
+                    "UPDATE document_versions SET revision_status = 'ignored' WHERE id = %s",
+                    (new_ver_id,),
+                )
+                cur.execute(
+                    "UPDATE extracted_values SET is_active = FALSE, revision_status = 'ignored' WHERE document_version_id = %s",
+                    (new_ver_id,),
+                )
+                cur.execute(
+                    "UPDATE extracted_header_terms SET is_active = FALSE, revision_status = 'ignored' WHERE document_version_id = %s",
+                    (new_ver_id,),
+                )
+                cur.execute(
+                    "UPDATE quotation_revisions SET status = 'ignored', review_note = %s, reviewed_by = %s, reviewed_at = %s WHERE id = %s",
+                    (clean_note, actor, now_ts, revision_id),
+                )
+                cur.execute(
+                    "UPDATE issues SET status = 'dismissed', resolved_at = %s WHERE rfx_id = %s AND dedup_key = %s",
+                    (now_ts, rfx_id, f"pending_rev:{revision_id}"),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO decisions (rfx_id, action_type, target_table, target_id, previous_value_jsonb, new_value_jsonb, rationale, actor)
+                    VALUES (%s, 'ignore_revision', 'quotation_revisions', %s, %s::jsonb, %s::jsonb, %s, %s)
+                    RETURNING id
+                    """,
+                    (rfx_id, str(revision_id), json.dumps({"status": rev["status"]}), json.dumps({"status": "ignored", "not_considered": True, "kept_doc_version_id": str(prev_ver_id) if prev_ver_id else None}), clean_note, actor),
+                )
+                dec_id = cur.fetchone()["id"]
+                cur.execute("UPDATE quotation_revisions SET decision_id = %s WHERE id = %s", (dec_id, revision_id))
+                _log_audit(rfx_id, rfx_num, "revision_ignored", revision_id, clean_note, {"kept_previous_version": str(prev_ver_id) if prev_ver_id else None, "ignored_doc_version": str(new_ver_id)}, actor=actor)
+                return {"revision_id": str(revision_id), "status": "ignored", "decision_id": str(dec_id), "recalculated": False}
 
             if action == "reject":
                 cur.execute(

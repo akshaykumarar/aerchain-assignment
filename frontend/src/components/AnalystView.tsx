@@ -29,6 +29,17 @@ interface AnalystChart {
   data: Record<string, unknown>[];
 }
 
+interface ProposedAction {
+  proposal_id: string;
+  action_kind: "draft_clarification" | "resolve_issue" | "decide_revision" | "reingest_document";
+  title: string;
+  summary: string;
+  target_id: string;
+  action?: string | null;
+  rationale: string;
+  status?: string;
+}
+
 interface AnalystMessage {
   id: string;
   role: "user" | "assistant";
@@ -43,9 +54,11 @@ interface AnalystMessage {
     model_id?: string;
     needs_clarification?: boolean;
     follow_up_questions?: string[];
+    proposed_actions?: ProposedAction[];
   };
   needs_clarification?: boolean;
   follow_up_questions?: string[];
+  proposed_actions?: ProposedAction[];
   verified_numbers?: {
     total_checked?: number;
     verified_count?: number;
@@ -53,6 +66,29 @@ interface AnalystMessage {
     all_verified?: boolean;
   };
 }
+
+const STAGE_PROMPTS: Record<string, string[]> = {
+  compare: [
+    "Which lines have the biggest price spread between the cheapest and most expensive quotes, and why?",
+    "Compare total annual spend across all responded vendors, showing who is qualified and any missing lines.",
+    "What if we split cheapest per line, only among qualified vendors? Include a chart.",
+  ],
+  resolve: [
+    "Summarize the highest-INR-impact open issues and propose clarification drafts for the top blockers.",
+    "Check quotation revisions and email-body conflicts — should we accept, ignore, or clarify any?",
+    "Which mandatory questionnaire or certificate gaps are disqualifying vendors right now?",
+  ],
+  suppliers: [
+    "List all inbound vendor emails, attachment versions, and any email-body vs. document conflicts.",
+    "Which invited vendors have not responded yet, and what does past vendor history say about them?",
+    "Are there any revisions pending review or failed uploads that should be re-ingested?",
+  ],
+  award: [
+    "What if we split cheapest per line, only among vendors who cleared the quality questionnaire? Include a chart.",
+    "Compare each vendor's single-source total vs the best qualified split, flagging missing coverage.",
+    "Who is the best overall vendor factoring Commercial, Technical, and Historical scores?",
+  ],
+};
 
 const STARTER_PROMPTS = [
   "What if we split cheapest per line, only among vendors who cleared the quality questionnaire? Include a chart.",
@@ -100,7 +136,17 @@ function FormattedProse({ text }: { text: string }) {
   );
 }
 
-export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact?: boolean }) {
+export function AnalystView({
+  rfxId,
+  compact = false,
+  stage,
+  onActionExecuted,
+}: {
+  rfxId: string;
+  compact?: boolean;
+  stage?: string;
+  onActionExecuted?: () => Promise<void>;
+}) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AnalystMessage[]>([]);
   const [input, setInput] = useState("");
@@ -109,6 +155,7 @@ export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact
   const [error, setError] = useState<string | null>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [actionStates, setActionStates] = useState<Record<string, { state: "idle" | "running" | "done" | "dismissed" | "error"; note?: string }>>({});
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const didInitialScrollRef = useRef(false);
@@ -228,15 +275,41 @@ export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact
     }
   };
 
+  const executeProposal = async (key: string, p: ProposedAction) => {
+    setActionStates((prev) => ({ ...prev, [key]: { state: "running" } }));
+    try {
+      const res = await fetch(`/api/rfx/${rfxId}/agent/execute-action`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action_kind: p.action_kind,
+          target_id: p.target_id,
+          action: p.action ?? null,
+          rationale: p.rationale,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.detail || `Action failed (${res.status})`);
+      setActionStates((prev) => ({ ...prev, [key]: { state: "done", note: `Executed (${p.action_kind.replace(/_/g, " ")}) — audit logged.` } }));
+      if (onActionExecuted) await onActionExecuted();
+    } catch (e) {
+      setActionStates((prev) => ({ ...prev, [key]: { state: "error", note: e instanceof Error ? e.message : "Failed" } }));
+    }
+  };
+
+  const activePrompts = (stage && STAGE_PROMPTS[stage]) ? STAGE_PROMPTS[stage] : STARTER_PROMPTS;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: compact ? 12 : 16 }}>
       <div className="section-card" style={{ background: "#010120", color: "#ffffff", borderColor: "var(--hairline-dark)", padding: compact ? "14px 16px" : undefined }}>
-        <div className="eyebrow" style={{ color: "#c8f6f9" }}>Grounded Analyst · Live PostgreSQL Read-Only Views</div>
+        <div className="eyebrow" style={{ color: "#c8f6f9" }}>
+          Procurement Agent{stage ? ` · ${stage.toUpperCase()}` : ""} · Live SQL + Actions
+        </div>
         <div style={{ fontSize: compact ? 12.5 : 14, color: "rgba(255,255,255,0.8)", marginTop: 4 }}>
-          Evaluates TCO, historical reliability, qualification gaps, and asks follow-ups when your goal needs clarification.
+          Analyze prices, TCO, revisions &amp; emails, build charts/exports, and propose confirmation-gated actions across the full RFx.
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
-          {STARTER_PROMPTS.slice(0, compact ? 3 : 4).map((p) => (
+          {activePrompts.slice(0, compact ? 3 : 4).map((p) => (
             <button
               key={p}
               className="btn-ghost-dark"
@@ -375,6 +448,54 @@ export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact
                 </div>
               </div>
             ))}
+
+            {/* Human-in-the-Loop Proposed Action Cards */}
+            {m.role === "assistant" && (() => {
+              const actions = m.proposed_actions || m.basis?.proposed_actions || [];
+              if (!actions.length) return null;
+              return (
+                <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
+                  {actions.map((p, pIdx) => {
+                    const key = `${m.id}:${p.proposal_id || pIdx}`;
+                    const st = actionStates[key]?.state || "idle";
+                    return (
+                      <div key={key} style={{ padding: "10px 12px", background: st === "done" ? "#e4fbf7" : "#f8fafc", border: "1px solid var(--hairline-strong)", borderRadius: 4 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                          <div>
+                            <div className="eyebrow" style={{ color: "#2e2689" }}>
+                              Proposed Action · {p.action_kind.replace(/_/g, " ")}{p.action ? ` (${p.action})` : ""}
+                            </div>
+                            <div style={{ fontSize: 13, fontWeight: 500, marginTop: 2 }}>{p.title}</div>
+                          </div>
+                          {st === "idle" || st === "error" ? (
+                            <div style={{ display: "flex", gap: 6 }}>
+                              <button type="button" className="btn-primary" onClick={() => void executeProposal(key, p)}>
+                                Confirm &amp; Execute
+                              </button>
+                              <button type="button" className="btn-outline" onClick={() => setActionStates((prev) => ({ ...prev, [key]: { state: "dismissed" } }))}>
+                                Dismiss
+                              </button>
+                            </div>
+                          ) : st === "running" ? (
+                            <span className="status-pill derived"><InlineSpinner size={11} /> Executing…</span>
+                          ) : (
+                            <span className={`status-pill ${st === "done" ? "buyer_confirmed" : "missing"}`}>
+                              {st === "done" ? "Executed" : "Dismissed"}
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 12, color: "var(--body-muted)", marginTop: 4 }}>{p.summary}</div>
+                        {actionStates[key]?.note && (
+                          <div className="mono" style={{ fontSize: 11, marginTop: 4, color: st === "error" ? "#991b1b" : "#065f46" }}>
+                            {actionStates[key]?.note}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* Basis & Caveats */}
             {m.role === "assistant" && m.basis && (

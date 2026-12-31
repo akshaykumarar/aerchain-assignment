@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from backend.app.db.connection import get_conn
-from backend.app.services.analyst_service import ask_analyst, create_or_get_session
+from backend.app.services.analyst_service import ask_analyst, create_or_get_session, execute_agent_action
 from backend.app.services.export_service import export_query_result
 from backend.app.services.rfx_lifecycle_service import RfxNotFoundError, ensure_active_rfx
 
@@ -90,6 +90,7 @@ def get_messages(session_id: UUID) -> list[dict[str, Any]]:
                     "basis": basis_obj,
                     "needs_clarification": bool(basis_obj.get("needs_clarification", False)),
                     "follow_up_questions": basis_obj.get("follow_up_questions") or [],
+                    "proposed_actions": basis_obj.get("proposed_actions") or [],
                     "verified_numbers": m["verified_numbers_jsonb"] or {},
                     "created_at": m["created_at"].isoformat(),
                 })
@@ -114,6 +115,33 @@ def ask_endpoint(session_id: UUID, body: AskRequest) -> dict[str, Any]:
         return ask_analyst(session_id, body.question)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+class ExecuteAgentActionRequest(BaseModel):
+    action_kind: str = Field(..., description="draft_clarification | resolve_issue | decide_revision | reingest_document")
+    target_id: UUID
+    action: str | None = None
+    rationale: str = Field("", max_length=600)
+
+
+@router.post("/api/rfx/{rfx_id}/agent/execute-action", summary="Execute a buyer-confirmed action proposed by the Procurement Agent")
+def post_execute_agent_action(rfx_id: UUID, body: ExecuteAgentActionRequest) -> dict[str, Any]:
+    try:
+        ensure_active_rfx(rfx_id)
+    except RfxNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    try:
+        return execute_agent_action(
+            rfx_id=rfx_id,
+            action_kind=body.action_kind,
+            target_id=body.target_id,
+            action=body.action,
+            rationale=body.rationale,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/api/analyst/exports/{query_result_id}")

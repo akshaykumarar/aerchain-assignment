@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, CheckSquare, FileDiff, Mail, X } from "lucide-react";
+import { Ban, Check, CheckSquare, FileDiff, Mail, RefreshCw, X } from "lucide-react";
 import { InlineSpinner, LoadingBanner, SkeletonCard } from "./LoadingState";
 
 interface DiffRow {
@@ -22,17 +22,49 @@ interface DiffRow {
   line_inr_impact: string | null;
 }
 
+interface EmailReconciliationFinding {
+  finding_type: string;
+  line_number?: number | null;
+  item_code?: string | null;
+  term_type?: string | null;
+  email_raw?: string | null;
+  email_snippet?: string | null;
+  doc_raw?: string | null;
+  doc_unit_inr?: string | null;
+  email_unit_inr?: string | null;
+  note?: string;
+}
+
+interface EmailReconciliationSummary {
+  checked?: boolean;
+  intent_signal?: string;
+  decision_mode?: string;
+  reason?: string;
+  requires_buyer_review?: boolean;
+  injection_flags?: { pattern: string; line: number; text: string }[];
+  counts?: Record<string, number>;
+  findings?: EmailReconciliationFinding[];
+}
+
 interface RevisionItem {
   id: string;
   vendor_code: string;
   vendor_name: string;
   prev_version_num: number | null;
   prev_filename: string | null;
+  new_doc_version_id: string | null;
   new_version_num: number | null;
   new_filename: string | null;
   revision_kind: string;
   status: string;
-  summary: Record<string, number>;
+  summary: Record<string, unknown> & {
+    modified_price?: number;
+    added?: number;
+    removed?: number;
+    duplicate_lines_flagged?: number;
+    decision_mode?: string;
+    email_reconciliation?: EmailReconciliationSummary;
+  };
   diff: DiffRow[];
   total_comparable_impact_inr: string | null;
   review_note: string;
@@ -76,7 +108,7 @@ export function RevisionReviewView({ rfxId, onMutated }: { rfxId: string; onMuta
     setCheckedLines((prev) => (prev.includes(lid) ? prev.filter((x) => x !== lid) : [...prev, lid]));
   };
 
-  const handleDecision = async (action: "accept" | "reject" | "partial_accept" | "clarify") => {
+  const handleDecision = async (action: "accept" | "reject" | "partial_accept" | "clarify" | "ignore") => {
     if (!active) return;
     setBusy(true);
     setError(null);
@@ -95,12 +127,14 @@ export function RevisionReviewView({ rfxId, onMutated }: { rfxId: string; onMuta
       if (!res.ok) throw new Error(data?.detail || `Decision failed (${res.status})`);
       setMessage(
         action === "accept"
-          ? "Revised quotation accepted. Previous version preserved as superseded; active comparisons recalculated."
-          : action === "reject"
-            ? "Revision rejected. Existing accepted quotation remains active."
-            : action === "partial_accept"
-              ? `Accepted ${checkedLines.length} selected change(s); unchanged lines preserved with original evidence.`
-              : `Clarification draft saved to simulated outbox: ${data.draft_email?.subject || "Draft created"}.`
+          ? "Latest quotation accepted. Previous version preserved as superseded; active comparisons recalculated."
+          : action === "ignore"
+            ? "Marked Ignored (Not Considered). Existing accepted quotation remains untouched and audit trail logged."
+            : action === "reject"
+              ? "Revision rejected. Existing accepted quotation remains active."
+              : action === "partial_accept"
+                ? `Accepted ${checkedLines.length} selected change(s); unselected items ignored / kept as prior evidence.`
+                : `Clarification draft saved to simulated outbox: ${data.draft_email?.subject || "Draft created"}.`
       );
       setRationale("");
       setCheckedLines([]);
@@ -113,12 +147,31 @@ export function RevisionReviewView({ rfxId, onMutated }: { rfxId: string; onMuta
     }
   };
 
+  const handleReingest = async (versionId: string | null, filename: string | null) => {
+    if (!versionId) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/rfx/${rfxId}/documents/${versionId}/reingest`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.detail || `Re-ingest failed (${res.status})`);
+      setMessage(`Re-ingested ${filename || "document"} from immutable binary storage (${data.decision_mode || data.revision_status}).`);
+      await load();
+      await onMutated();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to re-ingest document");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div style={{ display: "grid", gap: 16 }}>
       <div className="section-card" style={{ background: "#fff6e0", borderColor: "#f59e0b" }}>
-        <div className="eyebrow" style={{ color: "#9a3412" }}>Immutable Quotation Revision Control</div>
+        <div className="eyebrow" style={{ color: "#9a3412" }}>Reconciliation Flow: 1. Latest Doc → 2. Email Body Check → 3. Decide</div>
         <div style={{ fontSize: 13, color: "#78350f", marginTop: 2 }}>
-          Revised quotations and partial amendments never overwrite accepted quotes automatically. Both versions stay preserved side-by-side until explicit buyer approval.
+          The latest uploaded document is evaluated first and compared against the email body (including supplemental missing-item quotes, term changes, and prompt injections). Zero-conflict revisions auto-activate; any conflict or supplement is held here so you can Accept, Partially Accept, Clarify, Reject, Ignore (Do Not Consider), or Re-ingest.
         </div>
       </div>
 
@@ -159,10 +212,16 @@ export function RevisionReviewView({ rfxId, onMutated }: { rfxId: string; onMuta
                 <div>
                   <div className="eyebrow" style={{ color: "var(--body-muted)" }}>
                     {active.revision_kind.replace(/_/g, " ").toUpperCase()} · Vendor {active.vendor_code} — {active.vendor_name}
+                    {active.summary.decision_mode === "auto_activated_no_conflict" && (
+                      <span className="status-pill buyer_confirmed" style={{ marginLeft: 8 }}>AUTO-ACTIVATED · ZERO CONFLICTS</span>
+                    )}
+                    {active.status === "ignored" && (
+                      <span className="status-pill missing" style={{ marginLeft: 8 }}>IGNORED — NOT CONSIDERED</span>
+                    )}
                   </div>
                   <div className="mono" style={{ fontSize: 12, marginTop: 4 }}>
-                    Prev Accepted: <strong>v{active.prev_version_num ?? "?"}</strong> ({active.prev_filename || "accepted"}) →
-                    New Pending: <strong>v{active.new_version_num ?? "?"}</strong> ({active.new_filename || "submission"})
+                    Prev Accepted: <strong>v{active.prev_version_num ?? "—"}</strong> ({active.prev_filename || "none"}) →
+                    Latest Doc: <strong>v{active.new_version_num ?? "?"}</strong> ({active.new_filename || "submission"})
                   </div>
                 </div>
                 <div className="mono" style={{ fontSize: 12, textAlign: "right" }}>
@@ -172,6 +231,53 @@ export function RevisionReviewView({ rfxId, onMutated }: { rfxId: string; onMuta
                   </div>
                 </div>
               </div>
+
+              {active.summary.email_reconciliation && (
+                <div style={{ background: "#f8fafc", padding: 10, borderRadius: 4, border: "1px solid var(--hairline)", display: "grid", gap: 6 }}>
+                  <div className="eyebrow" style={{ color: "#2e2689" }}>
+                    Step 2 · Email Body vs. Latest Document ({active.summary.email_reconciliation.intent_signal || "unspecified"})
+                  </div>
+                  <div style={{ fontSize: 12.5 }}>{active.summary.email_reconciliation.reason}</div>
+                  {(active.summary.email_reconciliation.findings || []).length > 0 && (
+                    <div style={{ overflowX: "auto" }}>
+                      <table className="comp-grid" style={{ fontSize: 11.5 }}>
+                        <thead>
+                          <tr>
+                            <th>Finding</th>
+                            <th>Target</th>
+                            <th>Email Body</th>
+                            <th>Latest Document</th>
+                            <th>Note</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(active.summary.email_reconciliation.findings || []).map((f, i) => (
+                            <tr key={i}>
+                              <td>
+                                <span
+                                  className={`status-pill ${
+                                    f.finding_type === "matches_doc"
+                                      ? "buyer_confirmed"
+                                      : f.finding_type.includes("conflict")
+                                        ? "ambiguous"
+                                        : "derived"
+                                  }`}
+                                >
+                                  {f.finding_type.replace(/_/g, " ")}
+                                </span>
+                              </td>
+                              <td className="mono">{f.item_code || (f.line_number ? `#${f.line_number}` : f.term_type || "—")}</td>
+                              <td className="mono">{f.email_raw || "—"}{f.email_unit_inr ? ` (₹${f.email_unit_inr})` : ""}</td>
+                              <td className="mono">{f.doc_raw || "—"}{f.doc_unit_inr ? ` (₹${f.doc_unit_inr})` : ""}</td>
+                              <td>{f.note || f.email_snippet || ""}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {isPending && (
                 <div style={{ display: "grid", gap: 8, background: "#f8fafc", padding: 10, borderRadius: 4, border: "1px solid var(--hairline)" }}>
@@ -184,16 +290,22 @@ export function RevisionReviewView({ rfxId, onMutated }: { rfxId: string; onMuta
                   />
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     <button className="btn-primary" disabled={busy} onClick={() => void handleDecision("accept")}>
-                      <Check size={12} /> Accept Revised Quotation
+                      <Check size={12} /> Accept Latest Doc
                     </button>
                     <button className="btn-outline" disabled={busy || checkedLines.length === 0} onClick={() => void handleDecision("partial_accept")}>
-                      <CheckSquare size={12} /> Accept Selected Changes ({checkedLines.length})
+                      <CheckSquare size={12} /> Accept Selected ({checkedLines.length})
                     </button>
                     <button className="btn-outline" disabled={busy} onClick={() => void handleDecision("clarify")}>
                       <Mail size={12} /> Request Clarification
                     </button>
                     <button className="btn-outline" style={{ color: "#991b1b", borderColor: "#fecaca" }} disabled={busy} onClick={() => void handleDecision("reject")}>
-                      <X size={12} /> Keep Existing Quotation
+                      <X size={12} /> Keep Previous Quote
+                    </button>
+                    <button className="btn-outline" style={{ color: "#475569", borderColor: "#cbd5e1" }} disabled={busy} onClick={() => void handleDecision("ignore")}>
+                      <Ban size={12} /> Ignore / Do Not Consider
+                    </button>
+                    <button className="btn-outline" disabled={busy || !active.new_doc_version_id} onClick={() => void handleReingest(active.new_doc_version_id, active.new_filename)}>
+                      <RefreshCw size={12} /> Re-ingest
                     </button>
                   </div>
                 </div>

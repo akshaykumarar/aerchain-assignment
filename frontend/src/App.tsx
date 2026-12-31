@@ -105,6 +105,7 @@ export function App() {
   const [awardSub, setAwardSub] = useState<AwardSubTab>("memo");
   const [fxModalOpen, setFxModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [drawerData, setDrawerData] = useState<CellEvidenceResponse | null>(null);
   const [drawerError, setDrawerError] = useState<string | null>(null);
@@ -576,7 +577,14 @@ export function App() {
             </div>
             <div className="award-analyst-pane">
               <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>Talk with Analyst</div>
-              <AnalystView rfxId={data.rfx.id} compact />
+              <AnalystView
+                rfxId={data.rfx.id}
+                compact
+                stage="award"
+                onActionExecuted={async () => {
+                  await loadData(data.rfx.id);
+                }}
+              />
             </div>
           </div>
         )}
@@ -1042,12 +1050,46 @@ export function App() {
           </div>
         </div>
       )}
+      {/* Global Slide-Over Procurement Agent Drawer (available on ALL 6 stages) */}
+      {inWorkspace && data && agentDrawerOpen && (
+        <div className="drawer-scrim" onClick={() => setAgentDrawerOpen(false)}>
+          <div
+            className="drawer-panel"
+            style={{ width: "min(680px, 95vw)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="drawer-header">
+              <div>
+                <div className="eyebrow" style={{ color: "#bdbbff" }}>
+                  Procurement Agent · {data.rfx.display_ref} · Stage: {activeTab}
+                </div>
+                <h2 style={{ margin: "4px 0 0", fontSize: 18, fontWeight: 500 }}>
+                  Ask, Analyze, Chart, Export &amp; Propose Actions
+                </h2>
+              </div>
+              <button className="btn-ghost-dark" onClick={() => setAgentDrawerOpen(false)}>Close</button>
+            </div>
+            <div className="drawer-body">
+              <AnalystView
+                rfxId={data.rfx.id}
+                compact
+                stage={activeTab}
+                onActionExecuted={async () => {
+                  setToast("Agent action executed and logged immutably.");
+                  await loadData(data.rfx.id);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* DESIGN.md canonical circular floating orb (only rounded-full element) */}
-      {inWorkspace && data && activeTab !== "award" && (
+      {inWorkspace && data && (
         <button
-          onClick={() => { setAwardSub("analyst"); setActiveTab("award"); }}
-          title="Open Natural-Language Analyst"
-          aria-label="Open Natural-Language Analyst"
+          onClick={() => setAgentDrawerOpen((v) => !v)}
+          title="Open Procurement Agent (Ask, Analyze, Chart, Export & Propose Actions)"
+          aria-label="Open Procurement Agent"
           style={{
             position: "fixed",
             right: 24,

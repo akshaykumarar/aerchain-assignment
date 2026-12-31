@@ -10,6 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from backend.app.db.connection import get_conn
+from backend.app.services.email_reconciliation import reconcile_email_body_with_latest_doc
 from backend.app.services.extraction_service import (
     extract_certificate_metadata,
     extract_questionnaire_document,
@@ -139,7 +140,7 @@ def list_emails(rfx_id: UUID, direction: str | None = None) -> list[dict[str, An
             cur.execute(
                 """
                 SELECT dv.id AS version_id, dv.email_id, dv.original_filename, dv.file_format,
-                       dv.version_num, dv.is_duplicate_of_version_id, d.doc_kind
+                       dv.version_num, dv.is_duplicate_of_version_id, dv.revision_status, d.doc_kind
                 FROM document_versions dv
                 JOIN documents d ON d.id = dv.document_id AND d.deleted_at IS NULL
                 WHERE d.rfx_id = %s AND dv.email_id IS NOT NULL AND dv.deleted_at IS NULL
@@ -154,6 +155,7 @@ def list_emails(rfx_id: UUID, direction: str | None = None) -> list[dict[str, An
                     "file_format": a["file_format"],
                     "version_num": a["version_num"],
                     "doc_kind": a["doc_kind"],
+                    "revision_status": a["revision_status"],
                     "is_duplicate": a["is_duplicate_of_version_id"] is not None,
                     "download_url": f"/api/documents/{a['version_id']}/blob",
                 })
@@ -417,11 +419,44 @@ def ingest_vendor_reply_and_extract(
                     "extraction": None,
                 }
 
+    email_rec: dict[str, Any] | None = None
     if run_extraction:
         if doc_kind == "quote":
+            # Step 1: Always extract the latest document first
             ext_res = extract_quote_document(rfx_id=rfx_id, vendor_id=vendor_id, document_version_id=ing.document_version_id, file_format=ing.file_format)
-            if prior_accepted_ver_id is not None and prior_accepted_ver_id != ing.document_version_id:
-                # CRITICAL: Keep accepted quote untouched; queue new quote as pending_review!
+            # Step 2: Compare email body against the latest document
+            email_rec = reconcile_email_body_with_latest_doc(
+                rfx_id=rfx_id,
+                vendor_id=vendor_id,
+                document_version_id=ing.document_version_id,
+                email_subject=subject,
+                email_body=body_text,
+            )
+            # Step 3: Decide — auto-activate ONLY when email body & latest doc have zero conflicts/supplements/injections
+            needs_review = bool(email_rec.get("requires_buyer_review"))
+            if needs_review:
+                rev_kind = "conflict" if (
+                    email_rec["counts"]["email_conflicts_with_doc"] > 0
+                    or email_rec["counts"]["header_term_conflict"] > 0
+                    or len(email_rec.get("injection_flags") or []) > 0
+                ) else "partial_amendment"
+                revision_info = create_pending_revision_from_version(
+                    rfx_id=rfx_id,
+                    vendor_id=vendor_id,
+                    previous_doc_version_id=prior_accepted_ver_id,
+                    new_doc_version_id=ing.document_version_id,
+                    email_id=email_id,
+                    revision_kind=rev_kind,
+                    email_reconciliation=email_rec,
+                    auto_activate=False,
+                )
+                conflicts = (
+                    email_rec["counts"]["email_conflicts_with_doc"]
+                    + email_rec["counts"]["header_term_conflict"]
+                    + email_rec["counts"]["email_adds_missing_line"]
+                    + len(email_rec.get("injection_flags") or [])
+                )
+            elif prior_accepted_ver_id is not None and prior_accepted_ver_id != ing.document_version_id:
                 revision_info = create_pending_revision_from_version(
                     rfx_id=rfx_id,
                     vendor_id=vendor_id,
@@ -429,8 +464,12 @@ def ingest_vendor_reply_and_extract(
                     new_doc_version_id=ing.document_version_id,
                     email_id=email_id,
                     revision_kind="revised_quotation",
+                    email_reconciliation=email_rec,
+                    auto_activate=True,
                 )
-                conflicts = revision_info["summary"]["material_changes"]
+                conflicts = 0
+                run_recalculation(rfx_id, trigger_reason=f"auto_activated_latest:{attach_name}")
+                sync_issues_from_state(rfx_id)
             else:
                 run_recalculation(rfx_id, trigger_reason=f"live_upload:{attach_name}")
                 sync_issues_from_state(rfx_id)
@@ -451,7 +490,166 @@ def ingest_vendor_reply_and_extract(
         "is_duplicate": False,
         "revision_id": revision_info["revision_id"] if revision_info else None,
         "revision_status": revision_info["status"] if revision_info else "accepted",
+        "decision_mode": email_rec["decision_mode"] if email_rec else "auto_activated_no_conflict",
+        "email_reconciliation": email_rec,
         "revision_summary": revision_info["summary"] if revision_info else None,
         "conflicts_detected": conflicts,
+        "extraction": ext_res,
+    }
+
+
+def reingest_document_version(rfx_id: UUID, document_version_id: UUID, *, actor: str = "buyer") -> dict[str, Any]:
+    """Re-run extraction, email-body comparison, and recalculation on an already-stored immutable document version.
+
+    Never deletes immutable binaries or prior audit records; supersedes any previous
+    extracted rows attached to this document version before re-extracting.
+    """
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT dv.id, dv.document_id, dv.email_id, dv.original_filename, dv.file_format,
+                       d.vendor_id, d.doc_kind, r.rfx_number,
+                       e.subject AS email_subject, e.body_text AS email_body
+                FROM document_versions dv
+                JOIN documents d ON d.id = dv.document_id AND d.deleted_at IS NULL
+                JOIN rfx r ON r.id = d.rfx_id AND r.deleted_at IS NULL
+                LEFT JOIN emails e ON e.id = dv.email_id AND e.deleted_at IS NULL
+                WHERE dv.id = %s AND d.rfx_id = %s AND dv.deleted_at IS NULL
+                """,
+                (document_version_id, rfx_id),
+            )
+            row = cur.fetchone()
+    if not row:
+        raise KeyError("Document version not found for this RFx.")
+
+    vendor_id: UUID | None = row["vendor_id"]
+    doc_kind: str = row["doc_kind"]
+    file_format: str = row["file_format"]
+    rfx_num = int(row["rfx_number"])
+    email_id: UUID | None = row["email_id"]
+    email_subject: str = row["email_subject"] or ""
+    email_body: str = row["email_body"] or ""
+
+    # Capture any other currently accepted quote version for this vendor BEFORE re-extracting
+    prior_accepted_ver_id: UUID | None = None
+    if doc_kind == "quote" and vendor_id is not None:
+        with get_conn(read_only=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT dv.id
+                    FROM document_versions dv
+                    JOIN documents d ON d.id = dv.document_id AND d.deleted_at IS NULL
+                    WHERE d.rfx_id = %s AND d.vendor_id = %s AND d.doc_kind = 'quote'
+                      AND dv.id <> %s AND dv.deleted_at IS NULL AND dv.revision_status = 'accepted'
+                    ORDER BY dv.uploaded_at DESC, dv.version_num DESC
+                    LIMIT 1
+                    """,
+                    (rfx_id, vendor_id, document_version_id),
+                )
+                pr = cur.fetchone()
+                prior_accepted_ver_id = pr["id"] if pr else None
+
+    # Soft-supersede prior extracted rows on THIS document version (immutable history preserved)
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE extracted_values SET is_active = FALSE, revision_status = 'superseded' WHERE document_version_id = %s AND deleted_at IS NULL",
+                (document_version_id,),
+            )
+            cur.execute(
+                "UPDATE extracted_header_terms SET is_active = FALSE, revision_status = 'superseded' WHERE document_version_id = %s AND deleted_at IS NULL",
+                (document_version_id,),
+            )
+
+    ext_res: dict[str, Any] | None = None
+    email_rec: dict[str, Any] | None = None
+    revision_info: dict[str, Any] | None = None
+
+    if doc_kind == "quote" and vendor_id is not None:
+        ext_res = extract_quote_document(
+            rfx_id=rfx_id,
+            vendor_id=vendor_id,
+            document_version_id=document_version_id,
+            file_format=file_format,
+        )
+        email_rec = reconcile_email_body_with_latest_doc(
+            rfx_id=rfx_id,
+            vendor_id=vendor_id,
+            document_version_id=document_version_id,
+            email_subject=email_subject,
+            email_body=email_body,
+        )
+        if email_rec.get("requires_buyer_review"):
+            rev_kind = "conflict" if (
+                email_rec["counts"]["email_conflicts_with_doc"] > 0
+                or email_rec["counts"]["header_term_conflict"] > 0
+                or len(email_rec.get("injection_flags") or []) > 0
+            ) else "partial_amendment"
+            revision_info = create_pending_revision_from_version(
+                rfx_id=rfx_id,
+                vendor_id=vendor_id,
+                previous_doc_version_id=prior_accepted_ver_id,
+                new_doc_version_id=document_version_id,
+                email_id=email_id,
+                revision_kind=rev_kind,
+                email_reconciliation=email_rec,
+                auto_activate=False,
+            )
+        elif prior_accepted_ver_id is not None:
+            revision_info = create_pending_revision_from_version(
+                rfx_id=rfx_id,
+                vendor_id=vendor_id,
+                previous_doc_version_id=prior_accepted_ver_id,
+                new_doc_version_id=document_version_id,
+                email_id=email_id,
+                revision_kind="revised_quotation",
+                email_reconciliation=email_rec,
+                auto_activate=True,
+            )
+            run_recalculation(rfx_id, trigger_reason=f"reingest:{row['original_filename']}")
+            sync_issues_from_state(rfx_id)
+        else:
+            with get_conn() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("UPDATE document_versions SET revision_status = 'accepted' WHERE id = %s", (document_version_id,))
+            run_recalculation(rfx_id, trigger_reason=f"reingest:{row['original_filename']}")
+            sync_issues_from_state(rfx_id)
+    elif doc_kind in ("certificate", "test_report"):
+        ext_res = extract_certificate_metadata(rfx_id=rfx_id, document_id=row["document_id"], document_version_id=document_version_id, file_format=file_format)
+        run_recalculation(rfx_id, trigger_reason=f"reingest:{row['original_filename']}")
+        sync_issues_from_state(rfx_id)
+    elif doc_kind == "questionnaire" and vendor_id is not None:
+        ext_res = extract_questionnaire_document(rfx_id=rfx_id, vendor_id=vendor_id, document_version_id=document_version_id, file_format=file_format)
+        run_recalculation(rfx_id, trigger_reason=f"reingest:{row['original_filename']}")
+        sync_issues_from_state(rfx_id)
+
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO audit_events (rfx_id, rfx_number, entity_type, entity_id, event_type, actor, reason, metadata_jsonb)
+                VALUES (%s, %s, 'document_version', %s, 'document_reingested', %s, %s, %s::jsonb)
+                """,
+                (
+                    rfx_id, rfx_num, document_version_id, actor,
+                    f"Re-ingested {row['original_filename']} from immutable binary store.",
+                    json.dumps({
+                        "doc_kind": doc_kind,
+                        "decision_mode": email_rec["decision_mode"] if email_rec else "reingested",
+                        "revision_id": revision_info["revision_id"] if revision_info else None,
+                    }),
+                ),
+            )
+
+    return {
+        "document_version_id": str(document_version_id),
+        "filename": row["original_filename"],
+        "doc_kind": doc_kind,
+        "revision_id": revision_info["revision_id"] if revision_info else None,
+        "revision_status": revision_info["status"] if revision_info else "accepted",
+        "decision_mode": email_rec["decision_mode"] if email_rec else "auto_activated_no_conflict",
+        "email_reconciliation": email_rec,
         "extraction": ext_res,
     }

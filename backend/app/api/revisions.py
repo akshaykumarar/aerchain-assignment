@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/rfx/{rfx_id}", tags=["revisions-and-dedup"])
 
 
 class RevisionDecisionRequest(BaseModel):
-    action: str = Field(..., description="accept | reject | partial_accept | clarify")
+    action: str = Field(..., description="accept | reject | partial_accept | clarify | ignore")
     rationale: str = Field("", max_length=600)
     selected_line_item_ids: list[UUID] = Field(default_factory=list, description="Required only for partial_accept.")
 
@@ -34,7 +34,7 @@ def get_revisions(rfx_id: UUID, status: str | None = Query(None)) -> list[dict[s
     return list_revisions(rfx_id, status_filter=status)
 
 
-@router.post("/revisions/{revision_id}/decide", summary="Accept, reject, partially accept, or clarify a pending revision")
+@router.post("/revisions/{revision_id}/decide", summary="Accept, reject, partially accept, clarify, or ignore a pending revision")
 def post_revision_decision(rfx_id: UUID, revision_id: UUID, body: RevisionDecisionRequest) -> dict[str, Any]:
     _require_active(rfx_id)
     try:

@@ -539,7 +539,7 @@ CREATE TABLE IF NOT EXISTS quotation_revisions (
                                 )),
     status                      TEXT NOT NULL DEFAULT 'pending_review' CHECK (status IN (
                                     'pending_review', 'accepted', 'rejected',
-                                    'partially_accepted', 'clarification_requested'
+                                    'partially_accepted', 'clarification_requested', 'ignored'
                                 )),
     summary_jsonb               JSONB NOT NULL DEFAULT '{}'::jsonb,
     diff_jsonb                  JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -856,7 +856,16 @@ BEGIN
         'vendor_profile_updated', 'questionnaire_updated', 'template_downloaded',
         'relative_rule_resolved', 'tco_config_updated',
         'org_profile_updated', 'org_office_saved', 'rfx_office_changed',
-        'award_finalized', 'scorecard_config_updated'
+        'award_finalized', 'scorecard_config_updated',
+        'revision_auto_activated', 'revision_ignored', 'document_reingested'
+    ));
+
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.quotation_revisions')::regclass AND conname = 'quotation_revisions_status_check') THEN
+        ALTER TABLE quotation_revisions DROP CONSTRAINT quotation_revisions_status_check;
+    END IF;
+    ALTER TABLE quotation_revisions ADD CONSTRAINT quotation_revisions_status_check CHECK (status IN (
+        'pending_review', 'accepted', 'rejected',
+        'partially_accepted', 'clarification_requested', 'ignored'
     ));
 
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.decisions')::regclass AND conname = 'decisions_action_type_check') THEN
@@ -866,7 +875,7 @@ BEGIN
         'confirm', 'correct', 'set_assumption', 'draft_clarification',
         'override_fx', 'override_freight', 'override_weight',
         'resolve_conflict', 'approve_rfx', 'approve_award', 'map_unmatched_row',
-        'accept_revision', 'reject_revision', 'partial_accept_revision'
+        'accept_revision', 'reject_revision', 'partial_accept_revision', 'ignore_revision'
     ));
 
     -- Backfill any pre-existing RFx rows deterministically starting at 1343

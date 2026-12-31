@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { InlineSpinner, LoadingBanner, SkeletonCard } from "./LoadingState";
-import { AlertTriangle, CheckCircle2, Download, Inbox, Loader2, Mail, ShieldCheck, Upload, UserPlus, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Inbox, Loader2, Mail, RefreshCw, ShieldCheck, Upload, UserPlus, XCircle } from "lucide-react";
 import type { ComparisonVendor } from "../types/comparison";
 
 interface EmailItem {
@@ -22,6 +22,7 @@ interface EmailItem {
     file_format: string;
     version_num: number;
     doc_kind: string;
+    revision_status?: string;
     is_duplicate: boolean;
     download_url: string;
   }[];
@@ -86,6 +87,8 @@ export function CommsView({
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<string | null>(null);
+  const [reingestingId, setReingestingId] = useState<string | null>(null);
+  const [commsNote, setCommsNote] = useState<string | null>(null);
 
   // New-vendor cross-check submission & review state
   const [nvDraft, setNvDraft] = useState({
@@ -194,12 +197,18 @@ export function CommsView({
       if (file) fd.append("file", file);
       const res = await fetch(`/api/rfx/${rfxId}/emails/reply-upload`, { method: "POST", body: fd });
       const data = await res.json();
+      if (!res.ok) {
+        setUploadResult(data?.detail || `Upload failed (${res.status}).`);
+        return;
+      }
       setUploadResult(
         data.is_duplicate
           ? `Duplicate detected (SHA-256 matched prior version) — saved as v${data.version_num} info link without double-counting.`
-          : data.revision_id
-            ? `Revised quotation saved as v${data.version_num} and queued as Pending Buyer Review (${data.conflicts_detected} change(s)). Existing accepted quotation remains unchanged until buyer approval.`
-            : `Ingested v${data.version_num} · OpenAI extraction complete · ${data.conflicts_detected} change(s) detected · comparison recalculated.`
+          : data.revision_status === "pending_review"
+            ? `Latest doc saved as v${data.version_num}, compared against email body → CONFLICT / SUPPLEMENTAL found (${data.conflicts_detected}). Held in Pending Buyer Review; previous accepted quote unchanged.`
+            : data.decision_mode === "auto_activated_no_conflict" && data.revision_id
+              ? `Latest doc v${data.version_num} checked against email body → ZERO conflicts. Auto-activated immediately; previous version preserved as superseded.`
+              : `Ingested v${data.version_num} · OpenAI extraction & email-body check complete · ${data.conflicts_detected} change(s) · comparison recalculated.`
       );
       setFile(null);
       setBodyText("");
@@ -209,6 +218,30 @@ export function CommsView({
       setUploadResult(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleReingest = async (versionId: string, filename: string) => {
+    setReingestingId(versionId);
+    setCommsNote(null);
+    try {
+      const res = await fetch(`/api/rfx/${rfxId}/documents/${versionId}/reingest`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setCommsNote(`Re-ingest failed for ${filename}: ${data?.detail || res.status}`);
+        return;
+      }
+      setCommsNote(
+        data.revision_status === "pending_review"
+          ? `Re-ingested ${filename} → email-body check flagged items for Buyer Review (${data.email_reconciliation?.reason || "check Revisions"}).`
+          : `Re-ingested ${filename} successfully (${data.extraction?.rows_extracted ?? 0} rows extracted, status: ${data.revision_status}).`
+      );
+      await loadEmails();
+      await onUploaded();
+    } catch (err) {
+      setCommsNote(err instanceof Error ? err.message : "Re-ingest failed");
+    } finally {
+      setReingestingId(null);
     }
   };
 
@@ -500,6 +533,11 @@ export function CommsView({
 
       {(subTab === "outbox" || subTab === "inbox") && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {commsNote && (
+            <div className="section-card" style={{ background: "#f8fafc", fontSize: 12.5 }}>
+              {commsNote}
+            </div>
+          )}
           {(subTab === "outbox" ? outbox : inbox).length === 0 && (
             <div className="section-card" style={{ color: "var(--body-muted)" }}>
               {subTab === "outbox"
@@ -523,11 +561,32 @@ export function CommsView({
                 {em.body_text}
               </pre>
               {em.attachments.length > 0 && (
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, alignItems: "center" }}>
                   {em.attachments.map((att) => (
-                    <a key={att.version_id} className="btn-outline" href={att.download_url} target="_blank" rel="noreferrer">
-                      <Download size={11} /> {att.original_filename} (v{att.version_num}{att.is_duplicate ? " · DUP" : ""})
-                    </a>
+                    <div key={att.version_id} style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                      <a className="btn-outline" href={att.download_url} target="_blank" rel="noreferrer">
+                        <Download size={11} /> {att.original_filename} (v{att.version_num}{att.is_duplicate ? " · DUP" : ""})
+                      </a>
+                      {att.revision_status && (
+                        <span
+                          className={`status-pill ${att.revision_status === "accepted" ? "buyer_confirmed" : att.revision_status === "pending_review" ? "ambiguous" : att.revision_status === "ignored" ? "missing" : "derived"}`}
+                        >
+                          {att.revision_status.replace(/_/g, " ")}
+                        </span>
+                      )}
+                      {subTab === "inbox" && !att.is_duplicate && (
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          disabled={reingestingId === att.version_id}
+                          onClick={() => void handleReingest(att.version_id, att.original_filename)}
+                          title="Re-run extraction and email-body reconciliation from stored immutable binary"
+                        >
+                          {reingestingId === att.version_id ? <InlineSpinner size={11} /> : <RefreshCw size={11} />}
+                          {reingestingId === att.version_id ? "Re-ingesting…" : "Re-ingest"}
+                        </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               )}

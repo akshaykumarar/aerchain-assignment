@@ -105,6 +105,7 @@ def ingest_document(
                     SELECT dv.id FROM document_versions dv
                     JOIN documents d ON d.id = dv.document_id
                     WHERE d.rfx_id = %s AND d.vendor_id = %s AND dv.sha256 = %s
+                      AND dv.deleted_at IS NULL AND d.deleted_at IS NULL
                     ORDER BY dv.uploaded_at ASC LIMIT 1
                     """,
                     (rfx_id, vendor_id, sha),
@@ -115,6 +116,7 @@ def ingest_document(
                     SELECT dv.id FROM document_versions dv
                     JOIN documents d ON d.id = dv.document_id
                     WHERE d.rfx_id = %s AND d.vendor_id IS NULL AND dv.sha256 = %s
+                      AND dv.deleted_at IS NULL AND d.deleted_at IS NULL
                     ORDER BY dv.uploaded_at ASC LIMIT 1
                     """,
                     (rfx_id, sha),

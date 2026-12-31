@@ -13,6 +13,7 @@ from backend.app.services.comms_service import (
     generate_vendor_rfx_emails,
     ingest_vendor_reply_and_extract,
     list_emails,
+    reingest_document_version,
 )
 from backend.app.services.excel_template_service import build_standard_rfx_excel_template
 from backend.app.services.questionnaire_service import (
@@ -260,6 +261,15 @@ async def reply_upload(
         doc_kind=doc_kind,
         run_extraction=run_extraction,
     )
+
+
+@router.post("/documents/{document_version_id}/reingest", summary="Re-ingest an existing document version from immutable storage")
+def reingest_document(rfx_id: UUID, document_version_id: UUID) -> dict[str, Any]:
+    _require_active(rfx_id)
+    try:
+        return reingest_document_version(rfx_id, document_version_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/pending-vendors", summary="List new-vendor responses awaiting cross-check & buyer approval")
