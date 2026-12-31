@@ -145,7 +145,7 @@ HOST=127.0.0.1 BACKEND_PORT=8001 FRONTEND_PORT=5174 ./start.sh
 | View / Route | Purpose |
 | --- | --- |
 | **Active Dashboard (`/`)** | Active RFx cards (`RFx #1343`, search, **Generate Random RFx**, **New RFx** delivery-office wizard, password-gated **Archive**). Click anywhere on an active RFx tile to open it. Redundant body tabs removed (top nav handles Active / Archived). |
-| **Vendors (`/vendors`)** | Org-wide vendor directory, rough-to-clean buyer feedback notes with immutable revisions, logistics/credit/lead-time/toll profile, and retained quote history ledger |
+| **Vendors (`/vendors`)** | Org-wide vendor directory, **Rankings & Area Fit** leaderboard (overall tiers, per-area best choices, trends, watchouts from historical notes), rough-to-clean buyer feedback notes with immutable revisions, logistics/credit/lead-time/toll profile, and retained quote history ledger |
 | **Org & Offices (`/settings`)** | Legal company profile, delivery offices/plants (`Bangalore`, `Mysore`, `Mumbai`, `Chennai`), and org-default questionnaire template editor |
 | **Archived RFx (`/archived`, alias `/deleted`)** | Archived RFx recovery console with explicit batch-scoped restoration |
 | **Share Data (`/share`)** | Export accepted RFx packages (`DOCX`, `PDF`, `XLSX`, `PNG`, `JPEG`, `ZIP` with originals) and stubbed email shares |

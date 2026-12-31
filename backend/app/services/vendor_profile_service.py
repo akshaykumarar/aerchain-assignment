@@ -776,3 +776,257 @@ def get_rfx_vendor_org_notes_summary(rfx_id: UUID) -> dict[str, dict[str, Any]]:
                 d = _ser_row(dict(r))
                 out[d["vendor_code"]] = d
             return out
+
+
+_AREA_LABELS: dict[str, str] = {
+    "pricing": "Pricing & Value",
+    "quality": "Quality & Defects",
+    "delivery": "Delivery & Speed",
+    "compliance": "Compliance & Certs",
+    "credit_terms": "Credit & Payment",
+    "capacity_flex": "Capacity & Flexibility",
+    "logistics_freight": "Logistics & Freight",
+    "communication": "Communication & Quotes",
+    "sustainability": "Sustainability",
+}
+
+
+def _parse_score_signal(raw: Any) -> Decimal | None:
+    """Parse structured score_signal strictly in [-2, +2]; return None if absent/invalid."""
+    if raw is None or isinstance(raw, bool):
+        return None
+    try:
+        val = Decimal(str(raw).strip())
+    except Exception:
+        return None
+    if val < Decimal("-2") or val > Decimal("2"):
+        return None
+    return val
+
+
+def _tier_for_score(avg: Decimal | None) -> str:
+    """Map exact Decimal average score (-2..+2) to transparent buyer-facing tier."""
+    if avg is None:
+        return "Insufficient Data"
+    if avg >= Decimal("0.80"):
+        return "Preferred"
+    if avg >= Decimal("0.00"):
+        return "Conditional"
+    if avg >= Decimal("-0.75"):
+        return "Watch"
+    return "High Risk"
+
+
+def compute_vendor_history_rankings(vendor_codes: list[str] | None = None) -> dict[str, Any]:
+    """Deterministically rank active vendors across org-wide feedback notes using pure Decimal math.
+
+    Zero hardcoded vendor names or LLM arithmetic. Vendors with no scored notes report
+    overall_avg_score=None and tier='Insufficient Data' (never substituted with zero).
+    """
+    clean_codes = [c.strip().upper() for c in (vendor_codes or []) if c and c.strip()]
+    vendor_sql = """
+        SELECT id, vendor_code, name,
+               COALESCE(NULLIF(origin_city, ''), city) AS origin_city,
+               COALESCE(NULLIF(origin_state, ''), state) AS origin_state,
+               origin_country, default_currency, shipping_responsibility,
+               typical_lead_time_days, typical_credit_days, typical_tax_basis,
+               requires_tolls_or_duties, typical_toll_duty_pct
+        FROM vendors
+        WHERE deleted_at IS NULL
+    """
+    v_params: list[Any] = []
+    if clean_codes:
+        vendor_sql += " AND UPPER(vendor_code) = ANY(%s)"
+        v_params.append(clean_codes)
+    vendor_sql += " ORDER BY vendor_code ASC"
+
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(vendor_sql, v_params)
+            vendors = [dict(r) for r in cur.fetchall()]
+            if not vendors:
+                return {
+                    "vendors": [],
+                    "area_leaders": [],
+                    "avoid_or_spot_only": [],
+                    "areas_catalog": _AREA_LABELS,
+                }
+            vendor_ids = [v["id"] for v in vendors]
+            cur.execute(
+                """
+                SELECT vendor_id, raw_note, cleaned_summary, structured_traits_jsonb, tags_jsonb, created_at
+                FROM vendor_feedback_notes
+                WHERE vendor_id = ANY(%s) AND status = 'active' AND deleted_at IS NULL
+                ORDER BY created_at ASC
+                """,
+                (vendor_ids,),
+            )
+            notes_by_vendor: dict[UUID, list[dict[str, Any]]] = {vid: [] for vid in vendor_ids}
+            for nr in cur.fetchall():
+                notes_by_vendor.setdefault(nr["vendor_id"], []).append(dict(nr))
+
+    q2 = Decimal("0.01")
+    ranked_rows: list[dict[str, Any]] = []
+    # area -> list of (avg_score, count, vendor_code, name, vendor_id)
+    area_candidates: dict[str, list[tuple[Decimal, int, str, str, str]]] = {}
+
+    for v in vendors:
+        vid: UUID = v["id"]
+        vnotes = notes_by_vendor.get(vid, [])
+        scores_chronological: list[Decimal] = []
+        area_buckets: dict[str, list[Decimal]] = {}
+        pos_cnt = 0
+        mix_cnt = 0
+        neg_cnt = 0
+        watchouts: list[str] = []
+        seen_watchouts: set[str] = set()
+        strengths: list[str] = []
+        seen_strengths: set[str] = set()
+
+        for n in vnotes:
+            traits = n.get("structured_traits_jsonb") or {}
+            if not isinstance(traits, dict):
+                traits = {}
+            sentiment = str(traits.get("sentiment") or "").strip().lower()
+            if sentiment == "positive":
+                pos_cnt += 1
+            elif sentiment == "mixed":
+                mix_cnt += 1
+            elif sentiment == "negative":
+                neg_cnt += 1
+
+            score = _parse_score_signal(traits.get("score_signal"))
+            if score is not None:
+                scores_chronological.append(score)
+
+            area_key = str(traits.get("area") or "").strip().lower()
+            if area_key and score is not None:
+                area_buckets.setdefault(area_key, []).append(score)
+
+            for w in traits.get("watchouts") or []:
+                ws = str(w).strip()
+                if ws and ws.lower() not in seen_watchouts:
+                    watchouts.append(ws)
+                    seen_watchouts.add(ws.lower())
+            for st in traits.get("strengths") or []:
+                ss = str(st).strip()
+                if ss and ss.lower() not in seen_strengths:
+                    strengths.append(ss)
+                    seen_strengths.add(ss.lower())
+
+        overall_avg: Decimal | None = None
+        if scores_chronological:
+            overall_avg = (sum(scores_chronological, Decimal("0")) / Decimal(len(scores_chronological))).quantize(q2)
+
+        # Trend compares newer half vs older half chronologically (requires >= 4 scored notes)
+        trend = "insufficient_data"
+        trend_delta: Decimal | None = None
+        if len(scores_chronological) >= 4:
+            mid = len(scores_chronological) // 2
+            older_avg = sum(scores_chronological[:mid], Decimal("0")) / Decimal(mid)
+            newer_avg = sum(scores_chronological[mid:], Decimal("0")) / Decimal(len(scores_chronological) - mid)
+            trend_delta = (newer_avg - older_avg).quantize(q2)
+            if trend_delta >= Decimal("0.35"):
+                trend = "improving"
+            elif trend_delta <= Decimal("-0.35"):
+                trend = "declining"
+            else:
+                trend = "stable"
+
+        area_scores: dict[str, dict[str, Any]] = {}
+        best_areas: list[str] = []
+        risk_areas: list[str] = []
+        for akey, vals in sorted(area_buckets.items()):
+            a_avg = (sum(vals, Decimal("0")) / Decimal(len(vals))).quantize(q2)
+            area_scores[akey] = {
+                "area": akey,
+                "label": _AREA_LABELS.get(akey, akey.replace("_", " ").title()),
+                "avg_score": str(a_avg),
+                "note_count": len(vals),
+            }
+            area_candidates.setdefault(akey, []).append((a_avg, len(vals), v["vendor_code"], v["name"], str(vid)))
+            if a_avg >= Decimal("1.00"):
+                best_areas.append(akey)
+            elif a_avg <= Decimal("-0.50"):
+                risk_areas.append(akey)
+
+        ranked_rows.append({
+            "vendor_id": str(vid),
+            "vendor_code": v["vendor_code"],
+            "name": v["name"],
+            "origin_city": v["origin_city"] or "",
+            "origin_state": v["origin_state"] or "",
+            "origin_country": v["origin_country"] or "IN",
+            "default_currency": v["default_currency"] or "INR",
+            "shipping_responsibility": v["shipping_responsibility"] or "unknown",
+            "typical_lead_time_days": v["typical_lead_time_days"],
+            "typical_credit_days": v["typical_credit_days"],
+            "total_notes": len(vnotes),
+            "scored_notes": len(scores_chronological),
+            "overall_avg_score": str(overall_avg) if overall_avg is not None else None,
+            "_sort_avg": overall_avg,
+            "positive_count": pos_cnt,
+            "mixed_count": mix_cnt,
+            "negative_count": neg_cnt,
+            "tier": _tier_for_score(overall_avg),
+            "trend": trend,
+            "trend_delta": str(trend_delta) if trend_delta is not None else None,
+            "area_scores": area_scores,
+            "best_areas": best_areas,
+            "risk_areas": risk_areas,
+            "top_strengths": strengths[:4],
+            "top_watchouts": watchouts[:4],
+        })
+
+    # Deterministic sort: scored vendors before unscored, highest avg first
+    ranked_rows.sort(
+        key=lambda r: (
+            0 if r["_sort_avg"] is not None else 1,
+            -(r["_sort_avg"] if r["_sort_avg"] is not None else Decimal("0")),
+            -r["positive_count"],
+            r["negative_count"],
+            -r["scored_notes"],
+            r["vendor_code"],
+        )
+    )
+    for idx, r in enumerate(ranked_rows, start=1):
+        r["rank"] = idx if r["_sort_avg"] is not None else None
+        del r["_sort_avg"]
+
+    area_leaders: list[dict[str, Any]] = []
+    for akey in sorted(area_candidates.keys()):
+        cands = sorted(area_candidates[akey], key=lambda c: (-c[0], -c[1], c[2]))
+        win = cands[0]
+        runner = cands[1] if len(cands) > 1 else None
+        area_leaders.append({
+            "area": akey,
+            "label": _AREA_LABELS.get(akey, akey.replace("_", " ").title()),
+            "winner_vendor_id": win[4],
+            "winner_vendor_code": win[2],
+            "winner_name": win[3],
+            "winner_avg_score": str(win[0]),
+            "winner_note_count": win[1],
+            "runner_up_vendor_code": runner[2] if runner else None,
+            "runner_up_name": runner[3] if runner else None,
+            "runner_up_avg_score": str(runner[0]) if runner else None,
+        })
+
+    avoid_or_spot_only = [
+        {
+            "vendor_id": r["vendor_id"],
+            "vendor_code": r["vendor_code"],
+            "name": r["name"],
+            "tier": r["tier"],
+            "overall_avg_score": r["overall_avg_score"],
+            "top_watchouts": r["top_watchouts"],
+        }
+        for r in ranked_rows
+        if r["tier"] in ("High Risk", "Watch")
+    ]
+
+    return {
+        "vendors": ranked_rows,
+        "area_leaders": area_leaders,
+        "avoid_or_spot_only": avoid_or_spot_only,
+        "areas_catalog": _AREA_LABELS,
+    }

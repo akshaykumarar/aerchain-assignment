@@ -1399,3 +1399,77 @@ GROUP BY rv.rfx_id, r.rfx_number, v.vendor_code, v.name,
          rv.quoted_credit_days, v.typical_credit_days, rv.credit_status,
          rv.toll_duty_pct, rv.toll_duty_fixed_inr, rv.toll_duty_status,
          rv.qualification_status;
+
+CREATE OR REPLACE VIEW v_vendor_history_ranking AS
+SELECT
+    v.id AS vendor_id,
+    v.vendor_code,
+    v.name AS vendor_name,
+    COALESCE(NULLIF(v.origin_city, ''), v.city) AS origin_city,
+    COALESCE(NULLIF(v.origin_state, ''), v.state) AS origin_state,
+    v.origin_country,
+    v.default_currency,
+    v.shipping_responsibility,
+    v.typical_lead_time_days,
+    v.typical_credit_days,
+    v.typical_tax_basis,
+    COUNT(n.id) AS total_notes,
+    COUNT(n.id) FILTER (
+        WHERE n.structured_traits_jsonb ? 'score_signal'
+          AND (n.structured_traits_jsonb->>'score_signal') ~ '^-?[0-2]$'
+    ) AS scored_notes,
+    ROUND(
+        AVG(
+            CASE
+                WHEN n.structured_traits_jsonb ? 'score_signal'
+                 AND (n.structured_traits_jsonb->>'score_signal') ~ '^-?[0-2]$'
+                THEN (n.structured_traits_jsonb->>'score_signal')::NUMERIC
+                ELSE NULL
+            END
+        ),
+        2
+    ) AS overall_avg_score,
+    COUNT(n.id) FILTER (WHERE n.structured_traits_jsonb->>'sentiment' = 'positive') AS positive_notes,
+    COUNT(n.id) FILTER (WHERE n.structured_traits_jsonb->>'sentiment' = 'mixed') AS mixed_notes,
+    COUNT(n.id) FILTER (WHERE n.structured_traits_jsonb->>'sentiment' = 'negative') AS negative_notes,
+    CASE
+        WHEN COUNT(n.id) FILTER (
+            WHERE n.structured_traits_jsonb ? 'score_signal'
+              AND (n.structured_traits_jsonb->>'score_signal') ~ '^-?[0-2]$'
+        ) = 0 THEN 'Insufficient Data'
+        WHEN AVG(
+            CASE
+                WHEN n.structured_traits_jsonb ? 'score_signal'
+                 AND (n.structured_traits_jsonb->>'score_signal') ~ '^-?[0-2]$'
+                THEN (n.structured_traits_jsonb->>'score_signal')::NUMERIC
+                ELSE NULL
+            END
+        ) >= 0.80 THEN 'Preferred'
+        WHEN AVG(
+            CASE
+                WHEN n.structured_traits_jsonb ? 'score_signal'
+                 AND (n.structured_traits_jsonb->>'score_signal') ~ '^-?[0-2]$'
+                THEN (n.structured_traits_jsonb->>'score_signal')::NUMERIC
+                ELSE NULL
+            END
+        ) >= 0.00 THEN 'Conditional'
+        WHEN AVG(
+            CASE
+                WHEN n.structured_traits_jsonb ? 'score_signal'
+                 AND (n.structured_traits_jsonb->>'score_signal') ~ '^-?[0-2]$'
+                THEN (n.structured_traits_jsonb->>'score_signal')::NUMERIC
+                ELSE NULL
+            END
+        ) >= -0.75 THEN 'Watch'
+        ELSE 'High Risk'
+    END AS tier,
+    MAX(n.created_at) AS latest_note_at
+FROM vendors v
+LEFT JOIN vendor_feedback_notes n
+    ON n.vendor_id = v.id
+   AND n.status = 'active'
+   AND n.deleted_at IS NULL
+WHERE v.deleted_at IS NULL
+GROUP BY v.id, v.vendor_code, v.name, v.origin_city, v.city, v.origin_state, v.state,
+         v.origin_country, v.default_currency, v.shipping_responsibility,
+         v.typical_lead_time_days, v.typical_credit_days, v.typical_tax_basis;
