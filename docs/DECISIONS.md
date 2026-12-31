@@ -224,3 +224,9 @@ Append-only log of material choices, why they were made, and what was rejected.
 - **Choice:** Make the floating circular orb open a global slide-over Agent Drawer on ALL 6 stages (keeping side-by-side Analyst on Stage `6. Award`). Added `list_revisions_and_emails` and `propose_action` (`POST /api/rfx/{rfx_id}/agent/execute-action`) executing only after explicit buyer click confirmation. Restored `RFx #1343` (5 vendors, 30 lines, 10 questions).
 - **Why:** The agent was previously trapped inside Stage 6 and strictly read-only. Buyers need natural-language analysis, charts, exports, revision/email inspection, and confirmation-gated actions across the entire workflow.
 - **Rejected:** Allowing LLM tool calls to execute DB mutations without buyer confirmation (violates untrusted-data and audit rules).
+
+
+## 2026-12-31 — Antigravity-IDE-Style Docked RFx Agent Sidebar & Modular `agent_skills/`
+- **Choice:** Replace the floating orb/drawer and duplicate Stage 6 chat pane with a persistent, docked, collapsible, drag-resizable (`340px–640px`, `Cmd/Ctrl+J`) Agent sidebar mounted strictly inside `/rfx/{uuid}`. Organize all RFx-scoped tools into modular `backend/app/services/agent_skills/` modules with natural-reference resolvers, add live `activity` & `checklist` endpoints, `line_import_service.py` (preview-then-commit BOQ import), and mandatory custom-input `InteractivePromptCard`s.
+- **Why:** Allows buyers to view every live RFx update, work through pending actions, upload files (quotes, certs, new vendors, BOQ lines), answer clarifying questions with custom inputs, and perform all RFx actions directly from chat without leaving the stream.
+- **Rejected:** Monolithic single-file tool dispatcher; keeping duplicate chat panes on Stage 6; showing the RFx sidebar on org-wide pages; SSE over Neon serverless Postgres (chose `4s` incremental polling paused when tab is hidden).

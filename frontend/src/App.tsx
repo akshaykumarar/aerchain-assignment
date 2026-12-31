@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Lock, MessageSquare, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Lock, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, FileText, PanelRightClose, PanelRightOpen, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fetchCellEvidence, fetchComparison, fetchDeletedRfxList, fetchRfxList, triggerRecalc, type RfxSummary } from "./api/client";
-import { AnalystView } from "./components/AnalystView";
+import { AgentSidebar } from "./components/AgentSidebar";
 import { AwardMemoView } from "./components/AwardMemoView";
 import { CommsView } from "./components/CommsView";
 import { CurrencyConverterModal } from "./components/CurrencyConverterModal";
@@ -24,7 +24,6 @@ import type { CellEvidenceResponse, ComparisonData, ComparisonVendor } from "./t
 type PriceViewMode = "base" | "landed" | "quoted";
 type WorkspaceStage = "setup" | "questionnaire" | "suppliers" | "compare" | "resolve" | "award";
 type ResolveSubTab = "revisions" | "issues";
-type AwardSubTab = "memo" | "analyst";
 type RouteState =
   | { view: "dashboard" }
   | { view: "vendors" }
@@ -102,10 +101,27 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<WorkspaceStage>("compare");
   const [resolveSub, setResolveSub] = useState<ResolveSubTab>("issues");
-  const [awardSub, setAwardSub] = useState<AwardSubTab>("memo");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem("rfx_agent_sidebar_collapsed");
+      if (saved === "true") return true;
+      if (saved === "false") return false;
+      return window.innerWidth < 1100;
+    } catch {
+      return false;
+    }
+  });
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
+    try {
+      const saved = Number(window.localStorage.getItem("rfx_agent_sidebar_width") || "420");
+      return Number.isFinite(saved) ? Math.max(340, Math.min(640, saved)) : 420;
+    } catch {
+      return 420;
+    }
+  });
+  const [sidebarRefresh, setSidebarRefresh] = useState(0);
   const [fxModalOpen, setFxModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [drawerData, setDrawerData] = useState<CellEvidenceResponse | null>(null);
   const [drawerError, setDrawerError] = useState<string | null>(null);
@@ -123,6 +139,29 @@ export function App() {
     const onPop = () => setRoute(parseRoute(window.location.pathname));
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("rfx_agent_sidebar_collapsed", String(sidebarCollapsed));
+    } catch { /* ignore */ }
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("rfx_agent_sidebar_width", String(sidebarWidth));
+    } catch { /* ignore */ }
+  }, [sidebarWidth]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setSidebarCollapsed((c) => !c);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
@@ -332,6 +371,18 @@ export function App() {
           )}
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {inWorkspace && data && (
+              <button
+                type="button"
+                className="badge-dark"
+                onClick={() => setSidebarCollapsed((c) => !c)}
+                title="Toggle RFx Agent Sidebar (⌘J / Ctrl+J)"
+                style={{ cursor: "pointer", color: sidebarCollapsed ? "#ffffff" : "#c8f6f9" }}
+              >
+                {sidebarCollapsed ? <PanelRightOpen size={13} /> : <PanelRightClose size={13} />}
+                Agent
+              </button>
+            )}
             <span className="badge-dark" style={{ color: "#c8f6f9" }}>Simulated Email</span>
             <a
               href="/documentation"
@@ -395,6 +446,8 @@ export function App() {
         </section>
       )}
 
+      <div className={inWorkspace && data ? "rfx-ide-shell" : undefined}>
+      <div className={inWorkspace && data ? "rfx-ide-main" : undefined}>
       {inWorkspace && data && (
         <section className="hero-band">
           <div className="hero-ribbon" aria-hidden="true" />
@@ -560,32 +613,20 @@ export function App() {
           </div>
         )}
 
-        {/* Stage 6: Award (Side-by-Side Award Memo + Analyst) */}
+        {/* Stage 6: Award (Full-width Award Memo; persistent Agent Sidebar sits docked on the right) */}
         {inWorkspace && data && activeTab === "award" && (
-          <div className="award-split-layout">
-            <div style={{ minWidth: 0 }}>
-              <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>Award Memo</div>
-              <AwardMemoView
-                rfxId={data.rfx.id}
-                displayRef={data.rfx.display_ref}
-                onAwarded={async () => {
-                  setToast(`${data.rfx.display_ref} award finalized and recorded in the immutable decision log.`);
-                  await loadData(data.rfx.id);
-                  await loadDashboardLists(searchQuery);
-                }}
-              />
-            </div>
-            <div className="award-analyst-pane">
-              <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>Talk with Analyst</div>
-              <AnalystView
-                rfxId={data.rfx.id}
-                compact
-                stage="award"
-                onActionExecuted={async () => {
-                  await loadData(data.rfx.id);
-                }}
-              />
-            </div>
+          <div>
+            <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>Award Memo</div>
+            <AwardMemoView
+              rfxId={data.rfx.id}
+              displayRef={data.rfx.display_ref}
+              onAwarded={async () => {
+                setToast(`${data.rfx.display_ref} award finalized and recorded in the immutable decision log.`);
+                await loadData(data.rfx.id);
+                setSidebarRefresh((n) => n + 1);
+                await loadDashboardLists(searchQuery);
+              }}
+            />
           </div>
         )}
 
@@ -989,6 +1030,28 @@ export function App() {
           </div>
         </div>
       </footer>
+      </div>
+
+      {/* Antigravity-IDE-style docked collapsible Agent Sidebar (ONLY inside an RFx) */}
+      {inWorkspace && data && (
+        <AgentSidebar
+          rfxId={data.rfx.id}
+          displayRef={data.rfx.display_ref}
+          activeStage={activeTab}
+          vendors={data.all_invited_vendors || data.vendors}
+          collapsed={sidebarCollapsed}
+          width={sidebarWidth}
+          refreshSignal={sidebarRefresh}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          onResizeWidth={setSidebarWidth}
+          onNavigateStage={(st) => setActiveTab(st)}
+          onMutated={async () => {
+            await loadData(data.rfx.id);
+            setSidebarRefresh((n) => n + 1);
+          }}
+        />
+      )}
+      </div>
 
       {drawerOpen && (
         <EvidenceDrawer
@@ -1049,67 +1112,6 @@ export function App() {
             </div>
           </div>
         </div>
-      )}
-      {/* Global Slide-Over Procurement Agent Drawer (available on ALL 6 stages) */}
-      {inWorkspace && data && agentDrawerOpen && (
-        <div className="drawer-scrim" onClick={() => setAgentDrawerOpen(false)}>
-          <div
-            className="drawer-panel"
-            style={{ width: "min(680px, 95vw)" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="drawer-header">
-              <div>
-                <div className="eyebrow" style={{ color: "#bdbbff" }}>
-                  Procurement Agent · {data.rfx.display_ref} · Stage: {activeTab}
-                </div>
-                <h2 style={{ margin: "4px 0 0", fontSize: 18, fontWeight: 500 }}>
-                  Ask, Analyze, Chart, Export &amp; Propose Actions
-                </h2>
-              </div>
-              <button className="btn-ghost-dark" onClick={() => setAgentDrawerOpen(false)}>Close</button>
-            </div>
-            <div className="drawer-body">
-              <AnalystView
-                rfxId={data.rfx.id}
-                compact
-                stage={activeTab}
-                onActionExecuted={async () => {
-                  setToast("Agent action executed and logged immutably.");
-                  await loadData(data.rfx.id);
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* DESIGN.md canonical circular floating orb (only rounded-full element) */}
-      {inWorkspace && data && (
-        <button
-          onClick={() => setAgentDrawerOpen((v) => !v)}
-          title="Open Procurement Agent (Ask, Analyze, Chart, Export & Propose Actions)"
-          aria-label="Open Procurement Agent"
-          style={{
-            position: "fixed",
-            right: 24,
-            bottom: 24,
-            width: 52,
-            height: 52,
-            borderRadius: "9999px",
-            background: "#000000",
-            color: "#ffffff",
-            border: "1px solid #313641",
-            boxShadow: "var(--shadow-float)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            zIndex: 60,
-          }}
-        >
-          <MessageSquare size={20} />
-        </button>
       )}
     </div>
   );

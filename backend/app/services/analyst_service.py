@@ -16,14 +16,20 @@ from typing import Any
 from uuid import UUID
 
 from backend.app.db.connection import get_conn
+from backend.app.services.agent_skills import (
+    ALL_ACTION_KINDS,
+    SKILL_TOOL_SPECS,
+    InteractivePrompt,
+    dispatch_skill_read,
+    execute_skill_action,
+)
+from backend.app.services.agent_skills.resolvers import get_compact_rfx_context
 from backend.app.services.award_service import ScenarioConstraints, run_award_scenario
-from backend.app.services.comms_service import list_emails, reingest_document_version
-from backend.app.services.issue_service import list_issues, resolve_issue
-from backend.app.services.revision_service import decide_revision, list_revisions
+from backend.app.services.issue_service import list_issues
 from backend.app.services.scorecard_service import ScorecardConfig, compute_vendor_scorecard
 from backend.app.tools.openai_client import get_openai_client, resolve_models
 
-MAX_TOOL_TURNS = 8
+MAX_TOOL_TURNS = 12
 MAX_SQL_ROWS = 200
 
 _FORBIDDEN_SQL_RE = re.compile(
@@ -58,7 +64,8 @@ You MUST use the provided tools before stating any number, price, ranking, or ve
 - Never treat missing prices as zero. Never treat a claimed-but-absent or expired certificate as a pass.
 - When helpful for visual comparison, call `make_chart(query_result_id, ...)` referencing a real query_result_id returned by a previous tool call.
 - To inspect vendor emails, attachment version IDs, email-body vs. latest-doc reconciliation findings, and pending/accepted/ignored revisions, call `list_revisions_and_emails`.
-- NEVER mutate data silently. When the buyer asks to draft a clarification email, resolve/dismiss an issue, accept/reject/ignore a revision, or re-ingest a document version, call `propose_action(...)` with the exact UUID from your read tools so the buyer can click **Confirm & Execute**.
+- NEVER mutate data silently. For ANY state-changing action (setup edit, line edit/import, questionnaire CRUD, approve setup, lock & invite, invite vendors, ingest vendor text reply, re-ingest doc, decide revision [accept/reject/partial_accept/clarify/ignore], decide pending vendor, resolve/override issue, update FX/TCO/logistics/relative rules, update scorecard config, finalize award, save share email stub, or create internal vendor feedback note), call `propose_action(...)` so the buyer clicks **Confirm & Execute**.
+- When asking the buyer to choose, clarify, enter a number, pick a vendor, or upload a file, ALWAYS call `ask_user_interactive(...)` — the UI automatically appends a custom text input box to every question card.
 - If the data cannot answer a question, explicitly say what is missing and offer to propose a clarification draft.
 - Always copy numbers faithfully from tool results so automated prose-number verification passes.
 - RANKING & BEST-VENDOR QUESTIONS: When asked "who is the best vendor", "who should get the order", or to rank/recommend vendors, ALWAYS call `get_vendor_scorecard` first (uses the exact saved Commercial + Technical + Historical weights and pure-Decimal math shared with the Award Memo!) and also inspect:
@@ -223,21 +230,26 @@ TOOL_SPECS: list[dict[str, Any]] = [
                 "properties": {
                     "action_kind": {
                         "type": "string",
-                        "enum": ["draft_clarification", "resolve_issue", "decide_revision", "reingest_document"],
+                        "enum": sorted(ALL_ACTION_KINDS),
                     },
                     "title": {"type": "string", "description": "Short action card title."},
                     "summary": {"type": "string", "description": "Clear explanation of what will change and why."},
-                    "target_id": {"type": "string", "description": "Exact issue_id, revision_id, or document_version_id UUID from read tools."},
+                    "target_id": {"type": ["string", "null"], "description": "Exact issue_id, revision_id, approval_id, or document_version_id UUID when applicable; null for RFx-level actions."},
                     "action": {
                         "type": ["string", "null"],
-                        "description": "For resolve_issue: confirm | dismiss | draft_clarification. For decide_revision: accept | reject | ignore | clarify. Null for reingest_document.",
+                        "description": "Sub-action when applicable (e.g. confirm|correct|set_assumption|dismiss|draft_clarification for issues; accept|reject|partial_accept|clarify|ignore for revisions; approve_new|link_existing|reject for pending vendors).",
+                    },
+                    "payload_json": {
+                        "type": ["string", "null"],
+                        "description": "Optional JSON object string with structured parameters (e.g. '{\"usd_rate_inr\":\"96.00\"}', '{\"vendor_refs\":[\"A\",\"B\"]}', '{\"op\":\"add\",\"question_text\":\"...\"}').",
                     },
                     "rationale": {"type": "string", "description": "Audit-log rationale."},
                 },
-                "required": ["action_kind", "title", "summary", "target_id", "rationale"],
+                "required": ["action_kind", "title", "summary", "rationale"],
             },
         },
     },
+    *SKILL_TOOL_SPECS,
 ]
 
 
@@ -414,6 +426,8 @@ def _execute_tool(
     collected_exports: list[dict[str, Any]],
     query_result_ids: list[str],
     collected_actions: list[dict[str, Any]] | None = None,
+    collected_prompts: list[dict[str, Any]] | None = None,
+    collected_ui: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if name == "describe_data":
         with get_conn(read_only=True) as conn:
@@ -656,69 +670,63 @@ def _execute_tool(
         collected_exports.append(exp)
         return exp
 
-    if name == "list_revisions_and_emails":
-        vcode = (args.get("vendor_code") or "").strip().upper()
-        revs = list_revisions(rfx_id)
-        ems = list_emails(rfx_id)
-        if vcode:
-            revs = [r for r in revs if (r.get("vendor_code") or "").upper() == vcode]
-            ems = [e for e in ems if (e.get("vendor_code") or "").upper() == vcode]
-        return {
-            "revisions": [
-                {
-                    "revision_id": r["id"],
-                    "vendor_code": r["vendor_code"],
-                    "revision_kind": r["revision_kind"],
-                    "status": r["status"],
-                    "prev_version_num": r["prev_version_num"],
-                    "new_version_num": r["new_version_num"],
-                    "new_doc_version_id": r["new_doc_version_id"],
-                    "new_filename": r["new_filename"],
-                    "total_comparable_impact_inr": r["total_comparable_impact_inr"],
-                    "decision_mode": (r.get("summary") or {}).get("decision_mode"),
-                    "email_reconciliation": (r.get("summary") or {}).get("email_reconciliation"),
-                }
-                for r in revs[:20]
-            ],
-            "emails": [
-                {
-                    "email_id": e["id"],
-                    "vendor_code": e["vendor_code"],
-                    "direction": e["direction"],
-                    "subject": e["subject"],
-                    "body_preview": (e["body_text"] or "")[:300],
-                    "attachments": [
-                        {
-                            "document_version_id": a["version_id"],
-                            "filename": a["original_filename"],
-                            "version_num": a["version_num"],
-                            "revision_status": a.get("revision_status"),
-                            "is_duplicate": a["is_duplicate"],
-                        }
-                        for a in e.get("attachments", [])
-                    ],
-                }
-                for e in ems[:25]
-            ],
-        }
+    skill_read = dispatch_skill_read(name, args, rfx_id)
+    if skill_read is not None:
+        return skill_read
+
+    if name == "ask_user_interactive":
+        prompt_obj = InteractivePrompt(
+            id=f"q-{len(collected_prompts or []) + 1}",
+            question=str(args.get("question") or "How would you like to proceed?"),
+            why_it_matters=str(args.get("why_it_matters") or ""),
+            input_mode=args.get("input_mode") or "single_choice",
+            options=args.get("options") or [],
+            allow_custom=True,
+            custom_placeholder=str(args.get("custom_placeholder") or "Or type a custom answer…"),
+        ).model_dump()
+        if collected_prompts is not None:
+            collected_prompts.append(prompt_obj)
+        return {"status": "interactive_prompt_attached", "prompt_id": prompt_obj["id"]}
+
+    if name == "navigate_stage":
+        stage = str(args.get("stage") or "").strip().lower()
+        if stage in ("setup", "questionnaire", "suppliers", "resolve", "compare", "award"):
+            if collected_ui is not None:
+                collected_ui.append({"kind": "navigate_stage", "stage": stage})
+            return {"status": "stage_switch_requested", "stage": stage}
+        return {"error": f"Unknown stage {stage!r}"}
 
     if name == "propose_action":
         action_kind = str(args.get("action_kind") or "")
-        target_id = str(args.get("target_id") or "").strip()
-        try:
-            UUID(target_id)
-        except ValueError:
-            return {"error": f"target_id {target_id!r} is not a valid UUID."}
-        allowed_kinds = {"draft_clarification", "resolve_issue", "decide_revision", "reingest_document"}
-        if action_kind not in allowed_kinds:
-            return {"error": f"Unsupported action_kind {action_kind!r}. Allowed: {sorted(allowed_kinds)}"}
+        target_raw = args.get("target_id")
+        target_id: str | None = None
+        if target_raw is not None and str(target_raw).strip():
+            target_id = str(target_raw).strip()
+            try:
+                UUID(target_id)
+            except ValueError:
+                return {"error": f"target_id {target_id!r} is not a valid UUID."}
+        if action_kind not in ALL_ACTION_KINDS:
+            return {"error": f"Unsupported action_kind {action_kind!r}. Allowed: {sorted(ALL_ACTION_KINDS)}"}
+        payload_dict: dict[str, Any] = {}
+        pj = args.get("payload_json")
+        if isinstance(pj, dict):
+            payload_dict = pj
+        elif isinstance(pj, str) and pj.strip():
+            try:
+                parsed_pj = json.loads(pj)
+                if isinstance(parsed_pj, dict):
+                    payload_dict = parsed_pj
+            except json.JSONDecodeError:
+                return {"error": "payload_json must be valid JSON object string."}
         proposal = {
-            "proposal_id": str(UUID(int=0)) if False else f"act-{len(collected_actions or []) + 1}-{target_id[:8]}",
+            "proposal_id": f"act-{len(collected_actions or []) + 1}-{(target_id or str(rfx_id))[:8]}",
             "action_kind": action_kind,
             "title": str(args.get("title") or action_kind)[:140],
             "summary": str(args.get("summary") or "")[:400],
             "target_id": target_id,
             "action": args.get("action"),
+            "payload": payload_dict,
             "rationale": str(args.get("rationale") or "Proposed by Procurement Agent")[:500],
             "status": "awaiting_buyer_confirmation",
         }
@@ -733,52 +741,22 @@ def execute_agent_action(
     *,
     rfx_id: UUID,
     action_kind: str,
-    target_id: UUID,
+    target_id: UUID | None = None,
     action: str | None = None,
     rationale: str = "",
+    payload: dict[str, Any] | None = None,
     actor: str = "buyer",
 ) -> dict[str, Any]:
-    """Execute a buyer-confirmed agent action strictly through audited domain services."""
-    clean_note = rationale.strip() or f"Buyer confirmed agent action: {action_kind}"
-    if action_kind == "draft_clarification":
-        sub = (action or "issue").strip().lower()
-        if sub == "clarify" or sub == "revision":
-            res = decide_revision(rfx_id, target_id, action="clarify", rationale=clean_note, actor=actor)
-            return {"action_kind": action_kind, "result": res}
-        res = resolve_issue(
-            rfx_id=rfx_id,
-            issue_id=target_id,
-            action_type="draft_clarification",
-            rationale=clean_note,
-            send_stub_email=False,
-        )
-        return {"action_kind": action_kind, "result": res}
-
-    if action_kind == "resolve_issue":
-        act = (action or "confirm").strip().lower()
-        if act not in ("confirm", "dismiss", "draft_clarification"):
-            raise ValueError(f"Unsupported issue action {act!r}. Allowed: confirm, dismiss, draft_clarification")
-        res = resolve_issue(
-            rfx_id=rfx_id,
-            issue_id=target_id,
-            action_type=act,
-            rationale=clean_note,
-            send_stub_email=False,
-        )
-        return {"action_kind": action_kind, "result": res}
-
-    if action_kind == "decide_revision":
-        act = (action or "").strip().lower()
-        if act not in ("accept", "reject", "ignore", "clarify"):
-            raise ValueError(f"Unsupported revision action {act!r}. Allowed: accept, reject, ignore, clarify")
-        res = decide_revision(rfx_id, target_id, action=act, rationale=clean_note, actor=actor)
-        return {"action_kind": action_kind, "result": res}
-
-    if action_kind == "reingest_document":
-        res = reingest_document_version(rfx_id, target_id, actor=actor)
-        return {"action_kind": action_kind, "result": res}
-
-    raise ValueError(f"Unsupported action_kind {action_kind!r}")
+    """Execute a buyer-confirmed agent action strictly through audited domain skills."""
+    return execute_skill_action(
+        rfx_id=rfx_id,
+        action_kind=action_kind,
+        target_id=target_id,
+        action=action,
+        rationale=rationale,
+        payload=payload,
+        actor=actor,
+    )
 
 
 def create_or_get_session(rfx_id: UUID, title: str = "Procurement Analysis") -> dict[str, Any]:
@@ -835,13 +813,15 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
     models = resolve_models()
     client = get_openai_client()
 
+    compact_ctx = get_compact_rfx_context(rfx_id)
     messages: list[dict[str, Any]] = [
         {
             "role": "system",
             "content": (
                 ANALYST_SYSTEM_PROMPT
                 + f"\nActive rfx_id: '{rfx_id}' (SQL filter only). "
-                + f"User-facing reference: '{display_ref}' — always refer to this RFx as '{display_ref}' in answers and never print the UUID."
+                + f"User-facing reference: '{display_ref}' — always refer to this RFx as '{display_ref}' in answers and never print the UUID.\n"
+                + f"Live RFx snapshot: {json.dumps(compact_ctx, default=str)}"
             ),
         },
     ]
@@ -856,6 +836,8 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
     exports: list[dict[str, Any]] = []
     query_result_ids: list[str] = []
     proposed_actions: list[dict[str, Any]] = []
+    interactive_prompts: list[dict[str, Any]] = []
+    ui_directives: list[dict[str, Any]] = []
 
     # Note: omit reasoning_effort when passing function tools in Chat Completions
     # (OpenAI rejects reasoning_effort + tools on gpt-6.2-sol Chat Completions).
@@ -883,7 +865,10 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
                 targs = json.loads(tc.function.arguments or "{}")
             except json.JSONDecodeError:
                 targs = {}
-            out = _execute_tool(tname, targs, rfx_id, session_id, charts, tables, exports, query_result_ids, proposed_actions)
+            out = _execute_tool(
+                tname, targs, rfx_id, session_id, charts, tables, exports,
+                query_result_ids, proposed_actions, interactive_prompts, ui_directives,
+            )
             tool_calls_log.append({"tool": tname, "args": targs, "summary_keys": list(out.keys()) if isinstance(out, dict) else []})
             tool_outputs_raw.append(out)
             messages.append({
@@ -924,6 +909,8 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
         "needs_clarification": needs_clarification,
         "follow_up_questions": follow_up_questions,
         "proposed_actions": proposed_actions,
+        "interactive_prompts": interactive_prompts,
+        "ui_directives": ui_directives,
     }
 
     with get_conn() as conn:
@@ -961,6 +948,8 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
         "needs_clarification": needs_clarification,
         "follow_up_questions": follow_up_questions,
         "proposed_actions": proposed_actions,
+        "interactive_prompts": interactive_prompts,
+        "ui_directives": ui_directives,
         "verified_numbers": verification,
         "created_at": saved["created_at"].isoformat(),
     }

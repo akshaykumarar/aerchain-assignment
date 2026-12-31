@@ -16,6 +16,7 @@ from backend.app.services.comms_service import (
     reingest_document_version,
 )
 from backend.app.services.excel_template_service import build_standard_rfx_excel_template
+from backend.app.services.line_import_service import commit_rfx_line_import, preview_rfx_line_import
 from backend.app.services.questionnaire_service import (
     QuestionnaireLockedError,
     add_rfx_question,
@@ -209,6 +210,33 @@ def download_vendor_template(rfx_id: UUID) -> Response:
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.post("/lines/import-preview", summary="Extract preview RFx line items from uploaded BOQ/spec file (zero DB writes)")
+async def import_lines_preview(rfx_id: UUID, file: UploadFile = File(...)) -> dict[str, Any]:
+    _require_active(rfx_id)
+    raw = await file.read()
+    try:
+        return preview_rfx_line_import(rfx_id, file.filename or "boq.xlsx", raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+class ImportLinesCommitRequest(BaseModel):
+    lines: list[dict[str, Any]] = Field(..., min_length=1)
+
+
+@router.post("/lines/import-commit", status_code=201, summary="Append previewed line items to an active RFx")
+def import_lines_commit(rfx_id: UUID, body: ImportLinesCommitRequest) -> dict[str, Any]:
+    _require_active(rfx_id)
+    try:
+        return commit_rfx_line_import(rfx_id, body.lines)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.post("/approve")
