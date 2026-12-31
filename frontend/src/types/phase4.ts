@@ -63,6 +63,14 @@ export interface AwardScenario {
   name: string;
   feasible: boolean;
   reason?: string;
+  constraints?: {
+    qualified_only?: boolean;
+    max_vendors?: number | null;
+    excluded_vendors?: string[];
+    apply_conditional_discounts?: boolean;
+    default_freight_assumption_inr_pc?: string | null;
+    use_landed_if_known?: boolean;
+  };
   total_cost_inr: string;
   covered_lines: number;
   total_lines: number;
@@ -78,6 +86,22 @@ export interface AwardScenario {
   assumptions: string[];
   open_material_issues: { id: string; severity: string; title: string }[];
   allocations: AwardAllocation[];
+}
+
+export interface FinalAwardRecord {
+  scenario_id: string;
+  scenario_name: string;
+  total_cost_inr: string;
+  covered_lines: number;
+  total_lines: number;
+  is_provisional: boolean;
+  provisional_reasons: string[];
+  vendor_split: Record<string, { name: string; lines_won: number; total_inr: string }>;
+  awarded_at: string | null;
+  awarded_by: string;
+  award_note: string;
+  decision_id: string | null;
+  status: string;
 }
 
 export interface AwardMemoResponse {
@@ -96,4 +120,5 @@ export interface AwardMemoResponse {
   }[];
   is_provisional: boolean;
   provisional_reasons: string[];
+  final_award?: FinalAwardRecord | null;
 }

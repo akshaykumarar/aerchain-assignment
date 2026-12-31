@@ -157,7 +157,7 @@ HOST=127.0.0.1 BACKEND_PORT=8001 FRONTEND_PORT=5174 ./start.sh
 | **Comparison Grid** | Side-by-side normalized vendor quote matrix with status badges and the Evidence Drawer |
 | **Issues** | Open ambiguities, missing data, conditional terms, injection flags, and immutable Decision Log |
 | **Analyst** | Plain-English Q&A over read-only PostgreSQL views with verified figures, charts, and `XLSX`/`CSV`/`PDF` exports |
-| **Award Memo** | Side-by-side Award Memo (standalone & split scenarios, conditional rebate impact, `PROVISIONAL` gate) and live **Talk with Analyst** panel with clickable clarifying follow-up questions |
+| **Award Memo** | Side-by-side Award Memo (standalone & split scenarios, conditional rebate impact, `PROVISIONAL` gate, and **Finalize Award** with immutable approval log + `AWARDED` dashboard status) and live **Talk with Analyst** panel with clickable clarifying follow-up questions |
 
 ---
 

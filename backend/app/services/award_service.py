@@ -484,4 +484,169 @@ def build_award_memo(rfx_id: UUID) -> dict[str, Any]:
         "qualification_gate": qual_table,
         "is_provisional": recommended["is_provisional"],
         "provisional_reasons": recommended["provisional_reasons"],
+        "final_award": get_final_award(rfx_id),
     }
+
+
+def get_final_award(rfx_id: UUID) -> dict[str, Any] | None:
+    """Return the persisted final award record and vendor split for an RFx, if awarded."""
+    with get_conn(read_only=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT r.status, r.rfx_number, r.awarded_scenario_id, r.awarded_at, r.awarded_by, r.award_note,
+                       s.name AS scenario_name, s.total_cost_inr, s.covered_lines_count, s.total_lines_count,
+                       s.is_provisional, s.provisional_reasons_jsonb, s.constraints_jsonb
+                FROM rfx r
+                LEFT JOIN award_scenarios s ON s.id = r.awarded_scenario_id AND s.deleted_at IS NULL
+                WHERE r.id = %s AND r.deleted_at IS NULL
+                """,
+                (rfx_id,),
+            )
+            row = cur.fetchone()
+            if not row or not row.get("awarded_scenario_id"):
+                return None
+
+            sid: UUID = row["awarded_scenario_id"]
+            cur.execute(
+                """
+                SELECT v.vendor_code, v.name AS vendor_name,
+                       COUNT(*) AS lines_won,
+                       SUM(aa.line_total_inr) AS total_inr
+                FROM award_allocations aa
+                JOIN vendors v ON v.id = aa.vendor_id
+                WHERE aa.scenario_id = %s AND aa.vendor_id IS NOT NULL AND aa.deleted_at IS NULL
+                GROUP BY v.vendor_code, v.name
+                ORDER BY v.vendor_code
+                """,
+                (sid,),
+            )
+            vendor_split: dict[str, dict[str, Any]] = {}
+            for vs in cur.fetchall():
+                vendor_split[vs["vendor_code"]] = {
+                    "name": vs["vendor_name"],
+                    "lines_won": int(vs["lines_won"]),
+                    "total_inr": str(_q2(Decimal(str(vs["total_inr"] or "0")))),
+                }
+
+            cur.execute(
+                """
+                SELECT id FROM decisions
+                WHERE rfx_id = %s AND action_type = 'approve_award' AND target_id = %s
+                ORDER BY created_at DESC LIMIT 1
+                """,
+                (rfx_id, str(sid)),
+            )
+            dec_row = cur.fetchone()
+
+    return {
+        "scenario_id": str(sid),
+        "scenario_name": row["scenario_name"] or "Final Award",
+        "total_cost_inr": str(_q2(Decimal(str(row["total_cost_inr"] or "0")))),
+        "covered_lines": int(row["covered_lines_count"] or 0),
+        "total_lines": int(row["total_lines_count"] or 0),
+        "is_provisional": bool(row["is_provisional"]),
+        "provisional_reasons": row["provisional_reasons_jsonb"] or [],
+        "constraints": row["constraints_jsonb"] or {},
+        "vendor_split": vendor_split,
+        "awarded_at": row["awarded_at"].isoformat() if row["awarded_at"] else None,
+        "awarded_by": row["awarded_by"] or "buyer",
+        "award_note": row["award_note"] or "",
+        "decision_id": str(dec_row["id"]) if dec_row else None,
+        "status": row["status"],
+    }
+
+
+def finalize_award(
+    rfx_id: UUID,
+    constraints: ScenarioConstraints,
+    *,
+    rationale: str,
+    approved_by: str = "buyer",
+    acknowledge_provisional: bool = False,
+) -> dict[str, Any]:
+    """Persist a final award scenario, mark RFx as 'awarded', and log immutable audit trail."""
+    clean_rationale = (rationale or "").strip()
+    if len(clean_rationale) < 5:
+        raise ValueError("Please provide an award approval rationale (at least 5 characters).")
+    approver = (approved_by or "buyer").strip()[:120] or "buyer"
+
+    solved = run_award_scenario(rfx_id, constraints, persist=True)
+    if not solved.get("feasible") or not solved.get("scenario_id") or int(solved.get("covered_lines") or 0) == 0:
+        raise ValueError("Cannot finalize an infeasible award scenario with zero covered lines.")
+    if solved.get("is_provisional") and not acknowledge_provisional:
+        raise ValueError(
+            "This scenario has open provisional conditions. Check acknowledgement before finalizing."
+        )
+
+    scenario_uuid = UUID(str(solved["scenario_id"]))
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT status, rfx_number, awarded_scenario_id FROM rfx WHERE id = %s AND deleted_at IS NULL", (rfx_id,))
+            rfx_row = cur.fetchone()
+            if not rfx_row:
+                raise KeyError("Active RFx not found.")
+            prev_status = rfx_row["status"]
+            prev_sid = str(rfx_row["awarded_scenario_id"]) if rfx_row["awarded_scenario_id"] else None
+            rfx_num = int(rfx_row["rfx_number"])
+
+            cur.execute(
+                """
+                UPDATE rfx
+                SET status = 'awarded',
+                    awarded_scenario_id = %s,
+                    awarded_at = NOW(),
+                    awarded_by = %s,
+                    award_note = %s,
+                    updated_at = NOW()
+                WHERE id = %s
+                """,
+                (scenario_uuid, approver, clean_rationale, rfx_id),
+            )
+
+            new_val = {
+                "status": "awarded",
+                "awarded_scenario_id": str(scenario_uuid),
+                "scenario_name": solved["name"],
+                "total_cost_inr": solved["total_cost_inr"],
+                "covered_lines": solved["covered_lines"],
+                "total_lines": solved["total_lines"],
+                "vendor_split": solved["vendor_split"],
+                "is_provisional": solved["is_provisional"],
+            }
+            cur.execute(
+                """
+                INSERT INTO decisions (
+                    rfx_id, action_type, target_table, target_id,
+                    previous_value_jsonb, new_value_jsonb, rationale, actor
+                )
+                VALUES (%s, 'approve_award', 'award_scenarios', %s, %s::jsonb, %s::jsonb, %s, %s)
+                RETURNING id
+                """,
+                (
+                    rfx_id,
+                    str(scenario_uuid),
+                    json.dumps({"status": prev_status, "awarded_scenario_id": prev_sid}),
+                    json.dumps(new_val),
+                    clean_rationale,
+                    approver,
+                ),
+            )
+            dec_id = cur.fetchone()["id"]
+
+            cur.execute(
+                """
+                INSERT INTO audit_events (rfx_id, rfx_number, entity_type, entity_id, event_type, actor, reason, metadata_jsonb)
+                VALUES (%s, %s, 'rfx', %s, 'award_finalized', %s, %s, %s::jsonb)
+                """,
+                (
+                    rfx_id,
+                    rfx_num,
+                    scenario_uuid,
+                    approver,
+                    clean_rationale,
+                    json.dumps({"scenario_name": solved["name"], "total_cost_inr": solved["total_cost_inr"], "decision_id": str(dec_id)}),
+                ),
+            )
+
+    return get_final_award(rfx_id) or {}

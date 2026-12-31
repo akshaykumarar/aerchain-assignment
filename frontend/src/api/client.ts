@@ -305,6 +305,33 @@ export async function runCustomScenario(
   return res.json();
 }
 
+export async function finalizeAward(
+  rfxId: string,
+  payload: {
+    name: string;
+    qualified_only: boolean;
+    max_vendors: number | null;
+    excluded_vendors: string[];
+    apply_conditional_discounts: boolean;
+    default_freight_assumption_inr_pc: string | null;
+    use_landed_if_known: boolean;
+    rationale: string;
+    approved_by: string;
+    acknowledge_provisional: boolean;
+  }
+): Promise<import("../types/phase4").FinalAwardRecord> {
+  const res = await fetch(`/api/rfx/${rfxId}/award/finalize`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.detail || `Finalize award failed (${res.status})`);
+  }
+  return res.json();
+}
+
 export type RandomRfxSpendBand = "small_25l_1cr" | "mid_1cr_4cr" | "large_4cr_10cr";
 
 export type RandomRfxThemeKey =

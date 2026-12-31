@@ -9,7 +9,13 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from backend.app.services.award_service import ScenarioConstraints, build_award_memo, run_award_scenario
+from backend.app.services.award_service import (
+    ScenarioConstraints,
+    build_award_memo,
+    finalize_award,
+    get_final_award,
+    run_award_scenario,
+)
 from backend.app.services.issue_service import (
     get_currency_config,
     list_decisions,
@@ -159,6 +165,54 @@ def get_award_memo(rfx_id: UUID) -> dict[str, Any]:
     """Generate defensible Award Memo with 5 comparison scenarios and PROVISIONAL gate."""
     _require_active(rfx_id)
     return build_award_memo(rfx_id)
+
+
+class FinalizeAwardRequest(BaseModel):
+    name: str = "Final Award"
+    qualified_only: bool = True
+    max_vendors: int | None = Field(None, ge=1)
+    excluded_vendors: list[str] = Field(default_factory=list)
+    apply_conditional_discounts: bool = True
+    default_freight_assumption_inr_pc: Decimal | None = None
+    use_landed_if_known: bool = True
+    rationale: str = Field(..., min_length=5, max_length=1000)
+    approved_by: str = Field("buyer", max_length=120)
+    acknowledge_provisional: bool = False
+
+
+@router.get("/award/final", summary="Get finalized award record for an RFx")
+def get_final_award_endpoint(rfx_id: UUID) -> dict[str, Any]:
+    """Return the confirmed final award snapshot, or null if not yet awarded."""
+    _require_active(rfx_id)
+    rec = get_final_award(rfx_id)
+    return {"awarded": rec is not None, "final_award": rec}
+
+
+@router.post("/award/finalize", summary="Finalize and approve the award for selected vendor(s)")
+def finalize_award_endpoint(rfx_id: UUID, body: FinalizeAwardRequest) -> dict[str, Any]:
+    """Persist the final award allocation, mark RFx as 'awarded', and record immutable approval."""
+    _require_active(rfx_id)
+    constraints = ScenarioConstraints(
+        name=body.name,
+        qualified_only=body.qualified_only,
+        max_vendors=body.max_vendors,
+        excluded_vendors=tuple(body.excluded_vendors),
+        apply_conditional_discounts=body.apply_conditional_discounts,
+        default_freight_assumption_inr_pc=body.default_freight_assumption_inr_pc,
+        use_landed_if_known=body.use_landed_if_known,
+    )
+    try:
+        return finalize_award(
+            rfx_id,
+            constraints,
+            rationale=body.rationale,
+            approved_by=body.approved_by,
+            acknowledge_provisional=body.acknowledge_provisional,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.post("/award/scenario")

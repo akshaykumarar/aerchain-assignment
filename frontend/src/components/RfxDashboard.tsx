@@ -222,8 +222,10 @@ export function RfxDashboard({
                       fontSize: 10,
                       padding: "2px 6px",
                       borderRadius: 3,
-                      background: isActive ? "#e4fbf7" : "#fef3c7",
-                      color: isActive ? "#065f46" : "#92400e",
+                      background: !isActive ? "#fef3c7" : rfx.status === "awarded" ? "#dcfce7" : "#e4fbf7",
+                      color: !isActive ? "#92400e" : rfx.status === "awarded" ? "#166534" : "#065f46",
+                      border: rfx.status === "awarded" && isActive ? "1px solid #86efac" : "1px solid transparent",
+                      fontWeight: rfx.status === "awarded" ? 600 : 500,
                       textTransform: "uppercase",
                       flexShrink: 0,
                     }}

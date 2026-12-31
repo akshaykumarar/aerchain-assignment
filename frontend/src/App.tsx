@@ -554,7 +554,15 @@ export function App() {
           <div className="award-split-layout">
             <div style={{ minWidth: 0 }}>
               <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>Award Memo</div>
-              <AwardMemoView rfxId={data.rfx.id} displayRef={data.rfx.display_ref} />
+              <AwardMemoView
+                rfxId={data.rfx.id}
+                displayRef={data.rfx.display_ref}
+                onAwarded={async () => {
+                  setToast(`${data.rfx.display_ref} award finalized and recorded in the immutable decision log.`);
+                  await loadData(data.rfx.id);
+                  await loadDashboardLists(searchQuery);
+                }}
+              />
             </div>
             <div className="award-analyst-pane">
               <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>Talk with Analyst</div>

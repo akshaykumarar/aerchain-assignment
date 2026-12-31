@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS rfx (
     category                    TEXT NOT NULL DEFAULT 'Corrugated Packaging',
     description                 TEXT NOT NULL DEFAULT '',
     status                      TEXT NOT NULL DEFAULT 'draft'
-                                CHECK (status IN ('draft', 'approved', 'closed')),
+                                CHECK (status IN ('draft', 'approved', 'awarded', 'closed')),
     current_version_num         INTEGER NOT NULL DEFAULT 1,
     currency_base               TEXT NOT NULL DEFAULT 'INR',
     delivery_location           TEXT NOT NULL DEFAULT '',
@@ -826,6 +826,17 @@ BEGIN
     ALTER TABLE rfx_line_items
         ADD COLUMN IF NOT EXISTS category_tags_jsonb JSONB NOT NULL DEFAULT '[]'::jsonb;
 
+    -- Final Award state columns & expanded rfx.status CHECK constraint
+    ALTER TABLE rfx
+        ADD COLUMN IF NOT EXISTS awarded_scenario_id UUID REFERENCES award_scenarios(id) ON DELETE RESTRICT,
+        ADD COLUMN IF NOT EXISTS awarded_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS awarded_by TEXT,
+        ADD COLUMN IF NOT EXISTS award_note TEXT NOT NULL DEFAULT '';
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.rfx')::regclass AND conname = 'rfx_status_check') THEN
+        ALTER TABLE rfx DROP CONSTRAINT rfx_status_check;
+    END IF;
+    ALTER TABLE rfx ADD CONSTRAINT rfx_status_check CHECK (status IN ('draft', 'approved', 'awarded', 'closed'));
+
     -- Expand audit_events.event_type and decisions.action_type CHECK constraints idempotently
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.audit_events')::regclass AND conname = 'audit_events_event_type_check') THEN
         ALTER TABLE audit_events DROP CONSTRAINT audit_events_event_type_check;
@@ -841,7 +852,8 @@ BEGIN
         'vendor_note_created', 'vendor_note_cleaned', 'vendor_note_updated',
         'vendor_profile_updated', 'questionnaire_updated', 'template_downloaded',
         'relative_rule_resolved', 'tco_config_updated',
-        'org_profile_updated', 'org_office_saved', 'rfx_office_changed'
+        'org_profile_updated', 'org_office_saved', 'rfx_office_changed',
+        'award_finalized'
     ));
 
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = (cur_schema || '.decisions')::regclass AND conname = 'decisions_action_type_check') THEN
