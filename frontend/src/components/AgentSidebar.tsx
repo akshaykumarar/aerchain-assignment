@@ -297,7 +297,37 @@ export function AgentSidebar({
   const [busy, setBusy] = useState(false);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [actionStates, setActionStates] = useState<Record<string, { state: "idle" | "running" | "done" | "dismissed" | "error"; note?: string }>>({});
+  const [actionStates, setActionStates] = useState<
+    Record<string, { state: "idle" | "running" | "done" | "dismissed" | "error"; note?: string; completedAt?: string }>
+  >(() => {
+    try {
+      const raw = window.localStorage.getItem(`rfx_agent_action_states_${rfxId}`);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, { state: "done" | "dismissed"; note?: string; completedAt?: string }>;
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
+  useEffect(() => {
+    try {
+      const persistable: Record<string, { state: "done" | "dismissed"; note?: string; completedAt?: string }> = {};
+      for (const [k, v] of Object.entries(actionStates)) {
+        if (v.state === "done" || v.state === "dismissed") persistable[k] = { state: v.state, note: v.note, completedAt: v.completedAt };
+      }
+      window.localStorage.setItem(`rfx_agent_action_states_${rfxId}`, JSON.stringify(persistable));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [actionStates, rfxId]);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(`rfx_agent_action_states_${rfxId}`);
+      setActionStates(raw ? JSON.parse(raw) : {});
+    } catch {
+      setActionStates({});
+    }
+  }, [rfxId]);
   const [promptAnswers, setPromptAnswers] = useState<Record<string, string>>({});
   const [unreadUpdates, setUnreadUpdates] = useState(0);
   const [isAtBottom, setIsAtBottom] = useState(true);
@@ -889,7 +919,14 @@ export function AgentSidebar({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.detail || `Action failed (${res.status})`);
-      setActionStates((prev) => ({ ...prev, [key]: { state: "done", note: `Executed (${p.action_kind.replace(/_/g, " ")}) — logged immutably.` } }));
+      setActionStates((prev) => ({
+        ...prev,
+        [key]: {
+          state: "done",
+          note: `Executed (${p.action_kind.replace(/_/g, " ")}) — logged immutably.`,
+          completedAt: new Date().toISOString(),
+        },
+      }));
       onPushLog({ title: `Action executed: ${p.title}`, detail: `${p.action_kind} succeeded`, status: "success" });
       await Promise.all([loadChecklist(), loadReviewSummary(), onMutated()]);
     } catch (e) {
@@ -1381,6 +1418,49 @@ export function AgentSidebar({
             </div>
           )}
 
+          {filter === "actions" && (() => {
+            let pCount = 0;
+            let dCount = 0;
+            let cCount = 0;
+            for (const m of messages) {
+              const acts = m.proposed_actions || m.basis?.proposed_actions || [];
+              acts.forEach((p, pi) => {
+                const st = actionStates[`${m.id}:${p.proposal_id || pi}`]?.state || "idle";
+                if (st === "done") dCount += 1;
+                else if (st === "dismissed") cCount += 1;
+                else pCount += 1;
+              });
+            }
+            if (pCount + dCount + cCount === 0) return null;
+            return (
+              <div
+                style={{
+                  display: "flex",
+                  gap: 6,
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  padding: "6px 8px",
+                  background: "#f8fafc",
+                  border: "1px solid var(--hairline)",
+                  borderRadius: 4,
+                  fontSize: 10.5,
+                }}
+              >
+                <span className="status-pill derived" style={{ fontSize: 9.5, padding: "1px 6px" }}>
+                  Pending: {pCount}
+                </span>
+                <span className="status-pill buyer_confirmed" style={{ fontSize: 9.5, padding: "1px 6px" }}>
+                  Completed: {dCount}
+                </span>
+                {cCount > 0 && (
+                  <span className="status-pill missing" style={{ fontSize: 9.5, padding: "1px 6px" }}>
+                    Cancelled: {cCount}
+                  </span>
+                )}
+              </div>
+            );
+          })()}
+
           {timelineItems.map((entry) => {
             if (entry.type === "log") {
               const lg = entry.log;
@@ -1546,11 +1626,101 @@ export function AgentSidebar({
 
                 {actions.map((p, pi) => {
                   const aKey = `${m.id}:${p.proposal_id || pi}`;
-                  const st = actionStates[aKey]?.state || "idle";
+                  const aRec = actionStates[aKey];
+                  const st = aRec?.state || "idle";
+
+                  // Completed / executed action: compact emerald receipt row (distinct from pending cards)
+                  if (st === "done") {
+                    return (
+                      <details
+                        key={aKey}
+                        style={{
+                          marginTop: 8,
+                          padding: "7px 10px",
+                          background: "#ecfdf5",
+                          border: "1px solid #6ee7b7",
+                          borderLeft: "3px solid #059669",
+                          borderRadius: 4,
+                        }}
+                      >
+                        <summary
+                          style={{
+                            listStyle: "none",
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 8,
+                          }}
+                        >
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 11.5, color: "#065f46" }}>
+                            <CheckCircle2 size={13} style={{ flexShrink: 0, color: "#059669" }} />
+                            <strong style={{ fontSize: 9.5, letterSpacing: "0.06em", textTransform: "uppercase" }}>Completed</strong>
+                            <span style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</span>
+                          </span>
+                          <span className="mono" style={{ fontSize: 9.5, color: "#047857", flexShrink: 0 }}>
+                            {aRec?.completedAt ? new Date(aRec.completedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Done"} · Details
+                          </span>
+                        </summary>
+                        <div style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid #a7f3d0", fontSize: 11, color: "#065f46", display: "grid", gap: 3 }}>
+                          <div><strong>Action:</strong> {p.action_kind.replace(/_/g, " ")}{p.action ? ` (${p.action})` : ""}</div>
+                          <div>{p.summary}</div>
+                          {aRec?.note && <div className="mono" style={{ fontSize: 10 }}>{aRec.note}</div>}
+                        </div>
+                      </details>
+                    );
+                  }
+
+                  // Cancelled / dismissed action: compact muted slate receipt
+                  if (st === "dismissed") {
+                    return (
+                      <details
+                        key={aKey}
+                        style={{
+                          marginTop: 8,
+                          padding: "6px 10px",
+                          background: "#f1f5f9",
+                          border: "1px solid #cbd5e1",
+                          borderLeft: "3px solid #64748b",
+                          borderRadius: 4,
+                        }}
+                      >
+                        <summary
+                          style={{
+                            listStyle: "none",
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 8,
+                          }}
+                        >
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 11.5, color: "#475569" }}>
+                            <XCircle size={13} style={{ flexShrink: 0, color: "#64748b" }} />
+                            <strong style={{ fontSize: 9.5, letterSpacing: "0.06em", textTransform: "uppercase" }}>Cancelled</strong>
+                            <span style={{ textDecoration: "line-through", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</span>
+                          </span>
+                          <span className="mono" style={{ fontSize: 9.5, color: "#64748b", flexShrink: 0 }}>
+                            {aRec?.completedAt ? new Date(aRec.completedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Skipped"}
+                          </span>
+                        </summary>
+                        <div style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid #cbd5e1", fontSize: 11, color: "#475569" }}>
+                          {p.summary}
+                        </div>
+                      </details>
+                    );
+                  }
+
+                  // Pending / running / error action: prominent interactive card
                   return (
-                    <div key={aKey} style={{ marginTop: 8, padding: "8px 10px", background: st === "done" ? "#e4fbf7" : "#f8fafc", border: "1px solid var(--hairline-strong)", borderRadius: 4 }}>
-                      <div className="eyebrow" style={{ fontSize: 9.5, color: "#2e2689" }}>
-                        Action · {p.action_kind.replace(/_/g, " ")}{p.action ? ` (${p.action})` : ""}
+                    <div key={aKey} style={{ marginTop: 8, padding: "8px 10px", background: "#f8fafc", border: "1px solid var(--hairline-strong)", borderLeft: "3px solid #4f46e5", borderRadius: 4 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                        <div className="eyebrow" style={{ fontSize: 9.5, color: "#2e2689" }}>
+                          Action Required · {p.action_kind.replace(/_/g, " ")}{p.action ? ` (${p.action})` : ""}
+                        </div>
+                        {st === "error" && (
+                          <span className="status-pill ambiguous" style={{ fontSize: 9, padding: "1px 5px" }}>Failed</span>
+                        )}
                       </div>
                       <div style={{ fontSize: 12, fontWeight: 500, marginTop: 2 }}>{p.title}</div>
                       <div style={{ fontSize: 11.5, color: "var(--body-muted)", marginTop: 2 }}>{p.summary}</div>
@@ -1571,7 +1741,7 @@ export function AgentSidebar({
                             <button type="button" className="btn-outline" style={{ padding: "4px 8px", fontSize: 10.5 }} onClick={() => openProposalExplain(aKey, p)}>
                               <HelpCircle size={11} /> Explain
                             </button>
-                            <button type="button" className="btn-outline" style={{ padding: "4px 10px", fontSize: 10.5 }} onClick={() => setActionStates((prev) => ({ ...prev, [aKey]: { state: "dismissed" } }))}>
+                            <button type="button" className="btn-outline" style={{ padding: "4px 10px", fontSize: 10.5 }} onClick={() => setActionStates((prev) => ({ ...prev, [aKey]: { state: "dismissed", completedAt: new Date().toISOString() } }))}>
                               Cancel
                             </button>
                           </div>
@@ -1611,16 +1781,12 @@ export function AgentSidebar({
                             </div>
                           )}
                         </div>
-                      ) : st === "running" ? (
-                        <div style={{ marginTop: 6, fontSize: 11 }}><InlineSpinner size={11} /> Executing…</div>
                       ) : (
-                        <span className={`status-pill ${st === "done" ? "buyer_confirmed" : "missing"}`} style={{ marginTop: 6, fontSize: 9.5 }}>
-                          {st === "done" ? "Executed" : "Cancelled"}
-                        </span>
+                        <div style={{ marginTop: 6, fontSize: 11 }}><InlineSpinner size={11} /> Executing…</div>
                       )}
-                      {actionStates[aKey]?.note && (
-                        <div className="mono" style={{ fontSize: 10.5, marginTop: 4, color: st === "error" ? "#991b1b" : "#065f46" }}>
-                          {actionStates[aKey]?.note}
+                      {aRec?.note && st === "error" && (
+                        <div className="mono" style={{ fontSize: 10.5, marginTop: 4, color: "#991b1b" }}>
+                          {aRec.note}
                         </div>
                       )}
                     </div>

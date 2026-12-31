@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, ArrowDown, CheckCircle2, Download, Send, Sparkles, Terminal } from "lucide-react";
+import { AlertTriangle, ArrowDown, CheckCircle2, Download, Send, Sparkles, Terminal, XCircle } from "lucide-react";
 import { InlineSpinner, LoadingBanner } from "./LoadingState";
 
 interface AnalystTable {
@@ -155,7 +155,27 @@ export function AnalystView({
   const [error, setError] = useState<string | null>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [actionStates, setActionStates] = useState<Record<string, { state: "idle" | "running" | "done" | "dismissed" | "error"; note?: string }>>({});
+  const [actionStates, setActionStates] = useState<
+    Record<string, { state: "idle" | "running" | "done" | "dismissed" | "error"; note?: string; completedAt?: string }>
+  >(() => {
+    try {
+      const raw = window.localStorage.getItem(`rfx_agent_action_states_${rfxId}`);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  useEffect(() => {
+    try {
+      const persistable: Record<string, { state: "done" | "dismissed"; note?: string; completedAt?: string }> = {};
+      for (const [k, v] of Object.entries(actionStates)) {
+        if (v.state === "done" || v.state === "dismissed") persistable[k] = { state: v.state, note: v.note, completedAt: v.completedAt };
+      }
+      window.localStorage.setItem(`rfx_agent_action_states_${rfxId}`, JSON.stringify(persistable));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [actionStates, rfxId]);
   const [feedbackOpen, setFeedbackOpen] = useState<Record<string, boolean>>({});
   const [feedbackDraft, setFeedbackDraft] = useState<Record<string, string>>({});
 
@@ -292,7 +312,14 @@ export function AnalystView({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.detail || `Action failed (${res.status})`);
-      setActionStates((prev) => ({ ...prev, [key]: { state: "done", note: `Executed (${p.action_kind.replace(/_/g, " ")}) — audit logged.` } }));
+      setActionStates((prev) => ({
+        ...prev,
+        [key]: {
+          state: "done",
+          note: `Executed (${p.action_kind.replace(/_/g, " ")}) — audit logged.`,
+          completedAt: new Date().toISOString(),
+        },
+      }));
       if (onActionExecuted) await onActionExecuted();
     } catch (e) {
       setActionStates((prev) => ({ ...prev, [key]: { state: "error", note: e instanceof Error ? e.message : "Failed" } }));
@@ -459,13 +486,75 @@ export function AnalystView({
                 <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
                   {actions.map((p, pIdx) => {
                     const key = `${m.id}:${p.proposal_id || pIdx}`;
-                    const st = actionStates[key]?.state || "idle";
+                    const rec = actionStates[key];
+                    const st = rec?.state || "idle";
+
+                    if (st === "done") {
+                      return (
+                        <details
+                          key={key}
+                          style={{
+                            padding: "8px 12px",
+                            background: "#ecfdf5",
+                            border: "1px solid #6ee7b7",
+                            borderLeft: "3px solid #059669",
+                            borderRadius: 4,
+                          }}
+                        >
+                          <summary style={{ listStyle: "none", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "#065f46" }}>
+                              <CheckCircle2 size={14} style={{ color: "#059669", flexShrink: 0 }} />
+                              <strong style={{ fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase" }}>Completed</strong>
+                              <span style={{ fontWeight: 500 }}>{p.title}</span>
+                            </span>
+                            <span className="mono" style={{ fontSize: 10, color: "#047857" }}>
+                              {rec?.completedAt ? new Date(rec.completedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Done"} · Details
+                            </span>
+                          </summary>
+                          <div style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid #a7f3d0", fontSize: 11.5, color: "#065f46", display: "grid", gap: 3 }}>
+                            <div><strong>Action:</strong> {p.action_kind.replace(/_/g, " ")}{p.action ? ` (${p.action})` : ""}</div>
+                            <div>{p.summary}</div>
+                            {rec?.note && <div className="mono" style={{ fontSize: 10.5 }}>{rec.note}</div>}
+                          </div>
+                        </details>
+                      );
+                    }
+
+                    if (st === "dismissed") {
+                      return (
+                        <details
+                          key={key}
+                          style={{
+                            padding: "7px 12px",
+                            background: "#f1f5f9",
+                            border: "1px solid #cbd5e1",
+                            borderLeft: "3px solid #64748b",
+                            borderRadius: 4,
+                          }}
+                        >
+                          <summary style={{ listStyle: "none", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, color: "#475569" }}>
+                              <XCircle size={14} style={{ color: "#64748b", flexShrink: 0 }} />
+                              <strong style={{ fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase" }}>Dismissed</strong>
+                              <span style={{ textDecoration: "line-through" }}>{p.title}</span>
+                            </span>
+                            <span className="mono" style={{ fontSize: 10, color: "#64748b" }}>
+                              {rec?.completedAt ? new Date(rec.completedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Skipped"}
+                            </span>
+                          </summary>
+                          <div style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid #cbd5e1", fontSize: 11.5, color: "#475569" }}>
+                            {p.summary}
+                          </div>
+                        </details>
+                      );
+                    }
+
                     return (
-                      <div key={key} style={{ padding: "10px 12px", background: st === "done" ? "#e4fbf7" : "#f8fafc", border: "1px solid var(--hairline-strong)", borderRadius: 4 }}>
+                      <div key={key} style={{ padding: "10px 12px", background: "#f8fafc", border: "1px solid var(--hairline-strong)", borderLeft: "3px solid #4f46e5", borderRadius: 4 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                           <div>
                             <div className="eyebrow" style={{ color: "#2e2689" }}>
-                              Proposed Action · {p.action_kind.replace(/_/g, " ")}{p.action ? ` (${p.action})` : ""}
+                              Action Required · {p.action_kind.replace(/_/g, " ")}{p.action ? ` (${p.action})` : ""}
                             </div>
                             <div style={{ fontSize: 13, fontWeight: 500, marginTop: 2 }}>{p.title}</div>
                           </div>
@@ -477,16 +566,12 @@ export function AnalystView({
                               <button type="button" className="btn-outline" onClick={() => setFeedbackOpen((prev) => ({ ...prev, [key]: !prev[key] }))}>
                                 Feedback / Other Task
                               </button>
-                              <button type="button" className="btn-outline" onClick={() => setActionStates((prev) => ({ ...prev, [key]: { state: "dismissed" } }))}>
+                              <button type="button" className="btn-outline" onClick={() => setActionStates((prev) => ({ ...prev, [key]: { state: "dismissed", completedAt: new Date().toISOString() } }))}>
                                 Dismiss
                               </button>
                             </div>
-                          ) : st === "running" ? (
-                            <span className="status-pill derived"><InlineSpinner size={11} /> Executing…</span>
                           ) : (
-                            <span className={`status-pill ${st === "done" ? "buyer_confirmed" : "missing"}`}>
-                              {st === "done" ? "Executed" : "Dismissed"}
-                            </span>
+                            <span className="status-pill derived"><InlineSpinner size={11} /> Executing…</span>
                           )}
                         </div>
                         <div style={{ fontSize: 12, color: "var(--body-muted)", marginTop: 4 }}>{p.summary}</div>
@@ -515,9 +600,9 @@ export function AnalystView({
                             </button>
                           </div>
                         )}
-                        {actionStates[key]?.note && (
-                          <div className="mono" style={{ fontSize: 11, marginTop: 4, color: st === "error" ? "#991b1b" : "#065f46" }}>
-                            {actionStates[key]?.note}
+                        {rec?.note && st === "error" && (
+                          <div className="mono" style={{ fontSize: 11, marginTop: 4, color: "#991b1b" }}>
+                            {rec.note}
                           </div>
                         )}
                       </div>
