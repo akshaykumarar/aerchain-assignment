@@ -1,4 +1,4 @@
-export type DocGroupKey = "getting-started" | "orders-sellers" | "evaluation" | "analysis-sharing" | "reference";
+export type DocGroupKey = "agent-workers" | "getting-started" | "orders-sellers" | "evaluation" | "analysis-sharing" | "reference";
 
 export interface DocCallout {
   kind: "important" | "tip" | "stubbed";
@@ -38,6 +38,7 @@ export interface DocSection {
 }
 
 export const DOC_GROUPS: { key: DocGroupKey; label: string }[] = [
+  { key: "agent-workers", label: "Agent & Workers" },
   { key: "getting-started", label: "Getting Started" },
   { key: "orders-sellers", label: "Orders, Sellers & Comms" },
   { key: "evaluation", label: "Comparison & Controls" },
@@ -46,6 +47,276 @@ export const DOC_GROUPS: { key: DocGroupKey; label: string }[] = [
 ];
 
 export const DOC_SECTIONS: DocSection[] = [
+  {
+    id: "agent-sidebar-bulk",
+    group: "agent-workers",
+    title: "RFx Agent Sidebar, Capabilities & Bulk Decisions",
+    eyebrow: "Docked IDE-Style Workspace Agent · Start Here",
+    summary:
+      "Inside any active RFx (/rfx/{uuid}), a persistent, collapsible, drag-resizable (340px–640px, ⌘J / Ctrl+J) Agent Sidebar puts every RFx capability in 4 single-purpose tabs: Chat, Updates, Actions, and Review (no All tab). It supports click-to-attach Chat Context, auto-refreshing open items (resolved items vanish immediately), pinned Pending Your Answer prompts, inline Feedback / Other Task redirection, multi-purpose uploads, verified SQL/charts/exports, and 50+ item Bulk Decisions.",
+    keywords: [
+      "agent",
+      "capabilities",
+      "sidebar",
+      "cmd+j",
+      "ctrl+j",
+      "chat",
+      "updates",
+      "actions",
+      "review",
+      "chat context",
+      "checklist",
+      "explain",
+      "pending answer",
+      "feedback",
+      "bulk decide",
+      "50+",
+      "slash commands",
+      "skills",
+      "upload",
+      "receipts",
+    ],
+    callouts: [
+      {
+        kind: "important",
+        title: "Zero silent AI mutations",
+        body: "Modular RFx Agent Skills (Setup, Comms, Revisions, Commercial Controls, Award, and Sharing) propose structured confirmation cards inside the Actions tab. Nothing is written to PostgreSQL until the buyer clicks Confirm & Execute — or sends inline Feedback / Other Task instructions to adjust the plan.",
+      },
+      {
+        kind: "tip",
+        title: "Click any action or review item to load it as Chat Context",
+        body: "Clicking a card in the Actions or Review tab pins it as a Chat Context chip directly above the composer and switches straight to Chat. Every message you type automatically sends that item's structured metadata to the Agent, with a 1-click Execute shortcut for proposed actions and × to clear context.",
+      },
+    ],
+    tables: [
+      {
+        caption: "4 Single-Purpose Agent Sidebar Tabs (no All tab)",
+        columns: ["Tab", "What Appears Here", "Live Behavior"],
+        rows: [
+          ["Chat", "Conversation messages, verified prose numbers, charts, tables, interactive prompts, and follow-up chips.", "Action cards never clutter Chat (only a compact '→ N pending action(s) moved to Actions tab' chip appears). Unanswered replies stay pinned in Pending Your Answer above the composer."],
+          ["Updates", "Live session logs (SUCCESS, FAILURE, WARNING, INFO) and failed AI runs.", "Incremental polling pauses automatically on hidden tabs or HTTP 404 (with manual Retry). Clear button resets session logs."],
+          ["Actions", "Unresolved proposed actions and live Pending Actions Checklist items ONLY.", "Auto-refreshes on tab switch + every 8s while visible. Once executed, dismissed, or resolved server-side, items disappear immediately. Click any card to attach it as Chat Context."],
+          ["Review", "Active non-zero grouped review pointers (pending revisions, new-vendor approvals, open issue groups).", "Auto-refreshes on tab switch + every 8s while visible. Once a group hits zero in PostgreSQL, it disappears automatically. Click any card to attach it as Chat Context, or open Bulk Decide / Explain / page deep links."],
+        ],
+      },
+    ],
+    steps: [
+      {
+        title: "Never lose track of Pending Your Answer",
+        detail: "Whenever the latest assistant turn waits on a choice, number, text reply, vendor, file upload, clarifying follow-up, or unconfirmed action, an amber Pending Your Answer banner stays pinned above the composer across scrolls, tab switches, and page reloads — with expected input-type pill, quick chips, Attach Expected File, and Jump ↑.",
+      },
+      {
+        title: "Redirect actions with Feedback / Other Task",
+        detail: "Every pending action card includes an inline Feedback / Other Task text input so you can modify scope (e.g., ask for a discount instead, handle only lines 1–20, or pivot tasks) without running the original proposal. In the Award Analyst view, completed/dismissed actions collapse into compact green/slate receipt rows persisted per RFx.",
+      },
+      {
+        title: "Resolve 50+ items cleanly with Bulk Decide",
+        detail: "From the Review tab, open Bulk Decide to filter open issues, price confirmations, unanswered questions, and pending revisions by search term or vendor. Apply per-row or bulk decisions with ONE consolidated recalculation (batches >10 items auto-queue onto the 2-worker PostgreSQL pool with HTTP 202).",
+      },
+      {
+        title: "Slash commands & multi-purpose uploads",
+        detail: "Type / in Chat for quick shortcuts (/review, /checklist, /compare, /issues, /revisions, /scorecard, /fx, /tco, /award, /export). Drag-drop or attach files as Vendor Quote, Certificate, Test Report, Questionnaire, New Vendor Quote, or Import RFx Lines (BOQ preview-then-commit).",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/agent/activity",
+        summary: "Incremental live RFx activity feed (uploads, extraction runs, decisions, background jobs, revisions).",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/activity?limit=35",
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/agent/checklist",
+        summary: "Live deterministic Pending Actions Checklist with blockers, material gaps, awaiting vendors, and readiness state.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/checklist",
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/agent/review-summary",
+        summary: "Grouped high-volume review queue summary with INR exposure, tailored interactive_options, and deep links.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/review-summary",
+      },
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/agent/decision-items?kind=issues",
+        summary: "List filterable decision items (issues | price_confirmations | unanswered_questions | pending_revisions) supporting 50+ rows.",
+        curlExample: 'curl "http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/decision-items?kind=issues"',
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/agent/bulk-decide",
+        summary: "Apply bulk buyer decisions with immutable logging and one consolidated recalculation (auto-queues batches >10 onto the 2-worker pool with HTTP 202).",
+        headers: "Content-Type: application/json",
+        bodyExample: JSON.stringify(
+          {
+            decisions: [{ kind: "issues", item_id: "<ISSUE_UUID>", action: "dismiss", rationale: "Confirmed non-applicable" }],
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/bulk-decide \
+  -H "Content-Type: application/json" \
+  -d '{"decisions":[{"kind":"issues","item_id":"<ISSUE_UUID>","action":"dismiss","rationale":"Confirmed non-applicable"}]}'`,
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/agent/execute-action",
+        summary: "Execute a buyer-confirmed action proposed by the modular RFx Agent Skills.",
+        headers: "Content-Type: application/json",
+        bodyExample: JSON.stringify(
+          {
+            action_kind: "resolve_issue",
+            target_id: "<ISSUE_UUID>",
+            action: "confirm",
+            rationale: "Verified against source document",
+            payload: {},
+          },
+          null,
+          2
+        ),
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/execute-action \
+  -H "Content-Type: application/json" \
+  -d '{"action_kind":"resolve_issue","target_id":"<ISSUE_UUID>","action":"confirm","rationale":"Verified against source document","payload":{}}'`,
+      },
+    ],
+    relatedIds: [
+      { id: "nl-analyst", label: "Natural-Language Analyst & Exports" },
+      { id: "worker-queue", label: "PostgreSQL 2-Worker Queue System" },
+    ],
+  },
+  {
+    id: "nl-analyst",
+    group: "agent-workers",
+    title: "Natural-Language Analyst, Follow-Ups & Exports",
+    eyebrow: "Docked RFx Agent Sidebar · Read & Verify",
+    summary:
+      "Ask open-ended procurement questions from any stage inside an active RFx using the docked collapsible RFx Agent Sidebar (⌘J / Ctrl+J). The Analyst uses a 12-turn tool-calling loop over 8 read-only PostgreSQL views plus the shared weighted scorecard (get_vendor_scorecard), opens scrolled to the most recent messages with a circular scroll-to-bottom arrow, verifies prose figures against persisted query_results, suggests clickable follow-up questions, renders bound charts, and exports exact XLSX, CSV, or PDF files.",
+    keywords: ["analyst", "chat", "sql", "chart", "export", "xlsx", "csv", "pdf", "tool trace", "verified numbers", "follow ups", "scorecard", "scroll to bottom", "sidebar"],
+    steps: [
+      {
+        title: "Open from any stage (⌘J / Ctrl+J)",
+        detail: "The Agent Sidebar stays docked beside all 6 stages inside /rfx/{uuid} and hides automatically on org-wide routes. When you scroll up to review older turns, a floating circular down-arrow button jumps smoothly back to the latest reply (showing an unread badge if new replies arrive).",
+      },
+      {
+        title: "Ask balanced ranking or scenario questions",
+        detail: "Use / slash commands, starter prompts, or free text across lines, vendors, weighted scorecard rankings, TCO, revisions, certificates, issues, or split scenarios. When input is needed, structured Interactive Prompt cards and clickable follow-up chips appear below the answer.",
+      },
+      {
+        title: "Verify numbers, inspect Tool Trace & export",
+        detail: "Every assistant reply displays a deterministic verification pill (X/Y figures verified). Expand Tool Trace to see the exact SQL/scorecard/scenario tool calls, and download XLSX, CSV, or PDF strictly from persisted query_results.",
+      },
+    ],
+    relatedIds: [
+      { id: "agent-sidebar-bulk", label: "Agent Sidebar, Pending Answers & Bulk Decisions" },
+      { id: "award-memo", label: "Weighted Scorecard & Award Memo" },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/rfx/{rfx_id}/analyst/sessions",
+        summary: "List existing Natural-Language Analyst sessions for an RFx.",
+        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/analyst/sessions",
+      },
+      {
+        method: "POST",
+        path: "/api/rfx/{rfx_id}/analyst/sessions",
+        summary: "Create or retrieve an Analyst session for an active RFx.",
+        curlExample: "curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/analyst/sessions",
+      },
+      {
+        method: "GET",
+        path: "/api/analyst/sessions/{session_id}/messages",
+        summary: "Load conversation turns, bound tables, chart specs, and verified-number audits.",
+        curlExample: "curl http://127.0.0.1:8000/api/analyst/sessions/<SESSION_UUID>/messages",
+      },
+      {
+        method: "POST",
+        path: "/api/analyst/sessions/{session_id}/ask",
+        summary: "Ask a natural-language question executed via read-only PostgreSQL views + prose number verifier.",
+        headers: "Content-Type: application/json",
+        curlExample: `curl -X POST http://127.0.0.1:8000/api/analyst/sessions/<SESSION_UUID>/ask \\
+  -H "Content-Type: application/json" \\
+  -d '{"question":"Compare total annual spend across all vendors with qualification status."}'`,
+      },
+      {
+        method: "GET",
+        path: "/api/analyst/exports/{query_result_id}?fmt=xlsx",
+        summary: "Download a result-bound export in xlsx, csv, or pdf format.",
+        curlExample: 'curl -OJ "http://127.0.0.1:8000/api/analyst/exports/<QUERY_RESULT_UUID>?fmt=xlsx"',
+      },
+    ],
+  },
+  {
+    id: "worker-queue",
+    group: "agent-workers",
+    title: "PostgreSQL 2-Worker Queue System (W:x/2 · Q:y)",
+    eyebrow: "Background Processing & Durability",
+    summary:
+      "Heavy tasks (reply uploads, re-ingests, document uploads, bulk decisions >10 items, /sudo triggers, invite generation, and QGenerator MCP runs) run durably inside PostgreSQL (background_jobs table using FOR UPDATE SKIP LOCKED) with 2 concurrent workers (worker-1, worker-2). No Redis or Celery is required.",
+    keywords: ["queue", "workers", "background jobs", "202", "async_job", "cancel", "retry", "heartbeat", "lease", "standalone worker", "skip locked"],
+    callouts: [
+      {
+        kind: "important",
+        title: "Uploads survive restarts",
+        body: "Original document binaries commit synchronously to immutable document_blobs BEFORE a job is enqueued. Recalculation uses transaction-scoped pg_advisory_xact_lock per RFx so both workers extract in parallel without racing on current normalized flags.",
+      },
+    ],
+    tables: [
+      {
+        caption: "Worker environment configuration (.env)",
+        columns: ["Variable", "Default", "Purpose"],
+        rows: [
+          ["WORKER_ENABLED", "true", "Start embedded worker threads inside the FastAPI lifespan."],
+          ["WORKER_CONCURRENCY", "2", "Maximum concurrent jobs (worker-1, worker-2); extras wait FIFO in DB."],
+          ["WORKER_POLL_INTERVAL_SECONDS", "2.0", "Idle poll fallback interval (new enqueues wake workers immediately)."],
+          ["WORKER_STALE_LEASE_SECONDS", "300", "Re-queue abandoned running jobs after heartbeat lease expires."],
+        ],
+      },
+    ],
+    steps: [
+      {
+        title: "Monitor live status via the topbar W:x/2 · Q:y pill",
+        detail: "Click the Queue badge in the header to inspect active jobs on worker-1 and worker-2, pending queue positions (#1, #2, …), durations, error details, Cancel, and Retry actions.",
+      },
+      {
+        title: "Run an optional standalone worker process",
+        detail: "Set WORKER_ENABLED=false on web replicas and run .venv/bin/python -m backend.app.worker to scale background processing separately against the same PostgreSQL queue.",
+      },
+    ],
+    apis: [
+      {
+        method: "GET",
+        path: "/api/jobs/workers",
+        summary: "Return live worker slot activity (worker-1, worker-2), queued count, and running/recent totals.",
+        curlExample: "curl http://127.0.0.1:8000/api/jobs/workers",
+      },
+      {
+        method: "GET",
+        path: "/api/jobs?rfx_id=&status=&limit=",
+        summary: "List durable background jobs with queue positions and timestamps.",
+        curlExample: 'curl "http://127.0.0.1:8000/api/jobs?limit=25"',
+      },
+      {
+        method: "GET",
+        path: "/api/jobs/{job_id}",
+        summary: "Inspect status, progress, result payload, or failure details for one job.",
+        curlExample: "curl http://127.0.0.1:8000/api/jobs/<JOB_UUID>",
+      },
+      {
+        method: "POST",
+        path: "/api/jobs/{job_id}/cancel",
+        summary: "Cancel a queued background job before execution completes.",
+        curlExample: "curl -X POST http://127.0.0.1:8000/api/jobs/<JOB_UUID>/cancel",
+      },
+      {
+        method: "POST",
+        path: "/api/jobs/{job_id}/retry",
+        summary: "Re-enqueue a failed or cancelled job onto the PostgreSQL queue.",
+        curlExample: "curl -X POST http://127.0.0.1:8000/api/jobs/<JOB_UUID>/retry",
+      },
+    ],
+  },
   {
     id: "overview",
     group: "getting-started",
@@ -930,68 +1201,6 @@ export const DOC_SECTIONS: DocSection[] = [
     ],
   },
   {
-    id: "nl-analyst",
-    group: "analysis-sharing",
-    title: "Natural-Language Analyst, Follow-Ups & Exports",
-    eyebrow: "Docked RFx Agent Sidebar · Read & Verify",
-    summary:
-      "Ask open-ended procurement questions from any stage inside an active RFx using the docked collapsible RFx Agent Sidebar (⌘J / Ctrl+J). The Analyst uses a 12-turn tool-calling loop over 8 read-only PostgreSQL views plus the shared weighted scorecard (get_vendor_scorecard), opens scrolled to the most recent messages with a circular scroll-to-bottom arrow, verifies prose figures against persisted query_results, suggests clickable follow-up questions, renders bound charts, and exports exact XLSX, CSV, or PDF files.",
-    keywords: ["analyst", "chat", "sql", "chart", "export", "xlsx", "csv", "pdf", "tool trace", "verified numbers", "follow ups", "scorecard", "scroll to bottom", "sidebar"],
-    steps: [
-      {
-        title: "Open from any stage (⌘J / Ctrl+J)",
-        detail: "The Agent Sidebar stays docked beside all 6 stages inside /rfx/{uuid} and hides automatically on org-wide routes. When you scroll up to review older turns, a floating circular down-arrow button jumps smoothly back to the latest reply (showing an unread badge if new replies arrive).",
-      },
-      {
-        title: "Ask balanced ranking or scenario questions",
-        detail: "Use / slash commands, starter prompts, or free text across lines, vendors, weighted scorecard rankings, TCO, revisions, certificates, issues, or split scenarios. When input is needed, structured Interactive Prompt cards and clickable follow-up chips appear below the answer.",
-      },
-      {
-        title: "Verify numbers, inspect Tool Trace & export",
-        detail: "Every assistant reply displays a deterministic verification pill (X/Y figures verified). Expand Tool Trace to see the exact SQL/scorecard/scenario tool calls, and download XLSX, CSV, or PDF strictly from persisted query_results.",
-      },
-    ],
-    relatedIds: [
-      { id: "agent-sidebar-bulk", label: "Agent Sidebar, Pending Answers & Bulk Decisions" },
-      { id: "award-memo", label: "Weighted Scorecard & Award Memo" },
-    ],
-    apis: [
-      {
-        method: "GET",
-        path: "/api/rfx/{rfx_id}/analyst/sessions",
-        summary: "List existing Natural-Language Analyst sessions for an RFx.",
-        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/analyst/sessions",
-      },
-      {
-        method: "POST",
-        path: "/api/rfx/{rfx_id}/analyst/sessions",
-        summary: "Create or retrieve an Analyst session for an active RFx.",
-        curlExample: "curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/analyst/sessions",
-      },
-      {
-        method: "GET",
-        path: "/api/analyst/sessions/{session_id}/messages",
-        summary: "Load conversation turns, bound tables, chart specs, and verified-number audits.",
-        curlExample: "curl http://127.0.0.1:8000/api/analyst/sessions/<SESSION_UUID>/messages",
-      },
-      {
-        method: "POST",
-        path: "/api/analyst/sessions/{session_id}/ask",
-        summary: "Ask a natural-language question executed via read-only PostgreSQL views + prose number verifier.",
-        headers: "Content-Type: application/json",
-        curlExample: `curl -X POST http://127.0.0.1:8000/api/analyst/sessions/<SESSION_UUID>/ask \\
-  -H "Content-Type: application/json" \\
-  -d '{"question":"Compare total annual spend across all vendors with qualification status."}'`,
-      },
-      {
-        method: "GET",
-        path: "/api/analyst/exports/{query_result_id}?fmt=xlsx",
-        summary: "Download a result-bound export in xlsx, csv, or pdf format.",
-        curlExample: 'curl -OJ "http://127.0.0.1:8000/api/analyst/exports/<QUERY_RESULT_UUID>?fmt=xlsx"',
-      },
-    ],
-  },
-  {
     id: "award-memo",
     group: "analysis-sharing",
     title: "Weighted Scorecard, Award Memo & Final Award",
@@ -1223,175 +1432,6 @@ export const DOC_SECTIONS: DocSection[] = [
       { method: "PATCH", path: "/api/rfx/{rfx_id}/vendors/{vendor_id}/logistics", summary: "Update per-RFx vendor origin, shipping responsibility, lead time, credit days, or tolls/duties.", curlExample: `curl -X PATCH http://127.0.0.1:8000/api/rfx/<RFX_UUID>/vendors/<VENDOR_UUID>/logistics -H "Content-Type: application/json" -d '{"origin_state":"Gujarat","quoted_lead_time_days":14,"quoted_credit_days":45,"toll_duty_pct":2.5}'` },
       { method: "GET", path: "/api/rfx/{rfx_id}/flip-thresholds", summary: "Compute exact INR/pc gap where #2 vendor overtakes #1 on contested/uncertain lines.", curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/flip-thresholds" },
       { method: "GET", path: "/api/rfx/{rfx_id}/vendor-org-notes", summary: "Get compact org-level vendor notes & logistics priors for the RFx Comparison Grid.", curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/vendor-org-notes" },
-    ],
-  },
-  {
-    id: "agent-sidebar-bulk",
-    group: "analysis-sharing",
-    title: "RFx Agent Sidebar, Action Feedback, Pending Answers & Bulk Decisions",
-    eyebrow: "IDE-Style Docked Workspace Agent",
-    summary:
-      "Inside any active RFx (/rfx/{uuid}), a persistent, drag-resizable (340px–640px, ⌘J / Ctrl+J) right-hand Agent Sidebar unifies live session logs, Pending Actions Checklist, grouped Review Summary, confirmation-gated Agent Skills, multi-purpose file uploads, pinned Pending Your Answer prompts, inline Feedback / Other Task redirection, and a 50+ item Bulk Decision matrix.",
-    keywords: ["agent", "sidebar", "cmd+j", "ctrl+j", "checklist", "explain", "pending answer", "feedback", "bulk decide", "50+", "slash commands", "skills", "updates", "upload"],
-    callouts: [
-      {
-        kind: "important",
-        title: "Zero silent AI mutations",
-        body: "Agent Skills propose structured confirmation cards (across Setup, Comms, Revisions, Commercial Controls, Award, and Sharing). Nothing is written to PostgreSQL until the buyer clicks Confirm & Execute — or uses Feedback / Other Task to redirect the AI.",
-      },
-      {
-        kind: "tip",
-        title: "Pinned Pending Your Answer dock",
-        body: "Whenever the latest assistant turn waits on a choice, number, text reply, vendor, file upload, clarifying follow-up, or unconfirmed action card, an amber Pending Your Answer banner stays pinned right above the chat composer across scroll, filters, and page reloads — with quick-click chips, Attach Expected File, Jump ↑ highlight, and a collapsed-rail indicator.",
-      },
-    ],
-    steps: [
-      {
-        title: "Filter stream & monitor live session Updates",
-        detail: "Switch between All | Chat | Updates | Actions. Updates captures live-session SUCCESS, FAILURE, WARNING, and INFO entries (plus failed model runs) via quiet 8s incremental polling, auto-pausing with a manual Retry banner if the backend returns HTTP 404.",
-      },
-      {
-        title: "Work through Pending Actions & Explain modals",
-        detail: "Expand the collapsible Pending Actions Checklist or run /review for grouped high-volume pointers with INR exposure and deep-link buttons (Open Issues →, Open Revisions →, Open Approvals →). Click Explain (?) on any item to inspect why it matters, step-by-step effects, live sample records from PostgreSQL, and payload preview.",
-      },
-      {
-        title: "Use / slash commands & multi-purpose file uploads",
-        detail: "Type / for quick commands (/review, /checklist, /compare, /issues, /revisions, /scorecard, /fx, /tco, /award, /export). Drag-drop or attach files via the paperclip menu as Vendor Quote, Certificate, Test Report, Questionnaire, New Vendor Quote, or Import RFx Lines.",
-      },
-      {
-        title: "Redirect actions with Feedback / Other Task",
-        detail: "Every Proposed Action card includes an inline feedback box so you can tell the AI to adjust scope (e.g., change a rate, filter vendors, or switch tasks) without executing the original proposal.",
-      },
-      {
-        title: "Resolve 50+ items at once with Bulk Decide",
-        detail: "Open Bulk Decide to filter across open issues, price confirmations, unanswered questions, and pending revisions by search term or vendor. Apply decisions per row or in bulk with ONE consolidated recalculation (batches >10 items auto-queue onto the 2-worker PostgreSQL pool as HTTP 202).",
-      },
-    ],
-    apis: [
-      {
-        method: "GET",
-        path: "/api/rfx/{rfx_id}/agent/activity",
-        summary: "Incremental live RFx activity feed (uploads, extraction runs, decisions, background jobs, revisions).",
-        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/activity?limit=35",
-      },
-      {
-        method: "GET",
-        path: "/api/rfx/{rfx_id}/agent/checklist",
-        summary: "Live deterministic Pending Actions Checklist with blockers, material gaps, awaiting vendors, and readiness state.",
-        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/checklist",
-      },
-      {
-        method: "GET",
-        path: "/api/rfx/{rfx_id}/agent/review-summary",
-        summary: "Grouped high-volume review queue summary with INR exposure, tailored interactive_options, and deep links.",
-        curlExample: "curl http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/review-summary",
-      },
-      {
-        method: "GET",
-        path: "/api/rfx/{rfx_id}/agent/decision-items",
-        summary: "List filterable decision items (issues, price confirmations, unanswered questions, pending revisions) supporting 50+ rows.",
-        curlExample: 'curl "http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/decision-items?kind=issues"',
-      },
-      {
-        method: "POST",
-        path: "/api/rfx/{rfx_id}/agent/bulk-decide",
-        summary: "Apply bulk buyer decisions with immutable logging and one consolidated recalculation (auto-queues batches >10 onto the worker pool with HTTP 202).",
-        headers: "Content-Type: application/json",
-        bodyExample: JSON.stringify(
-          {
-            items: [{ kind: "issue", item_id: "<ISSUE_UUID>", action: "dismiss", rationale: "Confirmed non-applicable" }],
-            async_job: true,
-          },
-          null,
-          2
-        ),
-        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/bulk-decide \\
-  -H "Content-Type: application/json" \\
-  -d '{"items":[{"kind":"issue","item_id":"<ISSUE_UUID>","action":"dismiss","rationale":"Confirmed non-applicable"}]}'`,
-      },
-      {
-        method: "POST",
-        path: "/api/rfx/{rfx_id}/agent/execute-action",
-        summary: "Execute a buyer-confirmed action proposed by the modular RFx Agent Skills.",
-        headers: "Content-Type: application/json",
-        curlExample: `curl -X POST http://127.0.0.1:8000/api/rfx/<RFX_UUID>/agent/execute-action \\
-  -H "Content-Type: application/json" \\
-  -d '{"action_kind":"recalculate_and_sync","payload":{}}'`,
-      },
-    ],
-    relatedIds: [
-      { id: "worker-queue", label: "PostgreSQL 2-Worker Queue System" },
-      { id: "nl-analyst", label: "Natural-Language Analyst & Exports" },
-    ],
-  },
-  {
-    id: "worker-queue",
-    group: "reference",
-    title: "PostgreSQL 2-Worker Queue System (W:x/2 · Q:y)",
-    eyebrow: "Background Processing & Durability",
-    summary:
-      "Heavy tasks (reply uploads, re-ingests, document uploads, bulk decisions >10 items, /sudo triggers, invite generation, and QGenerator MCP runs) run durably inside PostgreSQL (background_jobs table using FOR UPDATE SKIP LOCKED) with 2 concurrent workers (worker-1, worker-2). No Redis or Celery is required.",
-    keywords: ["queue", "workers", "background jobs", "202", "async_job", "cancel", "retry", "heartbeat", "lease", "standalone worker", "skip locked"],
-    callouts: [
-      {
-        kind: "important",
-        title: "Uploads survive restarts",
-        body: "Original document binaries commit synchronously to immutable document_blobs BEFORE a job is enqueued. Recalculation uses transaction-scoped pg_advisory_xact_lock per RFx so both workers extract in parallel without racing on current normalized flags.",
-      },
-    ],
-    tables: [
-      {
-        caption: "Worker environment configuration (.env)",
-        columns: ["Variable", "Default", "Purpose"],
-        rows: [
-          ["WORKER_ENABLED", "true", "Start embedded worker threads inside the FastAPI lifespan."],
-          ["WORKER_CONCURRENCY", "2", "Maximum concurrent jobs (worker-1, worker-2); extras wait FIFO in DB."],
-          ["WORKER_POLL_INTERVAL_SECONDS", "2.0", "Idle poll fallback interval (new enqueues wake workers immediately)."],
-          ["WORKER_STALE_LEASE_SECONDS", "300", "Re-queue abandoned running jobs after heartbeat lease expires."],
-        ],
-      },
-    ],
-    steps: [
-      {
-        title: "Monitor live status via the topbar W:x/2 · Q:y pill",
-        detail: "Click the Queue badge in the header to inspect active jobs on worker-1 and worker-2, pending queue positions (#1, #2, …), durations, error details, Cancel, and Retry actions.",
-      },
-      {
-        title: "Run an optional standalone worker process",
-        detail: "Set WORKER_ENABLED=false on web replicas and run .venv/bin/python -m backend.app.worker to scale background processing separately against the same PostgreSQL queue.",
-      },
-    ],
-    apis: [
-      {
-        method: "GET",
-        path: "/api/jobs/workers",
-        summary: "Return live worker slot activity (worker-1, worker-2), queued count, and running/recent totals.",
-        curlExample: "curl http://127.0.0.1:8000/api/jobs/workers",
-      },
-      {
-        method: "GET",
-        path: "/api/jobs?rfx_id=&status=&limit=",
-        summary: "List durable background jobs with queue positions and timestamps.",
-        curlExample: 'curl "http://127.0.0.1:8000/api/jobs?limit=25"',
-      },
-      {
-        method: "GET",
-        path: "/api/jobs/{job_id}",
-        summary: "Inspect status, progress, result payload, or failure details for one job.",
-        curlExample: "curl http://127.0.0.1:8000/api/jobs/<JOB_UUID>",
-      },
-      {
-        method: "POST",
-        path: "/api/jobs/{job_id}/cancel",
-        summary: "Cancel a queued background job before execution completes.",
-        curlExample: "curl -X POST http://127.0.0.1:8000/api/jobs/<JOB_UUID>/cancel",
-      },
-      {
-        method: "POST",
-        path: "/api/jobs/{job_id}/retry",
-        summary: "Re-enqueue a failed or cancelled job onto the PostgreSQL queue.",
-        curlExample: "curl -X POST http://127.0.0.1:8000/api/jobs/<JOB_UUID>/retry",
-      },
     ],
   },
   {

@@ -36,7 +36,17 @@ import { BulkDecisionModal, type DecisionKind } from "./BulkDecisionModal";
 import { InlineSpinner, LoadingBanner } from "./LoadingState";
 import { InteractivePromptCard, type InteractivePrompt } from "./InteractivePromptCard";
 
-type FeedFilter = "all" | "chat" | "updates" | "actions";
+type FeedFilter = "chat" | "updates" | "actions" | "review";
+interface ChatContextItem {
+  kind: "action" | "checklist" | "review";
+  id: string;
+  title: string;
+  subtitle: string;
+  detail: string;
+  promptPrefix: string;
+  actionKey?: string;
+  proposal?: ProposedAction;
+}
 type UploadPurpose = "quote" | "certificate" | "test_report" | "questionnaire" | "new_vendor" | "import_lines";
 type StageKey = "setup" | "questionnaire" | "suppliers" | "resolve" | "compare" | "award";
 
@@ -281,9 +291,8 @@ export function AgentSidebar({
   onNavigateStage: (stage: StageKey, subTab?: "issues" | "revisions" | "approvals" | null) => void;
   onMutated: () => Promise<void>;
 }) {
-  const [filter, setFilter] = useState<FeedFilter>("all");
-  const [checklistOpen, setChecklistOpen] = useState(true);
-  const [summaryOpen, setSummaryOpen] = useState(true);
+  const [filter, setFilter] = useState<FeedFilter>("chat");
+  const [activeContext, setActiveContext] = useState<ChatContextItem | null>(null);
   const [checklist, setChecklist] = useState<{ total_pending: number; blocker_count: number; items: ChecklistItem[] }>({
     total_pending: 0,
     blocker_count: 0,
@@ -693,14 +702,28 @@ export function AgentSidebar({
     void pollLiveActivity();
   }, [refreshSignal, loadChecklist, loadReviewSummary, pollLiveActivity]);
 
-  // Quiet 8s incremental poll ONLY when visible & endpoints exist (stops automatically on 404!)
+  // Auto-refresh latest status whenever user opens Actions or Review tab
+  useEffect(() => {
+    if (filter === "actions" || filter === "review") {
+      if (!stopPollRef.current) {
+        void loadChecklist();
+        void loadReviewSummary();
+      }
+    }
+  }, [filter, loadChecklist, loadReviewSummary]);
+
+  // Quiet 8s live refresh ONLY when visible & endpoints exist (stops automatically on 404!)
   useEffect(() => {
     const id = window.setInterval(() => {
       if (stopPollRef.current || document.visibilityState === "hidden") return;
       void pollLiveActivity();
+      if (filter === "actions" || filter === "review") {
+        void loadChecklist();
+        void loadReviewSummary();
+      }
     }, 8000);
     return () => window.clearInterval(id);
-  }, [pollLiveActivity]);
+  }, [pollLiveActivity, filter, loadChecklist, loadReviewSummary]);
 
   useEffect(() => {
     if (!collapsed && filter !== "chat") setUnreadUpdates(0);
@@ -871,16 +894,27 @@ export function AgentSidebar({
     }
     const q = rawText.trim();
     if (!q || !sessionId || busy) return;
+    const ctx = activeContext;
+    const wireQuestion = ctx ? `${ctx.promptPrefix}\n\nUser message: ${q}` : q;
     setError(null);
     setInput("");
-    setMessages((prev) => [...prev, { id: `tmp-${Date.now()}`, role: "user", content: q, created_at: new Date().toISOString() }]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `tmp-${Date.now()}`,
+        role: "user",
+        content: ctx ? `[Re: ${ctx.title}]\n${q}` : q,
+        created_at: new Date().toISOString(),
+      },
+    ]);
+    if (filter !== "chat") setFilter("chat");
     requestAnimationFrame(() => scrollToBottom("smooth"));
     setBusy(true);
     try {
       const res = await fetch(`/api/analyst/sessions/${sessionId}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q }),
+        body: JSON.stringify({ question: wireQuestion }),
       });
       if (!res.ok) throw new Error(await res.text());
       const reply: ChatMessage = await res.json();
@@ -927,6 +961,7 @@ export function AgentSidebar({
           completedAt: new Date().toISOString(),
         },
       }));
+      setActiveContext((cur) => (cur?.actionKey === key ? null : cur));
       onPushLog({ title: `Action executed: ${p.title}`, detail: `${p.action_kind} succeeded`, status: "success" });
       await Promise.all([loadChecklist(), loadReviewSummary(), onMutated()]);
     } catch (e) {
@@ -979,18 +1014,35 @@ export function AgentSidebar({
     return SLASH_COMMANDS.filter((c) => c.cmd.startsWith(q));
   }, [input]);
 
+  // Unresolved proposed actions across all assistant messages (resolved/dismissed are removed immediately)
+  const unresolvedProposedActions = useMemo(() => {
+    const out: { aKey: string; msgId: string; proposal: ProposedAction; state: "idle" | "running" | "error"; note?: string }[] = [];
+    for (const m of messages) {
+      if (m.role !== "assistant") continue;
+      const acts = m.proposed_actions || m.basis?.proposed_actions || [];
+      acts.forEach((p, pi) => {
+        const aKey = `${m.id}:${p.proposal_id || pi}`;
+        const rec = actionStates[aKey];
+        const st = rec?.state || "idle";
+        if (st === "idle" || st === "error" || st === "running") {
+          out.push({ aKey, msgId: m.id, proposal: p, state: st, note: rec?.note });
+        }
+      });
+    }
+    return out;
+  }, [messages, actionStates]);
+
+  const totalOpenActions = checklist.items.length + unresolvedProposedActions.length;
+  const activeReviewPointers = reviewSummary?.pointers || [];
+  const totalOpenReviews = activeReviewPointers.length;
+
   const timelineItems = useMemo(() => {
     const out: ({ type: "msg"; ts: string; msg: ChatMessage } | { type: "log"; ts: string; log: SidebarLogEntry })[] = [];
-    if (filter === "all" || filter === "chat" || filter === "actions") {
+    if (filter === "chat") {
       for (const m of messages) {
-        if (filter === "actions") {
-          const hasAct = (m.proposed_actions || m.basis?.proposed_actions || []).length > 0;
-          if (!hasAct) continue;
-        }
         out.push({ type: "msg", ts: m.created_at || "1970-01-01T00:00:00Z", msg: m });
       }
-    }
-    if (filter === "all" || filter === "updates") {
+    } else if (filter === "updates") {
       for (const lg of externalLogs) {
         out.push({ type: "log", ts: lg.created_at, log: lg });
       }
@@ -1080,7 +1132,12 @@ export function AgentSidebar({
   }, [messages, promptAnswers, actionStates]);
 
   const jumpToMessage = useCallback((msgId: string) => {
-    if (filter === "updates") setFilter("chat");
+    const pendingAct = pendingExpected.find((x) => x.msgId === msgId && x.kind === "action");
+    if (pendingAct) {
+      setFilter("actions");
+      return;
+    }
+    if (filter !== "chat") setFilter("chat");
     setHighlightMsgId(msgId);
     window.setTimeout(() => {
       const el = scrollRef.current?.querySelector(`[data-msg-id="${msgId}"]`);
@@ -1089,7 +1146,7 @@ export function AgentSidebar({
       }
     }, 40);
     window.setTimeout(() => setHighlightMsgId((cur) => (cur === msgId ? null : cur)), 2000);
-  }, [filter]);
+  }, [filter, pendingExpected]);
 
   if (collapsed) {
     return (
@@ -1164,20 +1221,27 @@ export function AgentSidebar({
           </div>
         )}
 
-        {/* Filter Tabs */}
+        {/* Primary Single-Purpose Tabs (no All tab) */}
         <div className="rfx-agent-filters" style={{ justifyContent: "space-between" }}>
-          <div style={{ display: "flex", gap: 4 }}>
-            {(["all", "chat", "updates", "actions"] as FeedFilter[]).map((fk) => (
-              <button
-                key={fk}
-                type="button"
-                className={`rfx-agent-filter ${filter === fk ? "active" : ""}`}
-                onClick={() => setFilter(fk)}
-              >
-                {fk}
-                {fk === "updates" && (unreadUpdates > 0 || externalLogs.length > 0) ? ` · ${externalLogs.length}` : ""}
-              </button>
-            ))}
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+            {(["chat", "updates", "actions", "review"] as FeedFilter[]).map((fk) => {
+              const badge =
+                fk === "updates" ? (externalLogs.length > 0 ? externalLogs.length : null)
+                  : fk === "actions" ? (totalOpenActions > 0 ? totalOpenActions : null)
+                    : fk === "review" ? (totalOpenReviews > 0 ? totalOpenReviews : null)
+                      : null;
+              return (
+                <button
+                  key={fk}
+                  type="button"
+                  className={`rfx-agent-filter ${filter === fk ? "active" : ""}`}
+                  onClick={() => setFilter(fk)}
+                >
+                  {fk}
+                  {badge !== null ? ` · ${badge}` : ""}
+                </button>
+              );
+            })}
           </div>
           {filter === "updates" && externalLogs.length > 0 && (
             <button type="button" onClick={onClearLogs} className="rfx-agent-filter" title="Clear session logs" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
@@ -1186,214 +1250,7 @@ export function AgentSidebar({
           )}
         </div>
 
-        {/* Collapsible Live Pending Actions Checklist */}
-        {checklist.items.length > 0 && (
-          <div className="rfx-checklist-box">
-            <button type="button" className="rfx-checklist-toggle" onClick={() => setChecklistOpen((o) => !o)}>
-              <span className="eyebrow" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                {checklistOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-                Pending Actions ({checklist.total_pending})
-              </span>
-              {checklist.blocker_count > 0 ? (
-                <span className="status-pill ambiguous" style={{ fontSize: 9.5, padding: "1px 6px" }}>
-                  {checklist.blocker_count} Blocker{checklist.blocker_count > 1 ? "s" : ""}
-                </span>
-              ) : (
-                <span className="status-pill buyer_confirmed" style={{ fontSize: 9.5, padding: "1px 6px" }}>
-                  <CheckCircle2 size={10} /> Clean
-                </span>
-              )}
-            </button>
-            {checklistOpen && (
-              <div className="rfx-checklist-list">
-                {checklist.items.map((it) => (
-                  <div key={it.id} className="rfx-checklist-row">
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
-                        <span
-                          className={`status-pill ${
-                            it.severity === "blocker" ? "ambiguous" : it.severity === "material" ? "assumed" : it.severity === "ready" ? "buyer_confirmed" : "derived"
-                          }`}
-                          style={{ fontSize: 9, padding: "1px 5px" }}
-                        >
-                          {it.severity.replace("_", " ")}
-                        </span>
-                        <span style={{ fontSize: 11.5, fontWeight: 500 }}>{it.title}</span>
-                      </div>
-                      <div style={{ fontSize: 10.5, color: "var(--body-muted)", marginTop: 1 }}>
-                        {it.detail}
-                        {it.inr_at_stake && Number(it.inr_at_stake) > 0 && (
-                          <strong className="mono" style={{ marginLeft: 5, color: "#000" }}>
-                            ₹{Number(it.inr_at_stake).toLocaleString("en-IN")}
-                          </strong>
-                        )}
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        style={{ padding: "3px 6px", fontSize: 10 }}
-                        onClick={() => void openChecklistExplain(it)}
-                        title="Explain detailed task & affected records"
-                      >
-                        <HelpCircle size={10} /> Explain
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        style={{ padding: "3px 7px", fontSize: 10, whiteSpace: "nowrap" }}
-                        disabled={busy}
-                        onClick={() => void handleChecklistAction(it)}
-                      >
-                        {it.action_label}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Grouped High-Volume Review Summary + Direct Hyperlinks */}
-        {reviewSummary && (reviewSummary.total_open_issues > 0 || reviewSummary.pending_revisions > 0 || reviewSummary.pending_vendor_approvals > 0) && (
-          <div className="rfx-checklist-box" style={{ background: "#f8fafc" }}>
-            <button type="button" className="rfx-checklist-toggle" onClick={() => setSummaryOpen((o) => !o)}>
-              <span className="eyebrow" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#2e2689" }}>
-                {summaryOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-                Review Summary ({reviewSummary.group_count} group{reviewSummary.group_count === 1 ? "" : "s"})
-              </span>
-              <span className="mono" style={{ fontSize: 10, color: "var(--body-muted)" }}>
-                {reviewSummary.total_open_issues} open · {reviewSummary.pending_revisions} rev
-              </span>
-            </button>
-            {summaryOpen && (
-              <div style={{ padding: "0 10px 8px", display: "grid", gap: 5 }}>
-                {reviewSummary.pointers.slice(0, 5).map((pt) => (
-                  <div key={pt.id} className="rfx-checklist-row" style={{ alignItems: "center" }}>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: 11.5, fontWeight: 500 }}>
-                        {pt.title}
-                        {pt.inr_at_stake && Number(pt.inr_at_stake) > 0 && (
-                          <span className="mono" style={{ marginLeft: 5, fontSize: 10.5, color: "#9a3412" }}>
-                            ₹{Number(pt.inr_at_stake).toLocaleString("en-IN")}
-                          </span>
-                        )}
-                      </div>
-                      {pt.vendors.length > 0 && (
-                        <div className="mono" style={{ fontSize: 10, color: "var(--body-muted)" }}>
-                          Vendors: {pt.vendors.join(", ")}
-                        </div>
-                      )}
-                    </div>
-                    <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        style={{ padding: "2px 6px", fontSize: 9.5 }}
-                        onClick={() => void openPointerExplain(pt)}
-                        title="Explain detailed breakdown of this group"
-                      >
-                        <HelpCircle size={10} /> Explain
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        style={{ padding: "2px 6px", fontSize: 9.5 }}
-                        disabled={busy}
-                        onClick={() => void sendQuestion(pt.ask_prompt)}
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        style={{ padding: "2px 6px", fontSize: 9.5, color: "#2e2689", borderColor: "#bdbbff" }}
-                        onClick={() => onNavigateStage(pt.link.stage, pt.link.sub_tab ?? null)}
-                        title={pt.link.label}
-                      >
-                        <ExternalLink size={10} />
-                      </button>
-                    </div>
-                    {pt.interactive_options && pt.interactive_options.length > 0 && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4, width: "100%", marginTop: 4 }}>
-                        {pt.interactive_options.map((opt, oi) => (
-                          <button
-                            key={oi}
-                            type="button"
-                            className="btn-outline"
-                            disabled={busy}
-                            style={{ fontSize: 9.5, padding: "2px 6px", textTransform: "none", fontFamily: "var(--font-sans)" }}
-                            onClick={() => {
-                              if (opt.action === "bulk_decide" && opt.kind) {
-                                setBulkModal({ open: true, kind: opt.kind, issueType: opt.issue_type || null });
-                              } else if (opt.prompt) {
-                                void sendQuestion(opt.prompt);
-                              }
-                            }}
-                          >
-                            {opt.action === "bulk_decide" && <ListChecks size={9} />}
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    style={{ fontSize: 9.5, padding: "3px 8px" }}
-                    onClick={() => setBulkModal({ open: true, kind: "issues" })}
-                  >
-                    <ListChecks size={10} /> Bulk Decide (50+ items)
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    style={{ fontSize: 9.5, padding: "3px 7px", textTransform: "none", fontFamily: "var(--font-sans)" }}
-                    onClick={() => setBulkModal({ open: true, kind: "price_confirmations" })}
-                  >
-                    Price Confirmations
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    style={{ fontSize: 9.5, padding: "3px 7px", textTransform: "none", fontFamily: "var(--font-sans)" }}
-                    onClick={() => setBulkModal({ open: true, kind: "unanswered_questions" })}
-                  >
-                    Unanswered Qs
-                  </button>
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
-                  {reviewSummary.review_links.slice(0, 4).map((lnk) => (
-                    <button
-                      key={lnk.label}
-                      type="button"
-                      onClick={() => onNavigateStage(lnk.stage, lnk.sub_tab ?? null)}
-                      style={{
-                        background: "transparent",
-                        border: "none",
-                        padding: "2px 4px",
-                        fontSize: 10.5,
-                        color: "#2e2689",
-                        textDecoration: "underline",
-                        cursor: "pointer",
-                        fontFamily: "var(--font-sans)",
-                      }}
-                    >
-                      {lnk.label} ↗
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Unified Stream (Chat + Live Success/Failure Logs) */}
+        {/* Unified Stream / Dedicated Single-Purpose Tab View */}
         <div
           ref={scrollRef}
           className="rfx-agent-stream"
@@ -1410,56 +1267,333 @@ export function AgentSidebar({
             </div>
           )}
 
-          {!loading && timelineItems.length === 0 && (
+          {!loading && (filter === "chat" || filter === "updates") && timelineItems.length === 0 && (
             <div style={{ fontSize: 12, color: "var(--body-muted)", textAlign: "center", padding: "24px 12px" }}>
               {filter === "updates"
                 ? "No new logs yet this session. Every success, failure, upload, and action performed will appear here live."
-                : "Ask any question, type /review to summarize high-volume items, run any RFx action in plain text, or drop a file below."}
+                : "Ask any question, click an item in Actions or Review to attach it as context, or drop a file below."}
             </div>
           )}
 
-          {filter === "actions" && (() => {
-            let pCount = 0;
-            let dCount = 0;
-            let cCount = 0;
-            for (const m of messages) {
-              const acts = m.proposed_actions || m.basis?.proposed_actions || [];
-              acts.forEach((p, pi) => {
-                const st = actionStates[`${m.id}:${p.proposal_id || pi}`]?.state || "idle";
-                if (st === "done") dCount += 1;
-                else if (st === "dismissed") cCount += 1;
-                else pCount += 1;
-              });
-            }
-            if (pCount + dCount + cCount === 0) return null;
-            return (
-              <div
-                style={{
-                  display: "flex",
-                  gap: 6,
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  padding: "6px 8px",
-                  background: "#f8fafc",
-                  border: "1px solid var(--hairline)",
-                  borderRadius: 4,
-                  fontSize: 10.5,
-                }}
-              >
-                <span className="status-pill derived" style={{ fontSize: 9.5, padding: "1px 6px" }}>
-                  Pending: {pCount}
+          {/* DEDICATED ACTIONS TAB — ONLY unresolved/pending actions; resolved items vanish immediately */}
+          {filter === "actions" && (
+            <div style={{ display: "grid", gap: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                <span className="eyebrow" style={{ color: "#2e2689" }}>
+                  Open Actions ({totalOpenActions})
                 </span>
-                <span className="status-pill buyer_confirmed" style={{ fontSize: 9.5, padding: "1px 6px" }}>
-                  Completed: {dCount}
-                </span>
-                {cCount > 0 && (
-                  <span className="status-pill missing" style={{ fontSize: 9.5, padding: "1px 6px" }}>
-                    Cancelled: {cCount}
-                  </span>
-                )}
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ fontSize: 10, padding: "2px 7px" }}
+                  onClick={() => {
+                    void loadChecklist();
+                    void loadReviewSummary();
+                  }}
+                >
+                  <RefreshCw size={10} /> Refresh
+                </button>
               </div>
-            );
-          })()}
+              {totalOpenActions === 0 ? (
+                <div className="section-card" style={{ padding: 18, textAlign: "center", fontSize: 12, color: "#065f46", background: "#ecfdf5", borderColor: "#6ee7b7" }}>
+                  <CheckCircle2 size={16} style={{ verticalAlign: "-3px", marginRight: 5 }} />
+                  All caught up — no pending actions right now.
+                </div>
+              ) : (
+                <>
+                  {unresolvedProposedActions.map(({ aKey, proposal: p, state: st, note }) => (
+                    <div
+                      key={aKey}
+                      onClick={() => {
+                        setActiveContext({
+                          kind: "action",
+                          id: aKey,
+                          title: p.title,
+                          subtitle: p.action_kind.replace(/_/g, " "),
+                          detail: p.summary,
+                          actionKey: aKey,
+                          proposal: p,
+                          promptPrefix: `[Active Action Context: "${p.title}" (${p.action_kind}${p.action ? `:${p.action}` : ""})]\nSummary: ${p.summary}\nTarget ID: ${p.target_id || "none"}`,
+                        });
+                        setFilter("chat");
+                      }}
+                      style={{
+                        padding: "9px 11px",
+                        background: "#f8fafc",
+                        border: "1px solid var(--hairline-strong)",
+                        borderLeft: "3px solid #4f46e5",
+                        borderRadius: 4,
+                        cursor: "pointer",
+                        display: "grid",
+                        gap: 5,
+                      }}
+                      title="Click to open in Chat with this action as context"
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                        <span className="eyebrow" style={{ fontSize: 9.5, color: "#2e2689" }}>
+                          Action Required · {p.action_kind.replace(/_/g, " ")}{p.action ? ` (${p.action})` : ""}
+                        </span>
+                        {st === "error" && <span className="status-pill ambiguous" style={{ fontSize: 9, padding: "1px 5px" }}>Failed</span>}
+                      </div>
+                      <div style={{ fontSize: 12, fontWeight: 500 }}>{p.title}</div>
+                      <div style={{ fontSize: 11.5, color: "var(--body-muted)" }}>{p.summary}</div>
+                      <div style={{ fontSize: 10, color: "#4f46e5" }}>Click card to discuss in Chat →</div>
+                      {st === "idle" || st === "error" ? (
+                        <div style={{ display: "grid", gap: 6, marginTop: 2 }} onClick={(e) => e.stopPropagation()}>
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            <button type="button" className="btn-primary" style={{ padding: "4px 10px", fontSize: 10.5 }} onClick={() => void executeProposal(aKey, p)}>
+                              Confirm &amp; Execute
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-outline"
+                              style={{ padding: "4px 8px", fontSize: 10.5 }}
+                              onClick={() => setFeedbackOpen((prev) => ({ ...prev, [aKey]: !prev[aKey] }))}
+                            >
+                              <MessageSquare size={11} /> Feedback / Other Task
+                            </button>
+                            <button type="button" className="btn-outline" style={{ padding: "4px 8px", fontSize: 10.5 }} onClick={() => openProposalExplain(aKey, p)}>
+                              <HelpCircle size={11} /> Explain
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-outline"
+                              style={{ padding: "4px 10px", fontSize: 10.5 }}
+                              onClick={() => {
+                                setActionStates((prev) => ({ ...prev, [aKey]: { state: "dismissed", completedAt: new Date().toISOString() } }));
+                                setActiveContext((cur) => (cur?.actionKey === aKey ? null : cur));
+                              }}
+                            >
+                              Dismiss
+                            </button>
+                          </div>
+                          {feedbackOpen[aKey] && (
+                            <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
+                              <input
+                                type="text"
+                                value={feedbackDraft[aKey] || ""}
+                                onChange={(e) => setFeedbackDraft((prev) => ({ ...prev, [aKey]: e.target.value }))}
+                                onKeyDown={(e) => {
+                                  const txt = (feedbackDraft[aKey] || "").trim();
+                                  if (e.key === "Enter" && txt && !busy) {
+                                    e.preventDefault();
+                                    setFeedbackOpen((prev) => ({ ...prev, [aKey]: false }));
+                                    setFeedbackDraft((prev) => ({ ...prev, [aKey]: "" }));
+                                    void sendQuestion(`Regarding proposed action "${p.title}" (${p.action_kind}):\nBuyer feedback / different instruction: "${txt}"\nPlease adjust and propose the new action(s) accordingly.`);
+                                  }
+                                }}
+                                placeholder="Tell AI what to change or do instead…"
+                                style={{ flex: 1, fontSize: 11.5, padding: "5px 8px", border: "1px solid var(--hairline-strong)", borderRadius: 4, background: "#ffffff" }}
+                              />
+                              <button
+                                type="button"
+                                className="btn-primary"
+                                disabled={busy || !(feedbackDraft[aKey] || "").trim()}
+                                style={{ padding: "5px 9px", fontSize: 10.5 }}
+                                onClick={() => {
+                                  const txt = (feedbackDraft[aKey] || "").trim();
+                                  if (!txt) return;
+                                  setFeedbackOpen((prev) => ({ ...prev, [aKey]: false }));
+                                  setFeedbackDraft((prev) => ({ ...prev, [aKey]: "" }));
+                                  void sendQuestion(`Regarding proposed action "${p.title}" (${p.action_kind}):\nBuyer feedback / different instruction: "${txt}"\nPlease adjust and propose the new action(s) accordingly.`);
+                                }}
+                              >
+                                Send to AI
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div style={{ marginTop: 4, fontSize: 11 }}><InlineSpinner size={11} /> Executing…</div>
+                      )}
+                      {note && st === "error" && (
+                        <div className="mono" style={{ fontSize: 10.5, color: "#991b1b" }}>{note}</div>
+                      )}
+                    </div>
+                  ))}
+
+                  {checklist.items.map((it) => (
+                    <div
+                      key={it.id}
+                      onClick={() => {
+                        setActiveContext({
+                          kind: "checklist",
+                          id: it.id,
+                          title: it.title,
+                          subtitle: it.severity.replace("_", " "),
+                          detail: it.detail,
+                          promptPrefix: `[Active Pending Action Context: "${it.title}" (${it.category}, ${it.severity})]\nDetails: ${it.detail}${it.inr_at_stake ? `\nINR at stake: ₹${it.inr_at_stake}` : ""}`,
+                        });
+                        setFilter("chat");
+                      }}
+                      className="section-card"
+                      style={{ padding: "9px 11px", cursor: "pointer", display: "grid", gap: 5 }}
+                      title="Click to open in Chat with this action as context"
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                        <span
+                          className={`status-pill ${
+                            it.severity === "blocker" ? "ambiguous" : it.severity === "material" ? "assumed" : it.severity === "ready" ? "buyer_confirmed" : "derived"
+                          }`}
+                          style={{ fontSize: 9, padding: "1px 5px" }}
+                        >
+                          {it.severity.replace("_", " ")}
+                        </span>
+                        <span style={{ fontSize: 12, fontWeight: 500 }}>{it.title}</span>
+                      </div>
+                      <div style={{ fontSize: 11, color: "var(--body-muted)" }}>
+                        {it.detail}
+                        {it.inr_at_stake && Number(it.inr_at_stake) > 0 && (
+                          <strong className="mono" style={{ marginLeft: 5, color: "#000" }}>
+                            ₹{Number(it.inr_at_stake).toLocaleString("en-IN")}
+                          </strong>
+                        )}
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }} onClick={(e) => e.stopPropagation()}>
+                        <span style={{ fontSize: 10, color: "#4f46e5" }}>Click card for Chat context →</span>
+                        <div style={{ display: "flex", gap: 4 }}>
+                          <button type="button" className="btn-outline" style={{ padding: "3px 6px", fontSize: 10 }} onClick={() => void openChecklistExplain(it)}>
+                            <HelpCircle size={10} /> Explain
+                          </button>
+                          <button type="button" className="btn-outline" style={{ padding: "3px 7px", fontSize: 10, whiteSpace: "nowrap" }} disabled={busy} onClick={() => void handleChecklistAction(it)}>
+                            {it.action_label}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
+
+          {/* DEDICATED REVIEW TAB — ONLY active unresolved review groups; resolved items vanish automatically */}
+          {filter === "review" && (
+            <div style={{ display: "grid", gap: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                <span className="eyebrow" style={{ color: "#2e2689" }}>
+                  Open Review Items ({totalOpenReviews})
+                </span>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ fontSize: 10, padding: "2px 7px" }}
+                  onClick={() => {
+                    void loadReviewSummary();
+                    void loadChecklist();
+                  }}
+                >
+                  <RefreshCw size={10} /> Refresh
+                </button>
+              </div>
+              {activeReviewPointers.length === 0 ? (
+                <div className="section-card" style={{ padding: 18, textAlign: "center", fontSize: 12, color: "#065f46", background: "#ecfdf5", borderColor: "#6ee7b7" }}>
+                  <CheckCircle2 size={16} style={{ verticalAlign: "-3px", marginRight: 5 }} />
+                  All caught up — nothing left to review.
+                </div>
+              ) : (
+                <>
+                  {activeReviewPointers.map((pt) => (
+                    <div
+                      key={pt.id}
+                      onClick={() => {
+                        setActiveContext({
+                          kind: "review",
+                          id: pt.id,
+                          title: pt.title,
+                          subtitle: pt.severity,
+                          detail: pt.vendors.length ? `Vendors: ${pt.vendors.join(", ")}` : "RFx review group",
+                          promptPrefix: `[Active Review Context: "${pt.title}" (${pt.severity})]\nVendors: ${pt.vendors.join(", ") || "all"}${pt.inr_at_stake ? `\nINR at stake: ₹${pt.inr_at_stake}` : ""}`,
+                        });
+                        setFilter("chat");
+                      }}
+                      className="section-card"
+                      style={{ padding: "9px 11px", cursor: "pointer", display: "grid", gap: 5, borderLeft: "3px solid #2e2689" }}
+                      title="Click to open in Chat with this review item as context"
+                    >
+                      <div style={{ fontSize: 12, fontWeight: 500 }}>
+                        {pt.title}
+                        {pt.inr_at_stake && Number(pt.inr_at_stake) > 0 && (
+                          <span className="mono" style={{ marginLeft: 6, fontSize: 10.5, color: "#9a3412" }}>
+                            ₹{Number(pt.inr_at_stake).toLocaleString("en-IN")}
+                          </span>
+                        )}
+                      </div>
+                      {pt.vendors.length > 0 && (
+                        <div className="mono" style={{ fontSize: 10, color: "var(--body-muted)" }}>
+                          Vendors: {pt.vendors.join(", ")}
+                        </div>
+                      )}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }} onClick={(e) => e.stopPropagation()}>
+                        <button type="button" className="btn-outline" style={{ padding: "2px 6px", fontSize: 9.5 }} onClick={() => void openPointerExplain(pt)}>
+                          <HelpCircle size={10} /> Explain
+                        </button>
+                        {pt.interactive_options?.map((opt, oi) => (
+                          <button
+                            key={oi}
+                            type="button"
+                            className="btn-outline"
+                            disabled={busy}
+                            style={{ fontSize: 9.5, padding: "2px 6px", textTransform: "none", fontFamily: "var(--font-sans)" }}
+                            onClick={() => {
+                              if (opt.action === "bulk_decide" && opt.kind) {
+                                setBulkModal({ open: true, kind: opt.kind, issueType: opt.issue_type || null });
+                              } else if (opt.prompt) {
+                                setActiveContext({
+                                  kind: "review",
+                                  id: pt.id,
+                                  title: pt.title,
+                                  subtitle: pt.severity,
+                                  detail: pt.vendors.join(", ") || "RFx review group",
+                                  promptPrefix: `[Active Review Context: "${pt.title}" (${pt.severity})]`,
+                                });
+                                void sendQuestion(opt.prompt);
+                              }
+                            }}
+                          >
+                            {opt.action === "bulk_decide" && <ListChecks size={9} />}
+                            {opt.label}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          style={{ padding: "2px 6px", fontSize: 9.5, color: "#2e2689", borderColor: "#bdbbff" }}
+                          onClick={() => onNavigateStage(pt.link.stage, pt.link.sub_tab ?? null)}
+                          title={pt.link.label}
+                        >
+                          <ExternalLink size={10} />
+                        </button>
+                      </div>
+                      <div style={{ fontSize: 10, color: "#4f46e5" }}>Click card to discuss in Chat →</div>
+                    </div>
+                  ))}
+                  {reviewSummary && (reviewSummary.total_open_issues > 0 || reviewSummary.pending_revisions > 0) && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, paddingTop: 4 }}>
+                      {reviewSummary.total_open_issues > 0 && (
+                        <button type="button" className="btn-primary" style={{ fontSize: 9.5, padding: "3px 8px" }} onClick={() => setBulkModal({ open: true, kind: "issues" })}>
+                          <ListChecks size={10} /> Bulk Decide Issues ({reviewSummary.total_open_issues})
+                        </button>
+                      )}
+                      {reviewSummary.pending_revisions > 0 && (
+                        <button type="button" className="btn-outline" style={{ fontSize: 9.5, padding: "3px 7px", textTransform: "none", fontFamily: "var(--font-sans)" }} onClick={() => setBulkModal({ open: true, kind: "pending_revisions" })}>
+                          Revisions ({reviewSummary.pending_revisions})
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+              <div style={{ borderTop: "1px solid var(--hairline)", paddingTop: 8, display: "flex", flexWrap: "wrap", gap: 4 }}>
+                <button type="button" className="btn-outline" style={{ fontSize: 9.5, padding: "3px 7px", textTransform: "none", fontFamily: "var(--font-sans)" }} onClick={() => setBulkModal({ open: true, kind: "price_confirmations" })}>
+                  Price Confirmations
+                </button>
+                <button type="button" className="btn-outline" style={{ fontSize: 9.5, padding: "3px 7px", textTransform: "none", fontFamily: "var(--font-sans)" }} onClick={() => setBulkModal({ open: true, kind: "unanswered_questions" })}>
+                  Unanswered Qs
+                </button>
+              </div>
+            </div>
+          )}
 
           {timelineItems.map((entry) => {
             if (entry.type === "log") {
@@ -1624,174 +1758,33 @@ export function AgentSidebar({
                   );
                 })}
 
-                {actions.map((p, pi) => {
-                  const aKey = `${m.id}:${p.proposal_id || pi}`;
-                  const aRec = actionStates[aKey];
-                  const st = aRec?.state || "idle";
-
-                  // Completed / executed action: compact emerald receipt row (distinct from pending cards)
-                  if (st === "done") {
-                    return (
-                      <details
-                        key={aKey}
-                        style={{
-                          marginTop: 8,
-                          padding: "7px 10px",
-                          background: "#ecfdf5",
-                          border: "1px solid #6ee7b7",
-                          borderLeft: "3px solid #059669",
-                          borderRadius: 4,
-                        }}
-                      >
-                        <summary
-                          style={{
-                            listStyle: "none",
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: 8,
-                          }}
-                        >
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 11.5, color: "#065f46" }}>
-                            <CheckCircle2 size={13} style={{ flexShrink: 0, color: "#059669" }} />
-                            <strong style={{ fontSize: 9.5, letterSpacing: "0.06em", textTransform: "uppercase" }}>Completed</strong>
-                            <span style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</span>
-                          </span>
-                          <span className="mono" style={{ fontSize: 9.5, color: "#047857", flexShrink: 0 }}>
-                            {aRec?.completedAt ? new Date(aRec.completedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Done"} · Details
-                          </span>
-                        </summary>
-                        <div style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid #a7f3d0", fontSize: 11, color: "#065f46", display: "grid", gap: 3 }}>
-                          <div><strong>Action:</strong> {p.action_kind.replace(/_/g, " ")}{p.action ? ` (${p.action})` : ""}</div>
-                          <div>{p.summary}</div>
-                          {aRec?.note && <div className="mono" style={{ fontSize: 10 }}>{aRec.note}</div>}
-                        </div>
-                      </details>
-                    );
-                  }
-
-                  // Cancelled / dismissed action: compact muted slate receipt
-                  if (st === "dismissed") {
-                    return (
-                      <details
-                        key={aKey}
-                        style={{
-                          marginTop: 8,
-                          padding: "6px 10px",
-                          background: "#f1f5f9",
-                          border: "1px solid #cbd5e1",
-                          borderLeft: "3px solid #64748b",
-                          borderRadius: 4,
-                        }}
-                      >
-                        <summary
-                          style={{
-                            listStyle: "none",
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: 8,
-                          }}
-                        >
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 11.5, color: "#475569" }}>
-                            <XCircle size={13} style={{ flexShrink: 0, color: "#64748b" }} />
-                            <strong style={{ fontSize: 9.5, letterSpacing: "0.06em", textTransform: "uppercase" }}>Cancelled</strong>
-                            <span style={{ textDecoration: "line-through", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</span>
-                          </span>
-                          <span className="mono" style={{ fontSize: 9.5, color: "#64748b", flexShrink: 0 }}>
-                            {aRec?.completedAt ? new Date(aRec.completedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Skipped"}
-                          </span>
-                        </summary>
-                        <div style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid #cbd5e1", fontSize: 11, color: "#475569" }}>
-                          {p.summary}
-                        </div>
-                      </details>
-                    );
-                  }
-
-                  // Pending / running / error action: prominent interactive card
+                {/* Actions live ONLY inside the Actions tab; Chat shows a tiny unresolved link chip */}
+                {(() => {
+                  const openInMsg = actions.filter((p, pi) => {
+                    const st = actionStates[`${m.id}:${p.proposal_id || pi}`]?.state || "idle";
+                    return st === "idle" || st === "error" || st === "running";
+                  });
+                  if (openInMsg.length === 0) return null;
                   return (
-                    <div key={aKey} style={{ marginTop: 8, padding: "8px 10px", background: "#f8fafc", border: "1px solid var(--hairline-strong)", borderLeft: "3px solid #4f46e5", borderRadius: 4 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                        <div className="eyebrow" style={{ fontSize: 9.5, color: "#2e2689" }}>
-                          Action Required · {p.action_kind.replace(/_/g, " ")}{p.action ? ` (${p.action})` : ""}
-                        </div>
-                        {st === "error" && (
-                          <span className="status-pill ambiguous" style={{ fontSize: 9, padding: "1px 5px" }}>Failed</span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: 12, fontWeight: 500, marginTop: 2 }}>{p.title}</div>
-                      <div style={{ fontSize: 11.5, color: "var(--body-muted)", marginTop: 2 }}>{p.summary}</div>
-                      {st === "idle" || st === "error" ? (
-                        <div style={{ display: "grid", gap: 6, marginTop: 6 }}>
-                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                            <button type="button" className="btn-primary" style={{ padding: "4px 10px", fontSize: 10.5 }} onClick={() => void executeProposal(aKey, p)}>
-                              Confirm &amp; Execute
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-outline"
-                              style={{ padding: "4px 8px", fontSize: 10.5 }}
-                              onClick={() => setFeedbackOpen((prev) => ({ ...prev, [aKey]: !prev[aKey] }))}
-                            >
-                              <MessageSquare size={11} /> Feedback / Other Task
-                            </button>
-                            <button type="button" className="btn-outline" style={{ padding: "4px 8px", fontSize: 10.5 }} onClick={() => openProposalExplain(aKey, p)}>
-                              <HelpCircle size={11} /> Explain
-                            </button>
-                            <button type="button" className="btn-outline" style={{ padding: "4px 10px", fontSize: 10.5 }} onClick={() => setActionStates((prev) => ({ ...prev, [aKey]: { state: "dismissed", completedAt: new Date().toISOString() } }))}>
-                              Cancel
-                            </button>
-                          </div>
-                          {feedbackOpen[aKey] && (
-                            <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
-                              <input
-                                type="text"
-                                value={feedbackDraft[aKey] || ""}
-                                onChange={(e) => setFeedbackDraft((prev) => ({ ...prev, [aKey]: e.target.value }))}
-                                onKeyDown={(e) => {
-                                  const txt = (feedbackDraft[aKey] || "").trim();
-                                  if (e.key === "Enter" && txt && !busy) {
-                                    e.preventDefault();
-                                    setFeedbackOpen((prev) => ({ ...prev, [aKey]: false }));
-                                    setFeedbackDraft((prev) => ({ ...prev, [aKey]: "" }));
-                                    void sendQuestion(`Regarding proposed action "${p.title}" (${p.action_kind}):\nBuyer feedback / different instruction: "${txt}"\nPlease adjust and propose the new action(s) accordingly.`);
-                                  }
-                                }}
-                                placeholder="Tell AI what to change or do instead…"
-                                style={{ flex: 1, fontSize: 11.5, padding: "5px 8px", border: "1px solid var(--hairline-strong)", borderRadius: 4, background: "#ffffff" }}
-                              />
-                              <button
-                                type="button"
-                                className="btn-primary"
-                                disabled={busy || !(feedbackDraft[aKey] || "").trim()}
-                                style={{ padding: "5px 9px", fontSize: 10.5 }}
-                                onClick={() => {
-                                  const txt = (feedbackDraft[aKey] || "").trim();
-                                  if (!txt) return;
-                                  setFeedbackOpen((prev) => ({ ...prev, [aKey]: false }));
-                                  setFeedbackDraft((prev) => ({ ...prev, [aKey]: "" }));
-                                  void sendQuestion(`Regarding proposed action "${p.title}" (${p.action_kind}):\nBuyer feedback / different instruction: "${txt}"\nPlease adjust and propose the new action(s) accordingly.`);
-                                }}
-                              >
-                                Send to AI
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div style={{ marginTop: 6, fontSize: 11 }}><InlineSpinner size={11} /> Executing…</div>
-                      )}
-                      {aRec?.note && st === "error" && (
-                        <div className="mono" style={{ fontSize: 10.5, marginTop: 4, color: "#991b1b" }}>
-                          {aRec.note}
-                        </div>
-                      )}
-                    </div>
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      onClick={() => setFilter("actions")}
+                      style={{
+                        marginTop: 8,
+                        fontSize: 10.5,
+                        padding: "3px 8px",
+                        color: "#2e2689",
+                        borderColor: "#bdbbff",
+                        background: "#f5f3ff",
+                        textTransform: "none",
+                        fontFamily: "var(--font-sans)",
+                      }}
+                    >
+                      → {openInMsg.length} pending action{openInMsg.length > 1 ? "s" : ""} moved to Actions tab
+                    </button>
                   );
-                })}
+                })()}
 
                 {(m.follow_up_questions || m.basis?.follow_up_questions || []).length > 0 && prompts.length === 0 && (() => {
                   const needsClar = Boolean(m.needs_clarification ?? m.basis?.needs_clarification);
@@ -1935,6 +1928,53 @@ export function AgentSidebar({
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Active Clicked Action / Review Context Chip pinned above Composer */}
+        {activeContext && (
+          <div
+            style={{
+              background: "#eef2ff",
+              borderTop: "2px solid #4f46e5",
+              borderBottom: "1px solid #c7d2fe",
+              padding: "6px 10px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+            }}
+          >
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="eyebrow" style={{ fontSize: 9, color: "#3730a3" }}>
+                Chat Context ({activeContext.kind}) · {activeContext.subtitle}
+              </div>
+              <div style={{ fontSize: 11.5, fontWeight: 500, color: "#1e1b4b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {activeContext.title}
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+              {activeContext.proposal && activeContext.actionKey && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ fontSize: 9.5, padding: "2px 7px" }}
+                  disabled={busy}
+                  onClick={() => void executeProposal(activeContext.actionKey!, activeContext.proposal!)}
+                >
+                  Execute
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ fontSize: 9.5, padding: "2px 5px", background: "#ffffff" }}
+                onClick={() => setActiveContext(null)}
+                title="Clear active context"
+              >
+                <X size={10} />
+              </button>
+            </div>
           </div>
         )}
 
