@@ -3,11 +3,41 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from typing import Any
 from uuid import UUID
 
 from backend.app.db.connection import get_conn
+
+_NON_SUBSTANTIVE_ANSWERS = {"", "n/a", "na", "none", "nil", "tbd", "tba", "pending", "blank", "-", "no", "will share", "will confirm"}
+
+
+def is_answer_compliant(
+    *,
+    expected_answer_type: str | None,
+    raw_answer: str | None,
+    normalized_answer: str | None,
+    status: str | None,
+) -> bool:
+    """Validate an answer honestly against the question's expected_answer_type."""
+    ans_norm = (normalized_answer or "").strip().lower()
+    raw_clean = (raw_answer or "").strip()
+    if status == "missing" or ans_norm == "blank" or not raw_clean:
+        return False
+
+    q_type = (expected_answer_type or "yes_no").strip().lower()
+    if q_type == "yes_no":
+        return ans_norm in ("yes", "true", "pass", "compliant")
+    if q_type == "number_days":
+        if ans_norm in _NON_SUBSTANTIVE_ANSWERS or raw_clean.lower() in _NON_SUBSTANTIVE_ANSWERS:
+            return False
+        return bool(re.search(r"\d+(?:\.\d+)?", raw_clean))
+    # Free-text technical/commercial answers require substantive text (not 'no', 'n/a', or 'tbd')
+    low = raw_clean.lower()
+    if low in _NON_SUBSTANTIVE_ANSWERS or ans_norm in ("no", "blank"):
+        return False
+    return len(raw_clean) >= 3
 
 
 def evaluate_vendor_qualification(rfx_id: UUID, *, eval_date: date | None = None) -> dict[str, dict[str, Any]]:
@@ -23,7 +53,7 @@ def evaluate_vendor_qualification(rfx_id: UUID, *, eval_date: date | None = None
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT id, q_num, category, question_text, is_mandatory, requires_attachment, required_cert_type
+                SELECT id, q_num, category, question_text, is_mandatory, requires_attachment, required_cert_type, expected_answer_type
                 FROM questionnaire_questions
                 WHERE rfx_id = %s AND deleted_at IS NULL
                 ORDER BY q_num
@@ -86,7 +116,16 @@ def evaluate_vendor_qualification(rfx_id: UUID, *, eval_date: date | None = None
 
                     ans_norm = (resp["normalized_answer"] or "").lower() if resp else "blank"
                     is_blank = resp is None or resp["status"] == "missing" or ans_norm == "blank"
-                    is_yes = ans_norm in ("yes", "true", "pass", "compliant")
+                    is_compliant = (
+                        False
+                        if resp is None
+                        else is_answer_compliant(
+                            expected_answer_type=q.get("expected_answer_type"),
+                            raw_answer=resp.get("raw_answer"),
+                            normalized_answer=resp.get("normalized_answer"),
+                            status=resp.get("status"),
+                        )
+                    )
                     new_proof_status = "not_required"
                     linked_doc_id = None
 
@@ -120,7 +159,7 @@ def evaluate_vendor_qualification(rfx_id: UUID, *, eval_date: date | None = None
                             )
 
                     if q["is_mandatory"]:
-                        if is_blank or not is_yes:
+                        if not is_compliant:
                             mandatory_fails.append(f"Q{q['q_num']} ({q['category']}): missing or non-compliant answer")
                         elif q["requires_attachment"] and new_proof_status != "verified":
                             if new_proof_status == "expired_doc":

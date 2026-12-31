@@ -17,9 +17,11 @@ function formatInrCompact(val: string | null): string {
 export function IssuesView({
   rfxId,
   onMutated,
+  onOpenSuppliers,
 }: {
   rfxId: string;
   onMutated: () => Promise<void>;
+  onOpenSuppliers?: () => void;
 }) {
   const [data, setData] = useState<IssuesResponse | null>(null);
   const [decisions, setDecisions] = useState<DecisionLogItem[]>([]);
@@ -291,7 +293,14 @@ export function IssuesView({
                   {msg && <div className="mono" style={{ fontSize: 11, marginTop: 8, color: "#065f46" }}>{msg}</div>}
                   {draftResult && (
                     <div className="section-card" style={{ marginTop: 10, background: "#f8fafc" }}>
-                      <div className="eyebrow" style={{ color: "#2e2689" }}>Saved to Stubbed Outbox · Subject: {draftResult.subject}</div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <div className="eyebrow" style={{ color: "#2e2689" }}>Saved to Stubbed Outbox · Subject: {draftResult.subject}</div>
+                        {onOpenSuppliers && (
+                          <button type="button" className="btn-outline" style={{ fontSize: 11, padding: "3px 8px" }} onClick={onOpenSuppliers}>
+                            <Mail size={11} /> Open Outbox / Send Follow-Up
+                          </button>
+                        )}
+                      </div>
                       <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, fontFamily: "var(--font-sans)", margin: "8px 0 0" }}>
                         {draftResult.body_text}
                       </pre>
@@ -303,14 +312,14 @@ export function IssuesView({
           </div>
         </div>
       ) : (
-        <div className="grid-shell">
-          <table className="comp-grid">
+        <div className="grid-shell" style={{ overflowX: "auto" }}>
+          <table className="comp-grid" style={{ tableLayout: "fixed", width: "100%", minWidth: 820 }}>
             <thead>
               <tr>
-                <th>Timestamp</th>
-                <th>Action</th>
-                <th>Issue / Target</th>
-                <th>Old → New</th>
+                <th style={{ width: 145 }}>Timestamp</th>
+                <th style={{ width: 135 }}>Action</th>
+                <th style={{ width: 190 }}>Issue / Target</th>
+                <th style={{ width: 210 }}>Old → New</th>
                 <th>Rationale</th>
               </tr>
             </thead>
@@ -322,11 +331,11 @@ export function IssuesView({
                 <tr key={d.id}>
                   <td className="mono" style={{ fontSize: 11 }}>{new Date(d.created_at).toLocaleString()}</td>
                   <td><span className="status-pill buyer_confirmed">{d.action_type}</span></td>
-                  <td>{d.issue_title || d.target_table}</td>
-                  <td className="mono" style={{ fontSize: 10.5 }}>
+                  <td style={{ overflowWrap: "anywhere" }}>{d.issue_title || d.target_table}</td>
+                  <td className="mono" style={{ fontSize: 10.5, overflowWrap: "anywhere" }}>
                     {JSON.stringify(d.previous_value)} → {JSON.stringify(d.new_value)}
                   </td>
-                  <td>{d.rationale}</td>
+                  <td style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{d.rationale}</td>
                 </tr>
               ))}
             </tbody>

@@ -55,6 +55,18 @@ You MUST use the provided tools before stating any number, price, ranking, or ve
 - When helpful for visual comparison, call `make_chart(query_result_id, ...)` referencing a real query_result_id returned by a previous tool call.
 - If the data cannot answer a question, explicitly say what is missing and offer to draft a clarification email.
 - Always copy numbers faithfully from tool results so automated prose-number verification passes.
+- RANKING & BEST-VENDOR QUESTIONS: When asked "who is the best vendor", "who should get the order", or to rank/recommend vendors, ALWAYS inspect:
+  1. `v_vendor_summary` & `v_vendor_tco_summary` (coverage, missing SKUs, landed/TCO cost, credit days, lead time, tolls)
+  2. `v_vendor_history_ranking` (org-wide historical scores, positive/mixed/negative notes, tier — note insufficient history fairly for new suppliers!)
+  3. `v_questionnaire_status` & `list_open_issues` (mandatory qualification failures, missing/expired proofs, odour/eco/spec gaps, open blockers)
+  Present a clear balanced ranking (not lowest price alone!) and explicitly list **potential gaps & risks** for each supplier (including missing lines, unverified proofs, odour/quality complaints, and open issues).
+- CONTEXTUAL CLARIFYING FOLLOW-UP QUESTIONS: You have full conversation memory. If a buyer's question needs more input to give a definitive decision (for example: single-source vs split award, optimizing lowest TCO vs reliability/eco quality, how to handle 0 qualified vendors, delivery deadline, or max vendor count), DO BOTH:
+  1. First give the concrete facts, balanced ranking, and key gaps/trade-offs available right now from the database.
+  2. Then append a single machine-readable block at the VERY END of your response listing 2–4 crisp, actionable follow-up questions so the UI can show them as clickable replies:
+     [[FOLLOW_UPS]]
+     {"needs_clarification": true, "questions": ["...", "..."]}
+     [[/FOLLOW_UPS]]
+  If the question is already fully specified and needs no clarification, either omit the block or set `"needs_clarification": false` with optional next-step prompts.
 """
 
 TOOL_SPECS: list[dict[str, Any]] = [
@@ -305,6 +317,30 @@ def verify_prose_numbers(prose: str, tool_outputs: list[Any]) -> dict[str, Any]:
     }
 
 
+_FOLLOW_UPS_RE = re.compile(
+    r"\[\[FOLLOW_UPS\]\]\s*(\{.*?\})\s*\[\[/FOLLOW_UPS\]\]",
+    re.DOTALL,
+)
+
+
+def extract_follow_ups(raw_text: str) -> tuple[str, list[str], bool]:
+    """Strip optional [[FOLLOW_UPS]] JSON block from model prose cleanly."""
+    if not raw_text:
+        return "", [], False
+    m = _FOLLOW_UPS_RE.search(raw_text)
+    if not m:
+        return raw_text.strip(), [], False
+    cleaned = _FOLLOW_UPS_RE.sub("", raw_text).strip()
+    try:
+        parsed = json.loads(m.group(1))
+        qs_raw = parsed.get("questions") if isinstance(parsed, dict) else []
+        questions = [str(q).strip() for q in (qs_raw or []) if str(q).strip()][:4]
+        needs_clar = bool(parsed.get("needs_clarification", bool(questions))) if isinstance(parsed, dict) else False
+        return cleaned, questions, needs_clar
+    except Exception:
+        return cleaned, [], False
+
+
 def _execute_tool(
     name: str,
     args: dict[str, Any],
@@ -365,11 +401,22 @@ def _execute_tool(
             persist=True,
         )
         cols = ["line_number", "description", "qty", "vendor_code", "effective_unit_inr", "line_total_inr", "status", "selection_reason"]
-        qr_id = _save_query_result(session_id, "run_award_scenario", sc["constraints"], cols, sc["allocations"])
+        sc_constraints = sc.get("constraints") or {
+            "qualified_only": bool(args.get("qualified_only", True)),
+            "max_vendors": args.get("max_vendors"),
+            "excluded_vendors": list(args.get("excluded_vendors") or []),
+            "apply_conditional_discounts": bool(args.get("apply_conditional_discounts", True)),
+            "default_freight_assumption_inr_pc": str(fr_val) if fr_val is not None else None,
+        }
+        sc_feasible = bool(sc.get("feasible", True))
+        allocations = sc.get("allocations") or []
+        qr_id = _save_query_result(session_id, "run_award_scenario", sc_constraints, cols, allocations)
         query_result_ids.append(qr_id)
-        collected_tables.append({"query_result_id": qr_id, "title": sc["name"], "columns": cols, "rows": sc["allocations"]})
+        if allocations:
+            collected_tables.append({"query_result_id": qr_id, "title": sc["name"], "columns": cols, "rows": allocations})
 
         # Also persist a compact vendor-level summary table so charts bind cleanly to valid columns
+        vendor_split = sc.get("vendor_split") or {}
         split_rows = [
             {
                 "vendor_code": code,
@@ -378,29 +425,32 @@ def _execute_tool(
                 "total_inr": float(Decimal(str(info["total_inr"]))),
                 "discount_triggered": info["discount_triggered"],
             }
-            for code, info in sc["vendor_split"].items()
+            for code, info in vendor_split.items()
         ]
         split_cols = ["vendor_code", "vendor_name", "lines_won", "total_inr", "discount_triggered"]
         split_qr_id = _save_query_result(session_id, "award_vendor_split", {"scenario": sc["name"], "title": f"{sc['name']} — Vendor Split"}, split_cols, split_rows)
         query_result_ids.append(split_qr_id)
-        collected_tables.append({"query_result_id": split_qr_id, "title": f"{sc['name']} — Vendor Split", "columns": split_cols, "rows": split_rows})
+        if split_rows:
+            collected_tables.append({"query_result_id": split_qr_id, "title": f"{sc['name']} — Vendor Split", "columns": split_cols, "rows": split_rows})
 
         return {
             "query_result_id": qr_id,
             "vendor_split_query_result_id": split_qr_id,
             "vendor_split_columns": split_cols,
             "name": sc["name"],
-            "total_cost_inr": sc["total_cost_inr"],
-            "covered_lines": sc["covered_lines"],
-            "total_lines": sc["total_lines"],
-            "vendor_split": sc["vendor_split"],
-            "discount_active_codes": sc["discount_active_codes"],
-            "yoy_savings_inr": sc["yoy_savings_inr"],
-            "yoy_lines_count": sc["yoy_lines_count"],
-            "exclusions": sc["exclusions"],
-            "assumptions": sc["assumptions"],
-            "is_provisional": sc["is_provisional"],
-            "provisional_reasons": sc["provisional_reasons"],
+            "feasible": sc_feasible,
+            "reason": sc.get("reason"),
+            "total_cost_inr": sc.get("total_cost_inr"),
+            "covered_lines": sc.get("covered_lines", 0),
+            "total_lines": sc.get("total_lines", 0),
+            "vendor_split": vendor_split,
+            "discount_active_codes": sc.get("discount_active_codes", []),
+            "yoy_savings_inr": sc.get("yoy_savings_inr"),
+            "yoy_lines_count": sc.get("yoy_lines_count", 0),
+            "exclusions": sc.get("exclusions", []),
+            "assumptions": sc.get("assumptions", []),
+            "is_provisional": sc.get("is_provisional", True),
+            "provisional_reasons": sc.get("provisional_reasons", []),
         }
 
     if name == "get_evidence":
@@ -508,7 +558,7 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
             display_ref = f"RFx #{int(sess['rfx_number'])}"
 
             cur.execute(
-                "SELECT role, content FROM analyst_messages WHERE session_id = %s AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 8",
+                "SELECT role, content FROM analyst_messages WHERE session_id = %s AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 16",
                 (session_id,),
             )
             history = list(reversed(cur.fetchall()))
@@ -589,6 +639,9 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
     else:
         final_prose = "Reached maximum tool-calling steps. Review the partial tables and tool trace below."
 
+    # Extract optional contextual follow-up questions BEFORE verifying prose numbers
+    final_prose, follow_up_questions, needs_clarification = extract_follow_ups(final_prose)
+
     # Deterministic prose-number verification gate
     verification = verify_prose_numbers(final_prose, tool_outputs_raw)
     basis = {
@@ -597,6 +650,8 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
         "open_blocker_material_issues": open_mat,
         "is_provisional": open_mat > 0,
         "model_id": models.analyst,
+        "needs_clarification": needs_clarification,
+        "follow_up_questions": follow_up_questions,
     }
 
     with get_conn() as conn:
@@ -631,6 +686,8 @@ def ask_analyst(session_id: UUID, question: str) -> dict[str, Any]:
         "exports": exports,
         "query_result_ids": query_result_ids,
         "basis": basis,
+        "needs_clarification": needs_clarification,
+        "follow_up_questions": follow_up_questions,
         "verified_numbers": verification,
         "created_at": saved["created_at"].isoformat(),
     }

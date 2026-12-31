@@ -79,6 +79,7 @@ def get_messages(session_id: UUID) -> list[dict[str, Any]]:
                             "columns": qr["columns_jsonb"],
                             "rows": qr["rows_jsonb"],
                         })
+                basis_obj = m["basis_jsonb"] or {}
                 out.append({
                     "id": str(m["id"]),
                     "role": m["role"],
@@ -86,7 +87,9 @@ def get_messages(session_id: UUID) -> list[dict[str, Any]]:
                     "tool_calls": m["tool_calls_jsonb"] or [],
                     "charts": m["chart_specs_jsonb"] or [],
                     "tables": tables,
-                    "basis": m["basis_jsonb"] or {},
+                    "basis": basis_obj,
+                    "needs_clarification": bool(basis_obj.get("needs_clarification", False)),
+                    "follow_up_questions": basis_obj.get("follow_up_questions") or [],
                     "verified_numbers": m["verified_numbers_jsonb"] or {},
                     "created_at": m["created_at"].isoformat(),
                 })

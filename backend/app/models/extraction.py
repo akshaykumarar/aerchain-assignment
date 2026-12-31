@@ -95,9 +95,12 @@ class LineMatchBatchPayload(StrictModel):
 
 
 class CertificateExtractionPayload(StrictModel):
-    """Structured extraction for quality/compliance certificates (ISO 9001, ECT, FSC)."""
+    """Structured extraction for quality/compliance certificates and technical declarations."""
 
-    cert_type: str | None = Field(None, description="ISO_9001 | ECT_TEST | FSC | OTHER")
+    cert_type: str | None = Field(
+        None,
+        description="Exact uppercase code matching one of the RFx required_cert_type values if clearly applicable (e.g. ISO_9001, ECT_TEST, FSC, MATERIAL_SPEC, ODOUR_DECL, SUSTAINABILITY_DECL), else OTHER.",
+    )
     cert_number: str | None = None
     holder_name: str | None = None
     issuer: str | None = None

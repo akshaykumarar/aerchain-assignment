@@ -272,11 +272,21 @@ def run_award_scenario(rfx_id: UUID, constraints: ScenarioConstraints, *, persis
         else:
             eligible_ids.append(v["id"])
 
+    constraints_dict = {
+        "qualified_only": constraints.qualified_only,
+        "max_vendors": constraints.max_vendors,
+        "excluded_vendors": list(constraints.excluded_vendors),
+        "apply_conditional_discounts": constraints.apply_conditional_discounts,
+        "default_freight_assumption_inr_pc": str(constraints.default_freight_assumption_inr_pc) if constraints.default_freight_assumption_inr_pc is not None else None,
+        "use_landed_if_known": constraints.use_landed_if_known,
+    }
+
     if not eligible_ids:
         return {
             "scenario_id": None,
             "name": constraints.name,
             "feasible": False,
+            "constraints": constraints_dict,
             "reason": "No eligible vendors match constraints.",
             "total_cost_inr": None,
             "covered_lines": 0,

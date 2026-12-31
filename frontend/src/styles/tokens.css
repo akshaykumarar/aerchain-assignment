@@ -418,6 +418,8 @@ body {
   border-radius: var(--radius-sm);
   padding: 12px 14px;
   display: flex;
+  min-width: 0;
+  overflow: hidden;
   flex-direction: column;
   gap: 6px;
 }

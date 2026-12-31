@@ -1,0 +1,962 @@
+{
+  "cheapest_qualified_split": {
+    "scenario_name": "cheapest_qualified_split",
+    "feasible": true,
+    "total_annual_inr": "9766666.50",
+    "rebate_applied_inr": "45178.88",
+    "net_annual_inr": "9721487.62",
+    "vendors_used": [
+      "VND-001",
+      "VND-002",
+      "VND-003",
+      "VND-004"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Pure line-by-line lowest TCO across qualified vendors only.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "14.72",
+        "line_total_inr": "368000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "20.77",
+        "line_total_inr": "311550.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "20.20",
+        "line_total_inr": "404000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "26.36",
+        "line_total_inr": "316320.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "69.64",
+        "line_total_inr": "696400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "93.74",
+        "line_total_inr": "562440.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "64.77",
+        "line_total_inr": "647700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "52.34",
+        "line_total_inr": "628080.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "230.46",
+        "line_total_inr": "345690.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "634.80",
+        "line_total_inr": "317400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "69.71",
+        "line_total_inr": "348550.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "47.93",
+        "line_total_inr": "479300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "49.22",
+        "line_total_inr": "295320.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "24.16",
+        "line_total_inr": "289920.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "408.69",
+        "line_total_inr": "490428.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Southern Fiber Solutions Co",
+        "unit_tco_inr": "8.17",
+        "line_total_inr": "245100.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "49.12",
+        "line_total_inr": "491200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Southern Fiber Solutions Co",
+        "unit_tco_inr": "1074.47",
+        "line_total_inr": "268617.50",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "681.77",
+        "line_total_inr": "340885.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Southern Fiber Solutions Co",
+        "unit_tco_inr": "17.28",
+        "line_total_inr": "172800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "1003.44",
+        "line_total_inr": "301032.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "1916.42",
+        "line_total_inr": "383284.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "31.97",
+        "line_total_inr": "319700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "75.84",
+        "line_total_inr": "379200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-004",
+        "awarded_vendor_name": "Southern Fiber Solutions Co",
+        "unit_tco_inr": "14.55",
+        "line_total_inr": "363750.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "max_2_qualified_split": {
+    "scenario_name": "max_2_qualified_split",
+    "feasible": true,
+    "total_annual_inr": "9824921.50",
+    "rebate_applied_inr": "120855.49",
+    "net_annual_inr": "9704066.01",
+    "vendors_used": [
+      "VND-002",
+      "VND-003"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Best 2-vendor qualified split: VND-002 + VND-003.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "14.72",
+        "line_total_inr": "368000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "20.77",
+        "line_total_inr": "311550.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "20.60",
+        "line_total_inr": "412000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "26.54",
+        "line_total_inr": "318480.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "69.64",
+        "line_total_inr": "696400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "93.74",
+        "line_total_inr": "562440.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "64.77",
+        "line_total_inr": "647700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "52.67",
+        "line_total_inr": "632040.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "230.46",
+        "line_total_inr": "345690.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "634.80",
+        "line_total_inr": "317400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "70.59",
+        "line_total_inr": "352950.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "48.26",
+        "line_total_inr": "482600.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "49.22",
+        "line_total_inr": "295320.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "24.64",
+        "line_total_inr": "295680.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "408.69",
+        "line_total_inr": "490428.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "8.38",
+        "line_total_inr": "251400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "49.12",
+        "line_total_inr": "491200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "1109.17",
+        "line_total_inr": "277292.50",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "681.77",
+        "line_total_inr": "340885.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "17.40",
+        "line_total_inr": "174000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "1003.44",
+        "line_total_inr": "301032.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "1916.42",
+        "line_total_inr": "383284.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "31.97",
+        "line_total_inr": "319700.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-003",
+        "awarded_vendor_name": "Surya Box Works Traders",
+        "unit_tco_inr": "75.84",
+        "line_total_inr": "379200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-002",
+        "awarded_vendor_name": "Prime Corrugators Ltd",
+        "unit_tco_inr": "15.13",
+        "line_total_inr": "378250.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "single_qualified": {
+    "scenario_name": "single_qualified",
+    "feasible": true,
+    "total_annual_inr": "10184340.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "10184340.00",
+    "vendors_used": [
+      "VND-001"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Single-source award to VND-001 (National Carton Co LLP) — qualified only.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "15.27",
+        "line_total_inr": "381750.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "21.32",
+        "line_total_inr": "319800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "20.20",
+        "line_total_inr": "404000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "26.36",
+        "line_total_inr": "316320.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "72.24",
+        "line_total_inr": "722400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "104.08",
+        "line_total_inr": "624480.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "71.59",
+        "line_total_inr": "715900.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "52.34",
+        "line_total_inr": "628080.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "238.22",
+        "line_total_inr": "357330.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "660.35",
+        "line_total_inr": "330175.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "69.71",
+        "line_total_inr": "348550.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "47.93",
+        "line_total_inr": "479300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "53.07",
+        "line_total_inr": "318420.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "24.16",
+        "line_total_inr": "289920.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "441.33",
+        "line_total_inr": "529596.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "8.67",
+        "line_total_inr": "260100.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "52.91",
+        "line_total_inr": "529100.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "1095.88",
+        "line_total_inr": "273970.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "681.93",
+        "line_total_inr": "340965.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "18.63",
+        "line_total_inr": "186300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "1025.46",
+        "line_total_inr": "307638.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "1991.73",
+        "line_total_inr": "398346.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "34.62",
+        "line_total_inr": "346200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "78.84",
+        "line_total_inr": "394200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "15.26",
+        "line_total_inr": "381500.00",
+        "status_note": ""
+      }
+    ]
+  },
+  "single_all_vendors_rebate_check": {
+    "scenario_name": "single_all_vendors_rebate_check",
+    "feasible": true,
+    "total_annual_inr": "10184340.00",
+    "rebate_applied_inr": "0.00",
+    "net_annual_inr": "10184340.00",
+    "vendors_used": [
+      "VND-001"
+    ],
+    "unquoted_lines": [],
+    "rationale": "Single-source award to VND-001 (National Carton Co LLP) — all vendors with conditional volume rebate check.",
+    "allocations": [
+      {
+        "item_code": "CP-001",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "15.27",
+        "line_total_inr": "381750.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-002",
+        "annual_qty": 15000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "21.32",
+        "line_total_inr": "319800.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-003",
+        "annual_qty": 20000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "20.20",
+        "line_total_inr": "404000.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-004",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "26.36",
+        "line_total_inr": "316320.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-005",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "72.24",
+        "line_total_inr": "722400.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-006",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "104.08",
+        "line_total_inr": "624480.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-007",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "71.59",
+        "line_total_inr": "715900.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-008",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "52.34",
+        "line_total_inr": "628080.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-009",
+        "annual_qty": 1500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "238.22",
+        "line_total_inr": "357330.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-010",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "660.35",
+        "line_total_inr": "330175.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-011",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "69.71",
+        "line_total_inr": "348550.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-012",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "47.93",
+        "line_total_inr": "479300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-013",
+        "annual_qty": 6000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "53.07",
+        "line_total_inr": "318420.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-014",
+        "annual_qty": 12000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "24.16",
+        "line_total_inr": "289920.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-015",
+        "annual_qty": 1200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "441.33",
+        "line_total_inr": "529596.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-016",
+        "annual_qty": 30000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "8.67",
+        "line_total_inr": "260100.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-017",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "52.91",
+        "line_total_inr": "529100.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-018",
+        "annual_qty": 250,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "1095.88",
+        "line_total_inr": "273970.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-019",
+        "annual_qty": 500,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "681.93",
+        "line_total_inr": "340965.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-020",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "18.63",
+        "line_total_inr": "186300.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-021",
+        "annual_qty": 300,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "1025.46",
+        "line_total_inr": "307638.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-022",
+        "annual_qty": 200,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "1991.73",
+        "line_total_inr": "398346.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-023",
+        "annual_qty": 10000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "34.62",
+        "line_total_inr": "346200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-024",
+        "annual_qty": 5000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "78.84",
+        "line_total_inr": "394200.00",
+        "status_note": ""
+      },
+      {
+        "item_code": "CP-025",
+        "annual_qty": 25000,
+        "awarded_vendor_code": "VND-001",
+        "awarded_vendor_name": "National Carton Co LLP",
+        "unit_tco_inr": "15.26",
+        "line_total_inr": "381500.00",
+        "status_note": ""
+      }
+    ]
+  }
+}

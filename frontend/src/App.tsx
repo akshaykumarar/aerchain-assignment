@@ -282,8 +282,8 @@ export function App() {
                   { key: "setup", label: "1. Setup", ok: true, reason: "" },
                   { key: "questionnaire", label: st?.questionnaire_locked ? "2. Questionnaire (Read-Only)" : "2. Questionnaire", ok: qOk, reason: "Complete & approve RFx Setup first." },
                   { key: "suppliers", label: `3. Suppliers${newVendorBadge > 0 ? ` (${newVendorBadge})` : ""}`, ok: postQOk, reason: "Lock the questionnaire via 'Suppliers & Invites' first." },
-                  { key: "compare", label: "4. Compare", ok: postQOk, reason: "Lock the questionnaire first to open Compare." },
-                  { key: "resolve", label: `5. Resolve${issueBadge > 0 ? ` (${issueBadge})` : ""}`, ok: postQOk, reason: "Lock the questionnaire first to open Resolve." },
+                  { key: "resolve", label: `4. Resolve${issueBadge > 0 ? ` (${issueBadge})` : ""}`, ok: postQOk, reason: "Lock the questionnaire first to open Resolve." },
+                  { key: "compare", label: "5. Compare", ok: postQOk, reason: "Lock the questionnaire first to open Compare." },
                   { key: "award", label: "6. Award", ok: postQOk, reason: "Lock the questionnaire first to open Award." },
                 ];
                 return items.map((it) => (
@@ -540,27 +540,26 @@ export function App() {
             {resolveSub === "revisions" ? (
               <RevisionReviewView rfxId={data.rfx.id} onMutated={() => loadData(data.rfx.id)} />
             ) : (
-              <IssuesView rfxId={data.rfx.id} onMutated={() => loadData(data.rfx.id)} />
+              <IssuesView
+                rfxId={data.rfx.id}
+                onMutated={() => loadData(data.rfx.id)}
+                onOpenSuppliers={() => setActiveTab("suppliers")}
+              />
             )}
           </div>
         )}
 
-        {/* Stage 6: Award (Unified Award Memo + NL Analyst) */}
+        {/* Stage 6: Award (Side-by-Side Award Memo + Analyst) */}
         {inWorkspace && data && activeTab === "award" && (
-          <div style={{ display: "grid", gap: 14 }}>
-            <div className="toggle-rail" style={{ justifySelf: "start" }}>
-              <button className={`toggle-pill ${awardSub === "memo" ? "active" : ""}`} onClick={() => setAwardSub("memo")}>
-                Award Memo &amp; Scenarios
-              </button>
-              <button className={`toggle-pill ${awardSub === "analyst" ? "active" : ""}`} onClick={() => setAwardSub("analyst")}>
-                NL Analyst (Ask in Plain English)
-              </button>
-            </div>
-            {awardSub === "analyst" ? (
-              <AnalystView rfxId={data.rfx.id} />
-            ) : (
+          <div className="award-split-layout">
+            <div style={{ minWidth: 0 }}>
+              <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>Award Memo</div>
               <AwardMemoView rfxId={data.rfx.id} displayRef={data.rfx.display_ref} />
-            )}
+            </div>
+            <div className="award-analyst-pane">
+              <div className="eyebrow" style={{ color: "var(--body-muted)", marginBottom: 10 }}>Talk with Analyst</div>
+              <AnalystView rfxId={data.rfx.id} compact />
+            </div>
           </div>
         )}
 
@@ -697,14 +696,17 @@ export function App() {
                 const mandTotal = v.qualification_reasons.mandatory_total ?? kpis.mandatoryQCount;
                 return (
                   <div key={v.id} className={`vendor-card ${isQual || isPending ? "" : "disqualified"}`}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
-                      <div>
-                        <div className="eyebrow" style={{ color: "var(--body-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 165 }}>Vendor {v.vendor_code} · {v.city}</div>
-                        <div style={{ fontWeight: 500, fontSize: 13.5, marginTop: 2 }}>{v.name}</div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6, flexWrap: "wrap" }}>
+                      <div style={{ minWidth: 0, flex: "1 1 130px" }}>
+                        <div className="eyebrow" style={{ color: "var(--body-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Vendor {v.vendor_code} · {v.city}</div>
+                        <div style={{ fontWeight: 500, fontSize: 13.5, marginTop: 2, overflowWrap: "anywhere" }}>{v.name}</div>
                       </div>
                       <span
                         className={`qual-pill ${isQual ? "qualified" : isPending ? "" : "disqualified"}`}
-                        style={isPending ? { background: "#fff6e0", color: "#92400e", border: "1px solid #fcd34d" } : undefined}
+                        style={{
+                          flexShrink: 0,
+                          ...(isPending ? { background: "#fff6e0", color: "#92400e", border: "1px solid #fcd34d" } : {}),
+                        }}
                       >
                         {isQual ? <ShieldCheck size={10} /> : isPending ? <AlertCircle size={10} /> : <ShieldAlert size={10} />}
                         {isQual ? "Qualified" : isPending ? "Pending Review" : "Disqualified"}
@@ -1023,7 +1025,7 @@ export function App() {
         </div>
       )}
       {/* DESIGN.md canonical circular floating orb (only rounded-full element) */}
-      {inWorkspace && data && !(activeTab === "award" && awardSub === "analyst") && (
+      {inWorkspace && data && activeTab !== "award" && (
         <button
           onClick={() => { setAwardSub("analyst"); setActiveTab("award"); }}
           title="Open Natural-Language Analyst"

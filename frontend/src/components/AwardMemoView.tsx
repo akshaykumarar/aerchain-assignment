@@ -58,7 +58,7 @@ export function AwardMemoView({ rfxId, displayRef }: { rfxId: string; displayRef
   };
 
   if (error) return <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>;
-  if (!memo || !activeScenario) return <div className="section-card mono">Computing deterministic award scenarios…</div>;
+  if (!memo || !activeScenario) return <div className="section-card mono">Computing award scenarios…</div>;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -184,7 +184,7 @@ export function AwardMemoView({ rfxId, displayRef }: { rfxId: string; displayRef
             </div>
           ))}
           <div style={{ fontSize: 11.5, color: "var(--body-muted)", marginTop: 8 }}>
-            Savings vs Last Year computed strictly on <strong>{activeScenario.yoy_lines_count} of 30 comparable lines</strong> (4 new SKUs excluded):{" "}
+            Savings vs Last Year computed strictly on <strong>{activeScenario.yoy_lines_count} of {activeScenario.total_lines} comparable lines</strong>:{" "}
             <strong className="mono">{formatInrCompact(activeScenario.yoy_savings_inr)}</strong>
           </div>
         </div>
@@ -229,7 +229,7 @@ export function AwardMemoView({ rfxId, displayRef }: { rfxId: string; displayRef
                   </span>
                 </div>
                 <div style={{ fontSize: 11, color: "var(--body-muted)", marginTop: 4 }}>
-                  Mandatory: {qg.reasons.mandatory_passed ?? 0}/{qg.reasons.mandatory_total ?? 4}
+                  Mandatory: {qg.reasons.mandatory_passed ?? 0}/{qg.reasons.mandatory_total ?? 0}
                 </div>
                 {qg.reasons.failures?.map((f, i) => <div key={i} style={{ fontSize: 11, color: "#991b1b", marginTop: 3 }}>{f}</div>)}
                 {qg.reasons.warnings?.map((w, i) => <div key={i} style={{ fontSize: 11, color: "#854d0e", marginTop: 3 }}>⚠ {w}</div>)}

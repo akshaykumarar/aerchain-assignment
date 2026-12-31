@@ -40,7 +40,11 @@ interface AnalystMessage {
     open_blocker_material_issues?: number;
     is_provisional?: boolean;
     model_id?: string;
+    needs_clarification?: boolean;
+    follow_up_questions?: string[];
   };
+  needs_clarification?: boolean;
+  follow_up_questions?: string[];
   verified_numbers?: {
     total_checked?: number;
     verified_count?: number;
@@ -95,7 +99,7 @@ function FormattedProse({ text }: { text: string }) {
   );
 }
 
-export function AnalystView({ rfxId }: { rfxId: string }) {
+export function AnalystView({ rfxId, compact = false }: { rfxId: string; compact?: boolean }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AnalystMessage[]>([]);
   const [input, setInput] = useState("");
@@ -147,14 +151,14 @@ export function AnalystView({ rfxId }: { rfxId: string }) {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="section-card" style={{ background: "#010120", color: "#ffffff", borderColor: "var(--hairline-dark)" }}>
-        <div className="eyebrow" style={{ color: "#c8f6f9" }}>Grounded Tool-Calling Analyst · Live PostgreSQL Read-Only Views</div>
-        <div style={{ fontSize: 14, color: "rgba(255,255,255,0.8)", marginTop: 4 }}>
-          Every table, chart, and export renders strictly from persisted <code>query_results</code>. Prose numbers are verified deterministically against tool outputs.
+    <div style={{ display: "flex", flexDirection: "column", gap: compact ? 12 : 16 }}>
+      <div className="section-card" style={{ background: "#010120", color: "#ffffff", borderColor: "var(--hairline-dark)", padding: compact ? "14px 16px" : undefined }}>
+        <div className="eyebrow" style={{ color: "#c8f6f9" }}>Grounded Analyst · Live PostgreSQL Read-Only Views</div>
+        <div style={{ fontSize: compact ? 12.5 : 14, color: "rgba(255,255,255,0.8)", marginTop: 4 }}>
+          Evaluates TCO, historical reliability, qualification gaps, and asks follow-ups when your goal needs clarification.
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-          {STARTER_PROMPTS.map((p) => (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+          {STARTER_PROMPTS.slice(0, compact ? 3 : 4).map((p) => (
             <button
               key={p}
               className="btn-ghost-dark"
@@ -170,7 +174,7 @@ export function AnalystView({ rfxId }: { rfxId: string }) {
 
       {error && <div className="section-card" style={{ color: "#991b1b" }}>{error}</div>}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, ...(compact ? { maxHeight: "56vh", overflowY: "auto", paddingRight: 2 } : {}) }}>
         {messages.length === 0 && (
           <div className="section-card" style={{ color: "var(--body-muted)", textAlign: "center", padding: 36 }}>
             Ask any procurement question below — or click one of the starter prompts above to run real SQL &amp; deterministic scenario analysis.
@@ -291,6 +295,51 @@ export function AnalystView({ rfxId }: { rfxId: string }) {
                 {m.basis.is_provisional ? "(results PROVISIONAL)" : ""}
               </div>
             )}
+
+            {/* Contextual Clarifying Follow-Up Questions */}
+            {m.role === "assistant" && (() => {
+              const fqs = m.follow_up_questions || m.basis?.follow_up_questions || [];
+              const needsClar = Boolean(m.needs_clarification ?? m.basis?.needs_clarification);
+              if (!fqs.length) return null;
+              return (
+                <div
+                  style={{
+                    marginTop: 10,
+                    padding: "10px 12px",
+                    background: needsClar ? "#fffdf5" : "#f5f3ff",
+                    border: `1px solid ${needsClar ? "#fcd34d" : "#ddd6fe"}`,
+                    borderRadius: 4,
+                  }}
+                >
+                  <div className="eyebrow" style={{ color: needsClar ? "#92400e" : "#4338ca", marginBottom: 6 }}>
+                    {needsClar ? "Need Your Input to Narrow the Recommendation" : "Suggested Follow-Ups"}
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {fqs.map((fq, fIdx) => (
+                      <button
+                        key={fIdx}
+                        type="button"
+                        className="btn-outline"
+                        disabled={busy}
+                        onClick={() => void sendQuestion(fq)}
+                        style={{
+                          textAlign: "left",
+                          fontSize: 11.5,
+                          textTransform: "none",
+                          fontFamily: "var(--font-sans)",
+                          whiteSpace: "normal",
+                          lineHeight: 1.35,
+                          padding: "5px 9px",
+                          background: "#ffffff",
+                        }}
+                      >
+                        {fq}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Collapsible Tool Trace */}
             {m.tool_calls && m.tool_calls.length > 0 && (

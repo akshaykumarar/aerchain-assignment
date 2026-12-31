@@ -1,0 +1,872 @@
+{
+  "test_run_id": "mc-mysore-14sku-e2e",
+  "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+  "output_dir": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package",
+  "ai_enabled": true,
+  "auth_mode": "project_key_forwarded_ephemeral",
+  "tool_calls_log": [
+    {
+      "tool": "interact",
+      "args": {},
+      "status": "ready",
+      "latency_ms": 516
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "widget_state": {
+          "$$ID-b9e261ef64ff11278d5bf8b60ffc603f-None": "[REDACTED]"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 513
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "widget_state": {
+          "$$ID-573c4f6f9123a5ded3f1c7c7990d51f7-None": 95.0
+        }
+      },
+      "status": "ready",
+      "latency_ms": 487
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "widget_state": {
+          "cfg_office_code": "Mysore Plant (Mysuru, Karnataka)",
+          "cfg_category": "Corrugated Packaging",
+          "cfg_mode_radio": "Use My Existing RFx (Optional)"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 460
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "widget_state": {
+          "cfg_existing_rfx_text": "{\n  \"rfx_code\": \"RFX-1348\",\n  \"rfx_number\": 1348,\n  \"title\": \"Paper Boxes for Return Products for Modern Clothes\",\n  \"buyer_company\": \"Sample Company Private Limited\",\n  \"buyer_contact\": \"Ananya Rao\",\n  \"buyer_email\": \"ananya.rao@samplecompany.example.com\",\n  \"category\": \"Corrugated Packaging / Paper Boxes\",\n  \"delivery_location\": \"Mysore Plant, Hebbal Industrial Area, Outer Ring Road, Mysore, Karnataka\",\n  \"incoterm_freight_basis\": \"FOR Mysore Plant (freight included preferred)\",\n  \"tax_treatment\": \"GST 12% extra (HSN 48191010)\",\n  \"payment_terms\": \"Net 30 days from GRN\",\n  \"validity_days\": 45,\n  \"currency_base\": \"INR\",\n  \"fx_rate_usd_inr\": \"95.000000\",\n  \"line_items\": [\n    {\n      \"line_number\": 1,\n      \"item_code\": \"ECD-3P-001\",\n      \"description\": \"Compact self-locking tee mailer\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"280.000000\",\n      \"width_mm\": \"210.000000\",\n      \"height_mm\": \"80.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"280\\u00d7210\\u00d780 mm\",\n      \"flute_type\": \"E\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          105\n        ],\n        \"liner_gsms\": [\n          150,\n          120\n        ],\n        \"flute_codes\": [\n          \"E\"\n        ]\n      },\n      \"gsm_label\": \"150/105/120\",\n      \"print_spec\": \"One-colour black flexo returns icon and waybill zone.\",\n      \"is_printed\": true,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"225000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Roll-end sidewalls and front locking tabs; tabs must engage without forcing the lid.\"\n    },\n    {\n      \"line_number\": 2,\n      \"item_code\": \"ECD-3P-002\",\n      \"description\": \"Long-format denim tuck mailer\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"360.000000\",\n      \"width_mm\": \"250.000000\",\n      \"height_mm\": \"90.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"360\\u00d7250\\u00d790 mm\",\n      \"flute_type\": \"B\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          120\n        ],\n        \"liner_gsms\": [\n          175,\n          150\n        ],\n        \"flute_codes\": [\n          \"B\"\n        ]\n      },\n      \"gsm_label\": \"175/120/150\",\n      \"print_spec\": \"Unprinted kraft.\",\n      \"is_printed\": false,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"49000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Double sidewalls and captured front tuck; prevent tab ends from projecting into the garment cavity.\"\n    },\n    {\n      \"line_number\": 3,\n      \"item_code\": \"ECD-3P-003\",\n      \"description\": \"Wide shallow occasion-dress mailer\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"450.000000\",\n      \"width_mm\": \"330.000000\",\n      \"height_mm\": \"85.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"450\\u00d7330\\u00d785 mm\",\n      \"flute_type\": \"E\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          120\n        ],\n        \"liner_gsms\": [\n          200,\n          150\n        ],\n        \"flute_codes\": [\n          \"E\"\n        ]\n      },\n      \"gsm_label\": \"200/120/150\",\n      \"print_spec\": \"One-colour charcoal flexo on exterior lid.\",\n      \"is_printed\": true,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"8500.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Full-depth side dust flaps; internal cut edges must be clean and free of loose fibres.\"\n    },\n    {\n      \"line_number\": 4,\n      \"item_code\": \"ECD-3P-004\",\n      \"description\": \"Deep self-locking knitwear mailer\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"360.000000\",\n      \"width_mm\": \"300.000000\",\n      \"height_mm\": \"140.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"360\\u00d7300\\u00d7140 mm\",\n      \"flute_type\": \"B\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          115\n        ],\n        \"liner_gsms\": [\n          175,\n          140\n        ],\n        \"flute_codes\": [\n          \"B\"\n        ]\n      },\n      \"gsm_label\": \"175/115/140\",\n      \"print_spec\": \"Unprinted kraft.\",\n      \"is_printed\": false,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"31000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Roll-end construction with no exposed staples; verify front-lock engagement at full pack height.\"\n    },\n    {\n      \"line_number\": 5,\n      \"item_code\": \"ECD-3P-005\",\n      \"description\": \"Lightweight jacket return mailer\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"440.000000\",\n      \"width_mm\": \"340.000000\",\n      \"height_mm\": \"135.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"440\\u00d7340\\u00d7135 mm\",\n      \"flute_type\": \"B\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          125\n        ],\n        \"liner_gsms\": [\n          200,\n          150\n        ],\n        \"flute_codes\": [\n          \"B\"\n        ]\n      },\n      \"gsm_label\": \"200/125/150\",\n      \"print_spec\": \"One-colour black flexo closure pictograms on front flap.\",\n      \"is_printed\": true,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"6000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Twin front locks and full-width lid; leave the carrier label area clear of print.\"\n    },\n    {\n      \"line_number\": 6,\n      \"item_code\": \"ECD-3P-006\",\n      \"description\": \"Sneaker shoebox return mailer\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"390.000000\",\n      \"width_mm\": \"280.000000\",\n      \"height_mm\": \"155.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"390\\u00d7280\\u00d7155 mm\",\n      \"flute_type\": \"B\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          130\n        ],\n        \"liner_gsms\": [\n          200,\n          160\n        ],\n        \"flute_codes\": [\n          \"B\"\n        ]\n      },\n      \"gsm_label\": \"200/130/160\",\n      \"print_spec\": \"Unprinted kraft.\",\n      \"is_printed\": false,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"24000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Rolled sidewalls and front tuck; no finger holes through the exterior panels.\"\n    },\n    {\n      \"line_number\": 7,\n      \"item_code\": \"ECD-3P-007\",\n      \"description\": \"Small fashion accessory tuck box\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"215.000000\",\n      \"width_mm\": \"155.000000\",\n      \"height_mm\": \"80.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"215\\u00d7155\\u00d780 mm\",\n      \"flute_type\": \"E\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          100\n        ],\n        \"liner_gsms\": [\n          140,\n          120\n        ],\n        \"flute_codes\": [\n          \"E\"\n        ]\n      },\n      \"gsm_label\": \"140/100/120\",\n      \"print_spec\": \"One-colour black flexo recycling mark on base.\",\n      \"is_printed\": true,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"80000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Self-locking base and captive lid tab; no open corner gaps after assembly.\"\n    },\n    {\n      \"line_number\": 8,\n      \"item_code\": \"ECD-3P-008\",\n      \"description\": \"Dual-closure activewear return mailer\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"325.000000\",\n      \"width_mm\": \"245.000000\",\n      \"height_mm\": \"100.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"325\\u00d7245\\u00d7100 mm\",\n      \"flute_type\": \"E\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          115\n        ],\n        \"liner_gsms\": [\n          175,\n          140\n        ],\n        \"flute_codes\": [\n          \"E\"\n        ]\n      },\n      \"gsm_label\": \"175/115/140\",\n      \"print_spec\": \"Two-colour flexo with opening and return-closure pictograms.\",\n      \"is_printed\": true,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"55000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Integrated first-use and return adhesive closures with an opening strip; opening must leave the return flap intact. Demonstrate repulpability of the finished box.\"\n    },\n    {\n      \"line_number\": 9,\n      \"item_code\": \"ECD-3P-009\",\n      \"description\": \"Wardrobe subscription kit return box\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"420.000000\",\n      \"width_mm\": \"310.000000\",\n      \"height_mm\": \"125.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"420\\u00d7310\\u00d7125 mm\",\n      \"flute_type\": \"B\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          120\n        ],\n        \"liner_gsms\": [\n          185,\n          150\n        ],\n        \"flute_codes\": [\n          \"B\"\n        ]\n      },\n      \"gsm_label\": \"185/120/150\",\n      \"print_spec\": \"Two-colour flexo on the exterior lid and front panel.\",\n      \"is_printed\": true,\n      \"is_die_cut\": true,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"9000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Hinged lid and paired locking tabs must remain functional after the initial pack-out and customer reopening.\"\n    },\n    {\n      \"line_number\": 10,\n      \"item_code\": \"ECD-3P-010\",\n      \"description\": \"Compact kidswear bundle carton\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 3,\n      \"length_mm\": \"305.000000\",\n      \"width_mm\": \"240.000000\",\n      \"height_mm\": \"180.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"305\\u00d7240\\u00d7180 mm\",\n      \"flute_type\": \"B\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          110\n        ],\n        \"liner_gsms\": [\n          165,\n          140\n        ],\n        \"flute_codes\": [\n          \"B\"\n        ]\n      },\n      \"gsm_label\": \"165/110/140\",\n      \"print_spec\": \"Unprinted kraft.\",\n      \"is_printed\": false,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"27000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"FEFCO 0201 regular slotted carton with glued manufacturer's joint.\"\n    },\n    {\n      \"line_number\": 11,\n      \"item_code\": \"ECD-5P-011\",\n      \"description\": \"Double-wall tall outerwear shipper\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 5,\n      \"length_mm\": \"500.000000\",\n      \"width_mm\": \"390.000000\",\n      \"height_mm\": \"260.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"500\\u00d7390\\u00d7260 mm\",\n      \"flute_type\": \"EB\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          110,\n          125\n        ],\n        \"liner_gsms\": [\n          200,\n          140,\n          175\n        ],\n        \"flute_codes\": [\n          \"E\",\n          \"B\"\n        ]\n      },\n      \"gsm_label\": \"200/110/140/125/175\",\n      \"print_spec\": \"One-colour black flexo with return label zone on long panel.\",\n      \"is_printed\": true,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"1000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"FEFCO 0201; vertical flute direction in erected side panels and no score splitting at flap folds.\"\n    },\n    {\n      \"line_number\": 12,\n      \"item_code\": \"ECD-5P-012\",\n      \"description\": \"Double-wall fragile fashion accessory outer\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 5,\n      \"length_mm\": \"375.000000\",\n      \"width_mm\": \"290.000000\",\n      \"height_mm\": \"230.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"375\\u00d7290\\u00d7230 mm\",\n      \"flute_type\": \"EB\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          115,\n          130\n        ],\n        \"liner_gsms\": [\n          215,\n          150,\n          175\n        ],\n        \"flute_codes\": [\n          \"E\",\n          \"B\"\n        ]\n      },\n      \"gsm_label\": \"215/115/150/130/175\",\n      \"print_spec\": \"One-colour black flexo handling marks.\",\n      \"is_printed\": true,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"1000.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"Full-overlap slotted outer; qualify in the packed configuration including the retail carton and protective dunnage.\"\n    },\n    {\n      \"line_number\": 13,\n      \"item_code\": \"ECD-5P-013\",\n      \"description\": \"Multi-pair footwear return shipper\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 5,\n      \"length_mm\": \"580.000000\",\n      \"width_mm\": \"400.000000\",\n      \"height_mm\": \"320.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"580\\u00d7400\\u00d7320 mm\",\n      \"flute_type\": \"BC\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          130,\n          140\n        ],\n        \"liner_gsms\": [\n          225,\n          150,\n          200\n        ],\n        \"flute_codes\": [\n          \"B\",\n          \"C\"\n        ]\n      },\n      \"gsm_label\": \"225/130/150/140/200\",\n      \"print_spec\": \"Unprinted kraft.\",\n      \"is_printed\": false,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"500.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"FEFCO 0201 with glued manufacturer's joint; check corner integrity after parcel transit testing.\"\n    },\n    {\n      \"line_number\": 14,\n      \"item_code\": \"ECD-5P-014\",\n      \"description\": \"Bulk apparel returns consolidation master carton\",\n      \"item_kind\": \"corrugated_box\",\n      \"ply\": 5,\n      \"length_mm\": \"600.000000\",\n      \"width_mm\": \"400.000000\",\n      \"height_mm\": \"420.000000\",\n      \"thickness_mm\": null,\n      \"dimension_spec\": \"600\\u00d7400\\u00d7420 mm\",\n      \"flute_type\": \"BC\",\n      \"gsm_spec_jsonb\": {\n        \"flute_gsms\": [\n          140,\n          150\n        ],\n        \"liner_gsms\": [\n          250,\n          175,\n          225\n        ],\n        \"flute_codes\": [\n          \"B\",\n          \"C\"\n        ]\n      },\n      \"gsm_label\": \"250/140/175/150/225\",\n      \"print_spec\": \"One-colour black flexo on two adjacent panels with blank consolidation label zones.\",\n      \"is_printed\": true,\n      \"is_die_cut\": false,\n      \"nominal_weight_kg\": null,\n      \"annual_qty\": \"500.000000\",\n      \"uom\": \"piece\",\n      \"notes\": \"FEFCO 0201 with vertical sidewall flutes; validate stacked performance after conditioning for humid warehouse conditions.\"\n    }\n  ],\n  \"questionnaire\": [\n    {\n      \"q_num\": 1,\n      \"category\": \"Material & Composition\",\n      \"question_text\": \"Disclose raw material composition (kraft grade, virgin vs recycled fiber ratio, starch/resin additives) for all quoted paper box constructions.\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": true,\n      \"required_cert_type\": \"MATERIAL_SPEC\",\n      \"expected_answer_type\": \"yes_no\"\n    },\n    {\n      \"q_num\": 2,\n      \"category\": \"Material & Composition\",\n      \"question_text\": \"State the recycled paper content (%) across liner and fluting plies and explain your paper mill sourcing practices.\",\n      \"is_mandatory\": false,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    },\n    {\n      \"q_num\": 3,\n      \"category\": \"Odour & Chemical Safety\",\n      \"question_text\": \"Do you guarantee completely odour-free corrugated boxes (no chemical, solvent ink, stale adhesive, or damp paper smell) safe for direct apparel contact? Attach your odour-testing declaration.\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": true,\n      \"required_cert_type\": \"ODOUR_DECL\",\n      \"expected_answer_type\": \"yes_no\"\n    },\n    {\n      \"q_num\": 4,\n      \"category\": \"Odour & Chemical Safety\",\n      \"question_text\": \"Describe the odour testing method used per batch and confirm water-based/low-VOC inks and starch-based adhesives are used to prevent smell transfer to clothing.\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    },\n    {\n      \"q_num\": 5,\n      \"category\": \"Quality & Durability\",\n      \"question_text\": \"Provide recent bursting strength (BST, BF) and compression/edge crush strength (ECT/BCT) test results confirming durability during return transit and stacking. Attach quality inspection report.\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": true,\n      \"required_cert_type\": \"ECT_TEST\",\n      \"expected_answer_type\": \"yes_no\"\n    },\n    {\n      \"q_num\": 6,\n      \"category\": \"Quality & Durability\",\n      \"question_text\": \"Confirm dimensional accuracy tolerances (mm), moisture resistance approach (without plastic lamination), and clean/dry finished-goods storage conditions.\",\n      \"is_mandatory\": false,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    },\n    {\n      \"q_num\": 7,\n      \"category\": \"Quality & Durability\",\n      \"question_text\": \"State your historical batch defect rate (%), incoming QC checks, and controls preventing stains, dust, or residue inside apparel boxes.\",\n      \"is_mandatory\": false,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    },\n    {\n      \"q_num\": 8,\n      \"category\": \"Sustainability\",\n      \"question_text\": \"Are all quoted boxes 100% curbside recyclable with zero unnecessary plastic films, PVC windows, or non-recyclable coatings? Attach sustainability declaration.\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": true,\n      \"required_cert_type\": \"SUSTAINABILITY_DECL\",\n      \"expected_answer_type\": \"yes_no\"\n    },\n    {\n      \"q_num\": 9,\n      \"category\": \"Sustainability\",\n      \"question_text\": \"Share environmental impact details and any higher-recycled-content or reusable return-mailer alternatives you can offer.\",\n      \"is_mandatory\": false,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    },\n    {\n      \"q_num\": 10,\n      \"category\": \"Commercial & Operational\",\n      \"question_text\": \"Confirm physical sample availability (lead time in days) for odour-sniff and garment-fit approval at Mysore Branch prior to bulk production.\",\n      \"is_mandatory\": false,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"number_days\"\n    },\n    {\n      \"q_num\": 11,\n      \"category\": \"Commercial & Operational\",\n      \"question_text\": \"State total monthly manufacturing capacity (boxes/MT) and guaranteed delivery lead time (calendar days) to Mysore Branch.\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"number_days\"\n    },\n    {\n      \"q_num\": 12,\n      \"category\": \"Commercial & Operational\",\n      \"question_text\": \"Confirm all-in INR pricing basis per SKU, GST rate (extra vs inclusive), HSN code, and freight terms to Mysore Branch.\",\n      \"is_mandatory\": true,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    },\n    {\n      \"q_num\": 13,\n      \"category\": \"Commercial & Operational\",\n      \"question_text\": \"Confirm payment terms (credit days from GRN), defect replacement SLA, and quality guarantee policy for odour/damage rejections.\",\n      \"is_mandatory\": false,\n      \"requires_attachment\": false,\n      \"required_cert_type\": null,\n      \"expected_answer_type\": \"text\"\n    }\n  ]\n}"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 581
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "trigger": {
+          "key": "jump_step_2"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 679
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "widget_state": {
+          "cfg_num_vendors": 5,
+          "cfg_vendor_src_radio": "Generate Brand-New Vendors",
+          "cfg_edge_profile": "Balanced (Recommended)",
+          "cfg_packet_mix_mode": "Specify Output Types",
+          "cfg_image_quality": "Combo (Clean + Bad Pages)",
+          "cfg_include_adv": true,
+          "cfg_include_gt": true
+        }
+      },
+      "status": "ready",
+      "latency_ms": 468
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "widget_state": {
+          "cfg_selected_packets": [
+            "Standard 4-Tab Excel",
+            "Clean PDF + Certs",
+            "Word Prose + Addendum",
+            "Rate Card PDF + Photo",
+            "Clean Inline Email"
+          ]
+        }
+      },
+      "status": "ready",
+      "latency_ms": 496
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "widget_state": {
+          "cfg_use_ai": true
+        }
+      },
+      "status": "ready",
+      "latency_ms": 507
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "trigger": {
+          "key": "jump_step_3"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 649
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "trigger": {
+          "key": "btn_run_gen"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 1841
+    },
+    {
+      "tool": "interact",
+      "args": {
+        "session_id": "s_59a0bc6ff40b7e2736c04b9281b0530b",
+        "trigger": {
+          "key": "jump_step_4"
+        }
+      },
+      "status": "ready",
+      "latency_ms": 682
+    }
+  ],
+  "bundles_downloaded": {
+    "RFx_and_Vendor_Packets": {
+      "file_name": "RFx_and_Vendor_Packets.zip",
+      "content_type": "application/zip",
+      "byte_size": 569482,
+      "sha256": "4f4edf4b681d03beb2397493239885d46fbbd83ba75a608cf5ad5778fb29c1f0",
+      "file_count": 35,
+      "local_zip_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets.zip",
+      "extracted_dir": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets"
+    },
+    "Ground_Truth_and_Notes": {
+      "file_name": "Ground_Truth_and_Notes.zip",
+      "content_type": "application/zip",
+      "byte_size": 11697,
+      "sha256": "542785dc4d35a54f23a83e5cedc8d38ccabd4c32f6335b48ae35a0275b65edc3",
+      "file_count": 6,
+      "local_zip_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Ground_Truth_and_Notes.zip",
+      "extracted_dir": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Ground_Truth_and_Notes"
+    },
+    "Complete_Benchmark_Bundle": {
+      "file_name": "Complete_Benchmark_Bundle.zip",
+      "content_type": "application/zip",
+      "byte_size": 590100,
+      "sha256": "abd8aef7a4f2dec0d740b9ae61729e4fa3d52325bd457dbb09f4b2eb68359ec8",
+      "file_count": 45,
+      "local_zip_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle.zip",
+      "extracted_dir": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle"
+    }
+  },
+  "artifacts": [
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/historical_prices.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/rfx/historical_prices.json",
+      "byte_size": 6571,
+      "sha256": "717aef95d6d1b10d9ecac05e1243f7ad79c0a20faca0eac33d71d51364e91d53",
+      "extension": "json"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/line_items.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/rfx/line_items.json",
+      "byte_size": 14947,
+      "sha256": "3a25bc8456403af79260c608e2fb106476f12be26c829353c373bb77b570a290",
+      "extension": "json"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/org_profile_and_office.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/rfx/org_profile_and_office.json",
+      "byte_size": 531,
+      "sha256": "21940c8c61c29f18172b71f8d22c692bfa75983f8f40ca35c90e4741de5d7f30",
+      "extension": "json"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/questionnaire.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/rfx/questionnaire.json",
+      "byte_size": 2585,
+      "sha256": "1f751fbc1f57aa0300305c96e20d56bea2b6c55b3309aa6644fb5e53306c07dc",
+      "extension": "json"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/rfx.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/rfx/rfx.json",
+      "byte_size": 1240,
+      "sha256": "4207fde445b7849e2f677446feb0e16b127e8f7124fbfdda1ef18d5c421d320d",
+      "extension": "json"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "rfx/standard_template.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/rfx/standard_template.xlsx",
+      "byte_size": 11849,
+      "sha256": "bcf5b0c4667ee5d08eec8f83e8cb2bcddeb64dee1be50c82b552cc9fa262ac9f",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_1_national_carton_co_llp/cert_ECT_TEST_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_1_national_carton_co_llp/cert_ECT_TEST_vnd-001.pdf",
+      "byte_size": 1998,
+      "sha256": "d9598b42cca16cf27740a2521f226624c1f1f44c5a16b60ded5da847661542ec",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_1_national_carton_co_llp/cert_FSC_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_1_national_carton_co_llp/cert_FSC_vnd-001.pdf",
+      "byte_size": 1997,
+      "sha256": "c5a3c96b5a5f82998ac1d43cf45f1c92a251edfe8fb589af3402a12fa657abf6",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_1_national_carton_co_llp/cert_ISO_9001_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_1_national_carton_co_llp/cert_ISO_9001_vnd-001.pdf",
+      "byte_size": 1993,
+      "sha256": "2e802aeff6784d91b95e471dfd59299a2a8cd8bb8560888e0dd0207d7fe1aaaf",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_1_national_carton_co_llp/vnd-001_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_1_national_carton_co_llp/vnd-001_cover_email.eml",
+      "byte_size": 1407,
+      "sha256": "36ccb676601dcffe6c013c0d176bc6f6792ee2ea53136cf91860d832a815b991",
+      "extension": "eml"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_1_national_carton_co_llp/vnd-001_standard_quote.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_1_national_carton_co_llp/vnd-001_standard_quote.xlsx",
+      "byte_size": 10838,
+      "sha256": "073c7bb4767b8d8639f460c951d97d9fce44f38f5bfaffc05121ee537913431e",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_prime_corrugators_ltd/cert_ECT_TEST_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_prime_corrugators_ltd/cert_ECT_TEST_vnd-002.pdf",
+      "byte_size": 2002,
+      "sha256": "75f085a0aae2d4eca74a44658202eec7ec27df45fabc462a837172bb0010841d",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_prime_corrugators_ltd/cert_FSC_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_prime_corrugators_ltd/cert_FSC_vnd-002.pdf",
+      "byte_size": 1983,
+      "sha256": "071ab1dcfc7609d444152bd393f774c99d7d2739b5ce2ae9ab7ebe4528a8dd1d",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_prime_corrugators_ltd/cert_ISO_9001_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_prime_corrugators_ltd/cert_ISO_9001_vnd-002.pdf",
+      "byte_size": 1997,
+      "sha256": "a64a0ccbb3e88f31732803ae1665280e899f22e6ca18b2fc3644456387b97161",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_prime_corrugators_ltd/vnd-002_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_prime_corrugators_ltd/vnd-002_cover_email.eml",
+      "byte_size": 1450,
+      "sha256": "cd86c4e312f37ce9abafaaea582999d08af4b1a91f7e3b7c850c7e73c586a9a2",
+      "extension": "eml"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_2_prime_corrugators_ltd/vnd-002_proposal.docx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_2_prime_corrugators_ltd/vnd-002_proposal.docx",
+      "byte_size": 38202,
+      "sha256": "e477d9a6ca3fde317c3c86fc1d71f036e0853faf7ebfdb0ceada50fb948abe90",
+      "extension": "docx"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_3_surya_box_works_trader/cert_ECT_TEST_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_3_surya_box_works_trader/cert_ECT_TEST_vnd-003.pdf",
+      "byte_size": 2002,
+      "sha256": "d0e68c8b017deac11dac9098b375c130148983b18d1f073cca64e73ab4222e1d",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_3_surya_box_works_trader/cert_FSC_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_3_surya_box_works_trader/cert_FSC_vnd-003.pdf",
+      "byte_size": 2001,
+      "sha256": "008dc8ff112557e0535bba07aa82cbf7bd3a2e1f70b06e9e95bafc156528692f",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_3_surya_box_works_trader/cert_ISO_9001_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_3_surya_box_works_trader/cert_ISO_9001_vnd-003.pdf",
+      "byte_size": 1998,
+      "sha256": "d67b4026ce055ab759fcbb2190dc7187f25113f64527d52ee38a6c396a80bb06",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_3_surya_box_works_trader/vnd-003_full_quote_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_3_surya_box_works_trader/vnd-003_full_quote_email.eml",
+      "byte_size": 4292,
+      "sha256": "780ba2428af2f362e9ebf056d83c66ffc0973b0280d9e06d8186a4d671db85cf",
+      "extension": "eml"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/cert_ECT_TEST_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_southern_fiber_solutio/cert_ECT_TEST_vnd-004.pdf",
+      "byte_size": 2004,
+      "sha256": "9509781e73ec9aee893e4032815bd434ce7184a69e39124266f6697a4f516706",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/cert_FSC_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_southern_fiber_solutio/cert_FSC_vnd-004.pdf",
+      "byte_size": 2002,
+      "sha256": "e6d2d9f63fd354af35b3aedba9be7f8afaeb7c3ef725710433032b3002b3d7e3",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/cert_ISO_9001_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_southern_fiber_solutio/cert_ISO_9001_vnd-004.pdf",
+      "byte_size": 1999,
+      "sha256": "0ed3eb9f323570ac0515b3dcd0391aa8099f66a363a17afba0f6258025659421",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/vnd-004_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_southern_fiber_solutio/vnd-004_email.eml",
+      "byte_size": 1557,
+      "sha256": "0bbca2c0f6ddd7e3785917bc3369bdbf19115507dc2cc32c24702336dba36655",
+      "extension": "eml"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_p1_good.png",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_p1_good.png",
+      "byte_size": 143607,
+      "sha256": "bfb0facaf3b11c65db4cf2c285d30369eb539db5ad01e946600d091b26f840f7",
+      "extension": "png"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_p2_good.png",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_p2_good.png",
+      "byte_size": 129470,
+      "sha256": "aa747f2e5db2d338ed305fabedbaa8e5560ca811d1e49855bb8a3d093d5b64de",
+      "extension": "png"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_summary.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_summary.pdf",
+      "byte_size": 4879,
+      "sha256": "ff5e3e7abfd03821046f823fa740d9d6084d01f8884f01f5d56b30f327d1fe56",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/cert_FSC_vnd-005.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_vindhya_industrial_pac/cert_FSC_vnd-005.pdf",
+      "byte_size": 2008,
+      "sha256": "dd798ce8611faf305a209fe8a43f28290c41fbcd4954587179c39a67c77cd817",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/cert_ISO_9001_vnd-005.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_vindhya_industrial_pac/cert_ISO_9001_vnd-005.pdf",
+      "byte_size": 1988,
+      "sha256": "f9b627362dbca50f9f64a11a029b88297200c96bce76dfc3c3ab292c5abc84bc",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_vindhya_industrial_pac/vnd-005_cover_email.eml",
+      "byte_size": 4802,
+      "sha256": "6985ceba97ec9ac15ff18def8a77b8567b01915069444c322312bc242819b6ac",
+      "extension": "eml"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_pricing_sheet.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_vindhya_industrial_pac/vnd-005_pricing_sheet.xlsx",
+      "byte_size": 7353,
+      "sha256": "4abe4bd11325f9aeba8d0233164c062546497f592444e716c46b8dc3b9ff43df",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_rate_sheet.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_vindhya_industrial_pac/vnd-005_rate_sheet.pdf",
+      "byte_size": 4762,
+      "sha256": "42644fd8a38087bef52ec20c8dd4f3908c06d9e2cdc7b8a0b962c052760da39f",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_revised_snap_p1_bad.jpg",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_vindhya_industrial_pac/vnd-005_revised_snap_p1_bad.jpg",
+      "byte_size": 112427,
+      "sha256": "769598f3b8b519500e8763200e72e6d97e81149eb33006867a3fe8a1c26a0441",
+      "extension": "jpg"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_revised_snap_p2_bad.jpg",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_vindhya_industrial_pac/vnd-005_revised_snap_p2_bad.jpg",
+      "byte_size": 96252,
+      "sha256": "81cbe983ef47eae3bf065d2331ef06c6dffa19fbe421051df84dd25df8119104",
+      "extension": "jpg"
+    },
+    {
+      "bundle": "RFx_and_Vendor_Packets",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_terms_addendum.docx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/RFx_and_Vendor_Packets/vendors/vendor_5_vindhya_industrial_pac/vnd-005_terms_addendum.docx",
+      "byte_size": 36994,
+      "sha256": "d36166c2076e7f50ae6fd464291766ec1015fd80703909d815be9c9da4958ed8",
+      "extension": "docx"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "vendors/vendors_master_and_notes.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Ground_Truth_and_Notes/vendors/vendors_master_and_notes.json",
+      "byte_size": 5378,
+      "sha256": "29131e8c02a53e2564159e45ec5410c9d9dd98dd53c1c4f3542f92ef9c574d3d",
+      "extension": "json"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "ground_truth/adversarial_manifest.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Ground_Truth_and_Notes/ground_truth/adversarial_manifest.json",
+      "byte_size": 1811,
+      "sha256": "fe9835f04ecdb23d152475c9321b1605575fdfa26594b1918b70a1468fc2ac8f",
+      "extension": "json"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "ground_truth/edge_case_manifest.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Ground_Truth_and_Notes/ground_truth/edge_case_manifest.json",
+      "byte_size": 3015,
+      "sha256": "ad9f76a73caae8edcf5a595760c15cb3fc6dd98299b460a2cc3e8ea34beacd1b",
+      "extension": "json"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "ground_truth/line_truth.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Ground_Truth_and_Notes/ground_truth/line_truth.json",
+      "byte_size": 89571,
+      "sha256": "a397b7e86ff65b869c70d055d9e193a7dd514be85cdef66a8bf78dac4cc46ae4",
+      "extension": "json"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "ground_truth/optimal_scenarios.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Ground_Truth_and_Notes/ground_truth/optimal_scenarios.json",
+      "byte_size": 29115,
+      "sha256": "6d6d1554da4f6b6767fb64995d45c7f1ffe07eae38055b8087a04f9e83b92dee",
+      "extension": "json"
+    },
+    {
+      "bundle": "Ground_Truth_and_Notes",
+      "relative_path": "ground_truth/qualification_truth.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Ground_Truth_and_Notes/ground_truth/qualification_truth.json",
+      "byte_size": 1886,
+      "sha256": "4de697df30393744c74e13c4f9664048af683e52dd141727ca60b739743d5593",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/historical_prices.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/rfx/historical_prices.json",
+      "byte_size": 6571,
+      "sha256": "717aef95d6d1b10d9ecac05e1243f7ad79c0a20faca0eac33d71d51364e91d53",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/line_items.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/rfx/line_items.json",
+      "byte_size": 14947,
+      "sha256": "3a25bc8456403af79260c608e2fb106476f12be26c829353c373bb77b570a290",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/org_profile_and_office.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/rfx/org_profile_and_office.json",
+      "byte_size": 531,
+      "sha256": "21940c8c61c29f18172b71f8d22c692bfa75983f8f40ca35c90e4741de5d7f30",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/questionnaire.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/rfx/questionnaire.json",
+      "byte_size": 2585,
+      "sha256": "1f751fbc1f57aa0300305c96e20d56bea2b6c55b3309aa6644fb5e53306c07dc",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/rfx.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/rfx/rfx.json",
+      "byte_size": 1240,
+      "sha256": "4207fde445b7849e2f677446feb0e16b127e8f7124fbfdda1ef18d5c421d320d",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "rfx/standard_template.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/rfx/standard_template.xlsx",
+      "byte_size": 11849,
+      "sha256": "bcf5b0c4667ee5d08eec8f83e8cb2bcddeb64dee1be50c82b552cc9fa262ac9f",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendors_master_and_notes.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendors_master_and_notes.json",
+      "byte_size": 5378,
+      "sha256": "29131e8c02a53e2564159e45ec5410c9d9dd98dd53c1c4f3542f92ef9c574d3d",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/cert_FSC_vnd-005.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_vindhya_industrial_pac/cert_FSC_vnd-005.pdf",
+      "byte_size": 2008,
+      "sha256": "dd798ce8611faf305a209fe8a43f28290c41fbcd4954587179c39a67c77cd817",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/cert_ISO_9001_vnd-005.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_vindhya_industrial_pac/cert_ISO_9001_vnd-005.pdf",
+      "byte_size": 1988,
+      "sha256": "f9b627362dbca50f9f64a11a029b88297200c96bce76dfc3c3ab292c5abc84bc",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_vindhya_industrial_pac/vnd-005_cover_email.eml",
+      "byte_size": 4802,
+      "sha256": "6985ceba97ec9ac15ff18def8a77b8567b01915069444c322312bc242819b6ac",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_pricing_sheet.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_vindhya_industrial_pac/vnd-005_pricing_sheet.xlsx",
+      "byte_size": 7353,
+      "sha256": "4abe4bd11325f9aeba8d0233164c062546497f592444e716c46b8dc3b9ff43df",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_rate_sheet.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_vindhya_industrial_pac/vnd-005_rate_sheet.pdf",
+      "byte_size": 4762,
+      "sha256": "42644fd8a38087bef52ec20c8dd4f3908c06d9e2cdc7b8a0b962c052760da39f",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_revised_snap_p1_bad.jpg",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_vindhya_industrial_pac/vnd-005_revised_snap_p1_bad.jpg",
+      "byte_size": 112427,
+      "sha256": "769598f3b8b519500e8763200e72e6d97e81149eb33006867a3fe8a1c26a0441",
+      "extension": "jpg"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_revised_snap_p2_bad.jpg",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_vindhya_industrial_pac/vnd-005_revised_snap_p2_bad.jpg",
+      "byte_size": 96252,
+      "sha256": "81cbe983ef47eae3bf065d2331ef06c6dffa19fbe421051df84dd25df8119104",
+      "extension": "jpg"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_5_vindhya_industrial_pac/vnd-005_terms_addendum.docx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_5_vindhya_industrial_pac/vnd-005_terms_addendum.docx",
+      "byte_size": 36994,
+      "sha256": "d36166c2076e7f50ae6fd464291766ec1015fd80703909d815be9c9da4958ed8",
+      "extension": "docx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_3_surya_box_works_trader/cert_ECT_TEST_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_3_surya_box_works_trader/cert_ECT_TEST_vnd-003.pdf",
+      "byte_size": 2002,
+      "sha256": "d0e68c8b017deac11dac9098b375c130148983b18d1f073cca64e73ab4222e1d",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_3_surya_box_works_trader/cert_FSC_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_3_surya_box_works_trader/cert_FSC_vnd-003.pdf",
+      "byte_size": 2001,
+      "sha256": "008dc8ff112557e0535bba07aa82cbf7bd3a2e1f70b06e9e95bafc156528692f",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_3_surya_box_works_trader/cert_ISO_9001_vnd-003.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_3_surya_box_works_trader/cert_ISO_9001_vnd-003.pdf",
+      "byte_size": 1998,
+      "sha256": "d67b4026ce055ab759fcbb2190dc7187f25113f64527d52ee38a6c396a80bb06",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_3_surya_box_works_trader/vnd-003_full_quote_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_3_surya_box_works_trader/vnd-003_full_quote_email.eml",
+      "byte_size": 4292,
+      "sha256": "780ba2428af2f362e9ebf056d83c66ffc0973b0280d9e06d8186a4d671db85cf",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_1_national_carton_co_llp/cert_ECT_TEST_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_1_national_carton_co_llp/cert_ECT_TEST_vnd-001.pdf",
+      "byte_size": 1998,
+      "sha256": "d9598b42cca16cf27740a2521f226624c1f1f44c5a16b60ded5da847661542ec",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_1_national_carton_co_llp/cert_FSC_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_1_national_carton_co_llp/cert_FSC_vnd-001.pdf",
+      "byte_size": 1997,
+      "sha256": "c5a3c96b5a5f82998ac1d43cf45f1c92a251edfe8fb589af3402a12fa657abf6",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_1_national_carton_co_llp/cert_ISO_9001_vnd-001.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_1_national_carton_co_llp/cert_ISO_9001_vnd-001.pdf",
+      "byte_size": 1993,
+      "sha256": "2e802aeff6784d91b95e471dfd59299a2a8cd8bb8560888e0dd0207d7fe1aaaf",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_1_national_carton_co_llp/vnd-001_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_1_national_carton_co_llp/vnd-001_cover_email.eml",
+      "byte_size": 1407,
+      "sha256": "36ccb676601dcffe6c013c0d176bc6f6792ee2ea53136cf91860d832a815b991",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_1_national_carton_co_llp/vnd-001_standard_quote.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_1_national_carton_co_llp/vnd-001_standard_quote.xlsx",
+      "byte_size": 10838,
+      "sha256": "073c7bb4767b8d8639f460c951d97d9fce44f38f5bfaffc05121ee537913431e",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/cert_ECT_TEST_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_southern_fiber_solutio/cert_ECT_TEST_vnd-004.pdf",
+      "byte_size": 2004,
+      "sha256": "9509781e73ec9aee893e4032815bd434ce7184a69e39124266f6697a4f516706",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/cert_FSC_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_southern_fiber_solutio/cert_FSC_vnd-004.pdf",
+      "byte_size": 2002,
+      "sha256": "e6d2d9f63fd354af35b3aedba9be7f8afaeb7c3ef725710433032b3002b3d7e3",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/cert_ISO_9001_vnd-004.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_southern_fiber_solutio/cert_ISO_9001_vnd-004.pdf",
+      "byte_size": 1999,
+      "sha256": "0ed3eb9f323570ac0515b3dcd0391aa8099f66a363a17afba0f6258025659421",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/vnd-004_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_southern_fiber_solutio/vnd-004_email.eml",
+      "byte_size": 1557,
+      "sha256": "0bbca2c0f6ddd7e3785917bc3369bdbf19115507dc2cc32c24702336dba36655",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_p1_good.png",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_p1_good.png",
+      "byte_size": 143607,
+      "sha256": "bfb0facaf3b11c65db4cf2c285d30369eb539db5ad01e946600d091b26f840f7",
+      "extension": "png"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_p2_good.png",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_p2_good.png",
+      "byte_size": 129470,
+      "sha256": "aa747f2e5db2d338ed305fabedbaa8e5560ca811d1e49855bb8a3d093d5b64de",
+      "extension": "png"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_summary.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_4_southern_fiber_solutio/vnd-004_ratecard_summary.pdf",
+      "byte_size": 4879,
+      "sha256": "ff5e3e7abfd03821046f823fa740d9d6084d01f8884f01f5d56b30f327d1fe56",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_prime_corrugators_ltd/cert_ECT_TEST_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_prime_corrugators_ltd/cert_ECT_TEST_vnd-002.pdf",
+      "byte_size": 2002,
+      "sha256": "75f085a0aae2d4eca74a44658202eec7ec27df45fabc462a837172bb0010841d",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_prime_corrugators_ltd/cert_FSC_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_prime_corrugators_ltd/cert_FSC_vnd-002.pdf",
+      "byte_size": 1983,
+      "sha256": "071ab1dcfc7609d444152bd393f774c99d7d2739b5ce2ae9ab7ebe4528a8dd1d",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_prime_corrugators_ltd/cert_ISO_9001_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_prime_corrugators_ltd/cert_ISO_9001_vnd-002.pdf",
+      "byte_size": 1997,
+      "sha256": "a64a0ccbb3e88f31732803ae1665280e899f22e6ca18b2fc3644456387b97161",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_prime_corrugators_ltd/vnd-002_cover_email.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_prime_corrugators_ltd/vnd-002_cover_email.eml",
+      "byte_size": 1450,
+      "sha256": "cd86c4e312f37ce9abafaaea582999d08af4b1a91f7e3b7c850c7e73c586a9a2",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "vendors/vendor_2_prime_corrugators_ltd/vnd-002_proposal.docx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/vendors/vendor_2_prime_corrugators_ltd/vnd-002_proposal.docx",
+      "byte_size": 38202,
+      "sha256": "e477d9a6ca3fde317c3c86fc1d71f036e0853faf7ebfdb0ceada50fb948abe90",
+      "extension": "docx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "adversarial/amendment_vnd-002.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/adversarial/amendment_vnd-002.eml",
+      "byte_size": 422,
+      "sha256": "98a33f67271053165844a25120b5372bf43f85dd6f05df254100d414d02057eb",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "adversarial/duplicate_replay_vnd-002.pdf",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/adversarial/duplicate_replay_vnd-002.pdf",
+      "byte_size": 1997,
+      "sha256": "a64a0ccbb3e88f31732803ae1665280e899f22e6ca18b2fc3644456387b97161",
+      "extension": "pdf"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "adversarial/prompt_injection_untrusted.eml",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/adversarial/prompt_injection_untrusted.eml",
+      "byte_size": 699,
+      "sha256": "77a61a15cfeb012749a3be69c427a57ec7b5a0622f50371322f04585ecc12e72",
+      "extension": "eml"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "adversarial/revised_v2_vnd-002.xlsx",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/adversarial/revised_v2_vnd-002.xlsx",
+      "byte_size": 6927,
+      "sha256": "6ec2758736a6daf7a0785d3d25cdd1d4ada3e48e9ad945fd21e17c3850401014",
+      "extension": "xlsx"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "ground_truth/adversarial_manifest.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/ground_truth/adversarial_manifest.json",
+      "byte_size": 1811,
+      "sha256": "fe9835f04ecdb23d152475c9321b1605575fdfa26594b1918b70a1468fc2ac8f",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "ground_truth/edge_case_manifest.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/ground_truth/edge_case_manifest.json",
+      "byte_size": 3015,
+      "sha256": "ad9f76a73caae8edcf5a595760c15cb3fc6dd98299b460a2cc3e8ea34beacd1b",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "ground_truth/line_truth.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/ground_truth/line_truth.json",
+      "byte_size": 89571,
+      "sha256": "a397b7e86ff65b869c70d055d9e193a7dd514be85cdef66a8bf78dac4cc46ae4",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "ground_truth/optimal_scenarios.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/ground_truth/optimal_scenarios.json",
+      "byte_size": 29115,
+      "sha256": "6d6d1554da4f6b6767fb64995d45c7f1ffe07eae38055b8087a04f9e83b92dee",
+      "extension": "json"
+    },
+    {
+      "bundle": "Complete_Benchmark_Bundle",
+      "relative_path": "ground_truth/qualification_truth.json",
+      "local_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/Complete_Benchmark_Bundle/ground_truth/qualification_truth.json",
+      "byte_size": 1886,
+      "sha256": "4de697df30393744c74e13c4f9664048af683e52dd141727ca60b739743d5593",
+      "extension": "json"
+    }
+  ],
+  "warnings": [],
+  "manifest_path": "/Users/akshaykumar/code/aerchain-assignment/data/e2e_runs/mc-mysore-14sku-e2e/qgen_package/manifest.json",
+  "generated_at": "2026-12-31T04:57:44.522020+00:00"
+}
