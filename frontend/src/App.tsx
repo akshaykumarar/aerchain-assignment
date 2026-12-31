@@ -11,6 +11,7 @@ import { IssuesView } from "./components/IssuesView";
 import { InlineSpinner, LoadingBanner, SkeletonGrid, SkeletonTable } from "./components/LoadingState";
 import { OrgSettingsView } from "./components/OrgSettingsView";
 import { QuestionnaireStageView } from "./components/QuestionnaireStageView";
+import { QueueStatusBar } from "./components/QueueStatusBar";
 import { RevisionReviewView } from "./components/RevisionReviewView";
 import { RfxCopilotView } from "./components/RfxCopilotView";
 import { RfxDashboard } from "./components/RfxDashboard";
@@ -399,6 +400,7 @@ export function App() {
                 Agent
               </button>
             )}
+            <QueueStatusBar rfxId={route.view === "rfx" ? route.rfxId : null} />
             <span className="badge-dark" style={{ color: "#c8f6f9" }}>Simulated Email</span>
             <a
               href="/documentation"

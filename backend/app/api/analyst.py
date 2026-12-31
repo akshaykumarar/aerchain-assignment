@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from backend.app.db.connection import get_conn
@@ -15,7 +15,9 @@ from backend.app.services.agent_activity_service import (
     list_rfx_activity,
 )
 from backend.app.services.analyst_service import ask_analyst, create_or_get_session, execute_agent_action
+from backend.app.services.bulk_decision_service import apply_bulk_decisions, list_decision_items
 from backend.app.services.export_service import export_query_result
+from backend.app.services.job_queue import enqueue_job
 from backend.app.services.rfx_lifecycle_service import RfxNotFoundError, ensure_active_rfx
 
 router = APIRouter(tags=["analyst"])
@@ -157,6 +159,74 @@ def get_agent_review_summary(rfx_id: UUID) -> dict[str, Any]:
     except RfxNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return build_rfx_review_summary(rfx_id)
+
+
+@router.get("/api/rfx/{rfx_id}/agent/decision-items", summary="List filterable decision items (supports 50+ line items/questions/issues)")
+def get_agent_decision_items(
+    rfx_id: UUID,
+    kind: str = Query("issues", description="issues | price_confirmations | unanswered_questions | pending_revisions"),
+    vendor_code: str | None = Query(None),
+    issue_type: str | None = Query(None),
+    search: str | None = Query(None),
+    limit: int = Query(200, ge=1, le=500),
+) -> dict[str, Any]:
+    try:
+        ensure_active_rfx(rfx_id)
+    except RfxNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    try:
+        return list_decision_items(
+            rfx_id,
+            kind=kind,
+            vendor_code=vendor_code,
+            issue_type=issue_type,
+            search=search,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class BulkDecisionItem(BaseModel):
+    kind: str = Field("issues", description="issues | price_confirmations | unanswered_questions | pending_revisions")
+    item_id: str = Field(..., min_length=1)
+    action: str = Field(..., min_length=1)
+    rationale: str = Field("", max_length=600)
+    override_type: str | None = None
+    override_value: str | float | int | None = None
+    override_text: str | None = None
+
+
+class BulkDecisionRequest(BaseModel):
+    decisions: list[BulkDecisionItem] = Field(..., min_length=1, max_length=500)
+    actor: str = Field("buyer", max_length=120)
+    async_job: bool | None = Field(None, description="Auto-queues on 2-worker pool when batch > 10 items unless explicitly false.")
+
+
+@router.post("/api/rfx/{rfx_id}/agent/bulk-decide", summary="Apply bulk buyer decisions with one consolidated recalc (auto-queues >10 items)")
+def post_agent_bulk_decide(rfx_id: UUID, body: BulkDecisionRequest, response: Response) -> dict[str, Any]:
+    try:
+        ensure_active_rfx(rfx_id)
+    except RfxNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    raw_items = [d.model_dump() for d in body.decisions]
+    should_queue = body.async_job if body.async_job is not None else len(raw_items) > 10
+    if should_queue:
+        job, _replayed = enqueue_job(
+            "bulk_decision_apply",
+            {"decisions": raw_items, "actor": body.actor, "count": len(raw_items)},
+            rfx_id=rfx_id,
+            requested_by=body.actor,
+        )
+        response.status_code = 202
+        return {
+            "queued": True,
+            "count": len(raw_items),
+            "job_id": job.id,
+            "job_status": job.status,
+            "queue_position": job.queue_position,
+        }
+    return apply_bulk_decisions(rfx_id, raw_items, actor=body.actor)
 
 
 @router.post("/api/rfx/{rfx_id}/agent/execute-action", summary="Execute a buyer-confirmed action proposed by the Procurement Agent")

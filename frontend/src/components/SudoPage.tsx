@@ -281,7 +281,7 @@ export function SudoPage() {
     setLastError(null);
     setLastResult(null);
     try {
-      const res = await fetch(`/api/sudo/rfx/${selected.id}/trigger`, {
+      const res = await fetch(`/api/sudo/rfx/${selected.id}/trigger?async_job=true`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -294,12 +294,14 @@ export function SudoPage() {
       setConfirmOpen(false);
       setNote("");
       setTriggerKey(makeKey());
-      setLastResult(JSON.stringify(data.result, null, 2));
+      setLastResult(JSON.stringify(data.queued ? data : data.result, null, 2));
       pushToast(
         data.idempotent_replay ? "warning" : "success",
         data.idempotent_replay
           ? `Idempotent replay detected for ${data.display_ref}; duplicate execution prevented.`
-          : `${data.display_ref} · ${data.action_type} completed and persisted.`
+          : data.queued
+            ? `${data.display_ref} · ${data.action_type} queued on background workers (Queue #${data.queue_position ?? 1}).`
+            : `${data.display_ref} · ${data.action_type} completed and persisted.`
       );
       await Promise.all([loadRfxList(search), loadSelectedDetails(selected.id)]);
     } catch (e) {

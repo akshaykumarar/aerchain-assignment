@@ -12,12 +12,13 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import APIRouter, File, Form, Header, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from backend.app.db.connection import get_conn
 from backend.app.services.award_service import build_award_memo
 from backend.app.services.issue_service import sync_issues_from_state
+from backend.app.services.job_queue import enqueue_job
 from backend.app.services.recalc_service import run_recalculation
 from backend.app.services.rfx_lifecycle_service import format_display_ref
 from backend.app.services.sudo_seller_service import (
@@ -331,6 +332,8 @@ async def sudo_smart_modify_vendor(
 def sudo_trigger(
     rfx_id: UUID,
     body: SudoTriggerRequest,
+    response: Response,
+    async_job: bool = Query(False),
     idempotency_key_header: str | None = Header(None, alias="Idempotency-Key"),
 ) -> dict[str, Any]:
     if not body.confirmed:
@@ -385,6 +388,34 @@ def sudo_trigger(
                 """,
                 (exec_id, rfx_id, body.action_type, idem, json.dumps(body.model_dump())),
             )
+
+    if async_job:
+        job, _replayed = enqueue_job(
+            "sudo_trigger",
+            {
+                "execution_id": str(exec_id),
+                "action_type": body.action_type,
+                "note": body.note,
+                "idempotency_key": idem,
+                "rfx_number": rfx_num,
+            },
+            rfx_id=rfx_id,
+            idempotency_key=f"sudo:{idem}" if idem else None,
+            requested_by="operator",
+        )
+        response.status_code = 202
+        return {
+            "execution_id": str(exec_id),
+            "queued": True,
+            "job_id": job.id,
+            "job_status": job.status,
+            "queue_position": job.queue_position,
+            "idempotent_replay": False,
+            "rfx_id": str(rfx_id),
+            "display_ref": format_display_ref(rfx_num),
+            "action_type": body.action_type,
+            "status": "queued",
+        }
 
     result_payload: dict[str, Any] = {}
     status_final = "succeeded"

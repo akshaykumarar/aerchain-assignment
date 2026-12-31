@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from backend.app.db.connection import get_conn
@@ -16,6 +16,7 @@ from backend.app.services.comms_service import (
     reingest_document_version,
 )
 from backend.app.services.excel_template_service import build_standard_rfx_excel_template
+from backend.app.services.job_queue import enqueue_job
 from backend.app.services.line_import_service import commit_rfx_line_import, preview_rfx_line_import
 from backend.app.services.questionnaire_service import (
     QuestionnaireLockedError,
@@ -258,26 +259,77 @@ def get_emails(rfx_id: UUID, direction: str | None = None) -> list[dict[str, Any
 
 
 @router.post("/emails/generate-invites")
-def generate_invites(rfx_id: UUID) -> dict[str, Any]:
+def generate_invites(
+    rfx_id: UUID,
+    response: Response,
+    async_job: bool = Query(False),
+) -> dict[str, Any]:
     _require_active(rfx_id)
+    if async_job:
+        job, _replayed = enqueue_job(
+            "invite_emails_generate",
+            {"force": False},
+            rfx_id=rfx_id,
+            requested_by="buyer",
+        )
+        response.status_code = 202
+        return {"queued": True, "job_id": job.id, "job_status": job.status, "queue_position": job.queue_position, "is_stubbed": True}
     created = generate_vendor_rfx_emails(rfx_id)
     return {"created_count": len(created), "emails": created, "is_stubbed": True}
 
 
 @router.post("/emails/reply-upload")
 async def reply_upload(
+    response: Response,
     rfx_id: UUID,
     vendor_id: UUID = Form(...),
     subject: str = Form("Vendor Response"),
     body_text: str = Form(""),
     doc_kind: str = Form("quote"),
     run_extraction: bool = Form(True),
+    async_job: bool = Form(False),
     file: UploadFile | None = File(None),
 ) -> dict[str, Any]:
     _require_active(rfx_id)
     raw = await file.read() if file is not None else None
     fname = file.filename if file is not None else None
     mime = file.content_type if file is not None else None
+    if async_job and run_extraction:
+        # Persist immutable binary + email row synchronously so nothing is lost on restart,
+        # then queue AI extraction & email-body reconciliation onto the 2-worker pool.
+        saved = ingest_vendor_reply_and_extract(
+            rfx_id=rfx_id,
+            vendor_id=vendor_id,
+            subject=subject,
+            body_text=body_text,
+            filename=fname,
+            content=raw,
+            mime_type=mime,
+            doc_kind=doc_kind,
+            run_extraction=False,
+        )
+        if saved.get("is_duplicate"):
+            return saved
+        job, _replayed = enqueue_job(
+            "document_reingest",
+            {
+                "document_version_id": saved["document_version_id"],
+                "filename": fname or "reply_body.txt",
+                "doc_kind": doc_kind,
+                "actor": "buyer",
+            },
+            rfx_id=rfx_id,
+            idempotency_key=f"reply_extract:{saved['document_version_id']}",
+            requested_by="buyer",
+        )
+        response.status_code = 202
+        return {
+            **saved,
+            "queued": True,
+            "job_id": job.id,
+            "job_status": job.status,
+            "queue_position": job.queue_position,
+        }
     return ingest_vendor_reply_and_extract(
         rfx_id=rfx_id,
         vendor_id=vendor_id,
@@ -292,8 +344,22 @@ async def reply_upload(
 
 
 @router.post("/documents/{document_version_id}/reingest", summary="Re-ingest an existing document version from immutable storage")
-def reingest_document(rfx_id: UUID, document_version_id: UUID) -> dict[str, Any]:
+def reingest_document(
+    rfx_id: UUID,
+    document_version_id: UUID,
+    response: Response,
+    async_job: bool = Query(False),
+) -> dict[str, Any]:
     _require_active(rfx_id)
+    if async_job:
+        job, _replayed = enqueue_job(
+            "document_reingest",
+            {"document_version_id": str(document_version_id), "actor": "buyer"},
+            rfx_id=rfx_id,
+            requested_by="buyer",
+        )
+        response.status_code = 202
+        return {"queued": True, "document_version_id": str(document_version_id), "job_id": job.id, "job_status": job.status, "queue_position": job.queue_position}
     try:
         return reingest_document_version(rfx_id, document_version_id)
     except KeyError as exc:

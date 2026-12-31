@@ -156,6 +156,8 @@ export function AnalystView({
   const [isAtBottom, setIsAtBottom] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
   const [actionStates, setActionStates] = useState<Record<string, { state: "idle" | "running" | "done" | "dismissed" | "error"; note?: string }>>({});
+  const [feedbackOpen, setFeedbackOpen] = useState<Record<string, boolean>>({});
+  const [feedbackDraft, setFeedbackDraft] = useState<Record<string, string>>({});
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const didInitialScrollRef = useRef(false);
@@ -468,9 +470,12 @@ export function AnalystView({
                             <div style={{ fontSize: 13, fontWeight: 500, marginTop: 2 }}>{p.title}</div>
                           </div>
                           {st === "idle" || st === "error" ? (
-                            <div style={{ display: "flex", gap: 6 }}>
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                               <button type="button" className="btn-primary" onClick={() => void executeProposal(key, p)}>
                                 Confirm &amp; Execute
+                              </button>
+                              <button type="button" className="btn-outline" onClick={() => setFeedbackOpen((prev) => ({ ...prev, [key]: !prev[key] }))}>
+                                Feedback / Other Task
                               </button>
                               <button type="button" className="btn-outline" onClick={() => setActionStates((prev) => ({ ...prev, [key]: { state: "dismissed" } }))}>
                                 Dismiss
@@ -485,6 +490,31 @@ export function AnalystView({
                           )}
                         </div>
                         <div style={{ fontSize: 12, color: "var(--body-muted)", marginTop: 4 }}>{p.summary}</div>
+                        {feedbackOpen[key] && (st === "idle" || st === "error") && (
+                          <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }}>
+                            <input
+                              type="text"
+                              value={feedbackDraft[key] || ""}
+                              onChange={(e) => setFeedbackDraft((prev) => ({ ...prev, [key]: e.target.value }))}
+                              placeholder="Tell AI what to change or perform a different task instead…"
+                              style={{ flex: 1, fontSize: 12, padding: "5px 8px", border: "1px solid var(--hairline-strong)", borderRadius: 4, background: "#ffffff" }}
+                            />
+                            <button
+                              type="button"
+                              className="btn-primary"
+                              disabled={busy || !(feedbackDraft[key] || "").trim()}
+                              onClick={() => {
+                                const txt = (feedbackDraft[key] || "").trim();
+                                if (!txt) return;
+                                setFeedbackOpen((prev) => ({ ...prev, [key]: false }));
+                                setFeedbackDraft((prev) => ({ ...prev, [key]: "" }));
+                                void sendQuestion(`Regarding proposed action "${p.title}" (${p.action_kind}):\nBuyer feedback / different instruction: "${txt}"\nPlease adjust and propose the new action(s) accordingly.`);
+                              }}
+                            >
+                              Send to AI
+                            </button>
+                          </div>
+                        )}
                         {actionStates[key]?.note && (
                           <div className="mono" style={{ fontSize: 11, marginTop: 4, color: st === "error" ? "#991b1b" : "#065f46" }}>
                             {actionStates[key]?.note}

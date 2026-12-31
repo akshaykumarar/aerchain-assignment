@@ -20,6 +20,8 @@ import {
   Download,
   ExternalLink,
   HelpCircle,
+  ListChecks,
+  MessageSquare,
   PanelRightClose,
   PanelRightOpen,
   Paperclip,
@@ -30,6 +32,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { BulkDecisionModal, type DecisionKind } from "./BulkDecisionModal";
 import { InlineSpinner, LoadingBanner } from "./LoadingState";
 import { InteractivePromptCard, type InteractivePrompt } from "./InteractivePromptCard";
 
@@ -131,6 +134,14 @@ interface ChecklistItem {
   action_payload: Record<string, string>;
 }
 
+interface ReviewPointerOption {
+  label: string;
+  action: "bulk_decide" | "ask_agent";
+  kind?: DecisionKind;
+  issue_type?: string | null;
+  prompt?: string;
+}
+
 interface ReviewPointer {
   id: string;
   severity: string;
@@ -139,6 +150,9 @@ interface ReviewPointer {
   inr_at_stake: string | null;
   ask_prompt: string;
   link: { stage: StageKey; sub_tab?: "issues" | "revisions" | "approvals" | null; label: string };
+  bulk_kind?: DecisionKind;
+  issue_type?: string | null;
+  interactive_options?: ReviewPointerOption[];
 }
 
 interface ReviewSummary {
@@ -147,6 +161,7 @@ interface ReviewSummary {
   pending_vendor_approvals: number;
   group_count: number;
   pointers: ReviewPointer[];
+  summary_actions?: ReviewPointerOption[];
   review_links: { stage: StageKey; sub_tab?: "issues" | "revisions" | "approvals" | null; label: string }[];
 }
 
@@ -293,6 +308,9 @@ export function AgentSidebar({
   const [dragActive, setDragActive] = useState(false);
   const [importPreview, setImportPreview] = useState<{ filename: string; lines: Record<string, unknown>[] } | null>(null);
   const [explainData, setExplainData] = useState<ExplainModalData | null>(null);
+  const [bulkModal, setBulkModal] = useState<{ open: boolean; kind: DecisionKind; issueType?: string | null }>({ open: false, kind: "issues" });
+  const [feedbackOpen, setFeedbackOpen] = useState<Record<string, boolean>>({});
+  const [feedbackDraft, setFeedbackDraft] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!explainData) return;
@@ -750,6 +768,7 @@ export function AgentSidebar({
         fd.append("subject", input.trim().slice(0, 80) || "Vendor Upload via Agent");
         fd.append("body_text", input.trim());
         fd.append("run_extraction", "true");
+        fd.append("async_job", "true");
         fd.append("file", attachedFile);
         const res = await fetch(`/api/rfx/${rfxId}/emails/reply-upload`, { method: "POST", body: fd });
         const data = await res.json();
@@ -759,13 +778,15 @@ export function AgentSidebar({
         const vObj = vendors.find((v) => v.id === uploadVendorId);
         const note = data.is_duplicate
           ? `Duplicate skipped (SHA-256 match) for \`${fname}\`.`
-          : data.revision_status === "pending_review"
-            ? `Ingested \`${fname}\` (v${data.version_num}) for **${vObj?.name || "vendor"}** → **${data.conflicts_detected}** conflict/supplement(s) queued for review.`
-            : `Ingested \`${fname}\` (v${data.version_num}) for **${vObj?.name || "vendor"}** → status **${data.revision_status}**, comparison updated.`;
+          : data.queued
+            ? `Saved \`${fname}\` (v${data.version_num}) for **${vObj?.name || "vendor"}** and **queued extraction** on the 2-worker pool (**Queue #${data.queue_position ?? 1}**). Track live in the **W:Q** header panel.`
+            : data.revision_status === "pending_review"
+              ? `Ingested \`${fname}\` (v${data.version_num}) for **${vObj?.name || "vendor"}** → **${data.conflicts_detected}** conflict/supplement(s) queued for review.`
+              : `Ingested \`${fname}\` (v${data.version_num}) for **${vObj?.name || "vendor"}** → status **${data.revision_status}**, comparison updated.`;
         onPushLog({
-          title: data.is_duplicate ? `Duplicate skipped: ${fname}` : `Upload processed: ${fname}`,
-          detail: `${vObj?.name || "vendor"} · v${data.version_num} · ${data.revision_status || "accepted"}`,
-          status: data.revision_status === "pending_review" || data.is_duplicate ? "warning" : "success",
+          title: data.is_duplicate ? `Duplicate skipped: ${fname}` : data.queued ? `Queued upload: ${fname}` : `Upload processed: ${fname}`,
+          detail: data.queued ? `Queue #${data.queue_position ?? 1} · ${vObj?.name || "vendor"} · v${data.version_num}` : `${vObj?.name || "vendor"} · v${data.version_num} · ${data.revision_status || "accepted"}`,
+          status: data.revision_status === "pending_review" || data.is_duplicate ? "warning" : data.queued ? "info" : "success",
           link: data.revision_status === "pending_review"
             ? { stage: "resolve", sub_tab: "revisions", label: "Open Revisions →" }
             : { stage: "compare", sub_tab: null, label: "Open Compare →" },
@@ -880,14 +901,22 @@ export function AgentSidebar({
       setBusy(true);
       setError(null);
       try {
-        const res = await fetch(`/api/rfx/${rfxId}/documents/${item.action_payload.document_version_id}/reingest`, { method: "POST" });
+        const res = await fetch(`/api/rfx/${rfxId}/documents/${item.action_payload.document_version_id}/reingest?async_job=true`, { method: "POST" });
         const data = await res.json();
         if (!res.ok) throw new Error(data?.detail || `Re-ingest failed (${res.status})`);
-        onPushLog({ title: `Re-ingested: ${item.action_payload.filename}`, detail: `Status: ${data.revision_status}`, status: "success" });
-        setMessages((prev) => [
-          ...prev,
-          { id: `sys-${Date.now()}`, role: "assistant", created_at: new Date().toISOString(), content: `Re-ingested \`${item.action_payload.filename}\` → status **${data.revision_status}** (${data.extraction?.rows_extracted ?? 0} rows extracted).` },
-        ]);
+        if (data.queued) {
+          onPushLog({ title: `Queued re-ingest: ${item.action_payload.filename}`, detail: `Queue #${data.queue_position ?? 1} on background workers`, status: "info" });
+          setMessages((prev) => [
+            ...prev,
+            { id: `sys-${Date.now()}`, role: "assistant", created_at: new Date().toISOString(), content: `Queued re-ingest for \`${item.action_payload.filename}\` (**Queue #${data.queue_position ?? 1}**). Check **W:Q** in the top bar for live worker progress.` },
+          ]);
+        } else {
+          onPushLog({ title: `Re-ingested: ${item.action_payload.filename}`, detail: `Status: ${data.revision_status}`, status: "success" });
+          setMessages((prev) => [
+            ...prev,
+            { id: `sys-${Date.now()}`, role: "assistant", created_at: new Date().toISOString(), content: `Re-ingested \`${item.action_payload.filename}\` → status **${data.revision_status}** (${data.extraction?.rows_extracted ?? 0} rows extracted).` },
+          ]);
+        }
         await Promise.all([loadChecklist(), loadReviewSummary(), onMutated()]);
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Re-ingest failed";
@@ -1157,8 +1186,57 @@ export function AgentSidebar({
                         <ExternalLink size={10} />
                       </button>
                     </div>
+                    {pt.interactive_options && pt.interactive_options.length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4, width: "100%", marginTop: 4 }}>
+                        {pt.interactive_options.map((opt, oi) => (
+                          <button
+                            key={oi}
+                            type="button"
+                            className="btn-outline"
+                            disabled={busy}
+                            style={{ fontSize: 9.5, padding: "2px 6px", textTransform: "none", fontFamily: "var(--font-sans)" }}
+                            onClick={() => {
+                              if (opt.action === "bulk_decide" && opt.kind) {
+                                setBulkModal({ open: true, kind: opt.kind, issueType: opt.issue_type || null });
+                              } else if (opt.prompt) {
+                                void sendQuestion(opt.prompt);
+                              }
+                            }}
+                          >
+                            {opt.action === "bulk_decide" && <ListChecks size={9} />}
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    style={{ fontSize: 9.5, padding: "3px 8px" }}
+                    onClick={() => setBulkModal({ open: true, kind: "issues" })}
+                  >
+                    <ListChecks size={10} /> Bulk Decide (50+ items)
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ fontSize: 9.5, padding: "3px 7px", textTransform: "none", fontFamily: "var(--font-sans)" }}
+                    onClick={() => setBulkModal({ open: true, kind: "price_confirmations" })}
+                  >
+                    Price Confirmations
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ fontSize: 9.5, padding: "3px 7px", textTransform: "none", fontFamily: "var(--font-sans)" }}
+                    onClick={() => setBulkModal({ open: true, kind: "unanswered_questions" })}
+                  >
+                    Unanswered Qs
+                  </button>
+                </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
                   {reviewSummary.review_links.slice(0, 4).map((lnk) => (
                     <button
@@ -1381,16 +1459,61 @@ export function AgentSidebar({
                       <div style={{ fontSize: 12, fontWeight: 500, marginTop: 2 }}>{p.title}</div>
                       <div style={{ fontSize: 11.5, color: "var(--body-muted)", marginTop: 2 }}>{p.summary}</div>
                       {st === "idle" || st === "error" ? (
-                        <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-                          <button type="button" className="btn-primary" style={{ padding: "4px 10px", fontSize: 10.5 }} onClick={() => void executeProposal(aKey, p)}>
-                            Confirm &amp; Execute
-                          </button>
-                          <button type="button" className="btn-outline" style={{ padding: "4px 8px", fontSize: 10.5 }} onClick={() => openProposalExplain(aKey, p)}>
-                            <HelpCircle size={11} /> Explain
-                          </button>
-                          <button type="button" className="btn-outline" style={{ padding: "4px 10px", fontSize: 10.5 }} onClick={() => setActionStates((prev) => ({ ...prev, [aKey]: { state: "dismissed" } }))}>
-                            Cancel
-                          </button>
+                        <div style={{ display: "grid", gap: 6, marginTop: 6 }}>
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            <button type="button" className="btn-primary" style={{ padding: "4px 10px", fontSize: 10.5 }} onClick={() => void executeProposal(aKey, p)}>
+                              Confirm &amp; Execute
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-outline"
+                              style={{ padding: "4px 8px", fontSize: 10.5 }}
+                              onClick={() => setFeedbackOpen((prev) => ({ ...prev, [aKey]: !prev[aKey] }))}
+                            >
+                              <MessageSquare size={11} /> Feedback / Other Task
+                            </button>
+                            <button type="button" className="btn-outline" style={{ padding: "4px 8px", fontSize: 10.5 }} onClick={() => openProposalExplain(aKey, p)}>
+                              <HelpCircle size={11} /> Explain
+                            </button>
+                            <button type="button" className="btn-outline" style={{ padding: "4px 10px", fontSize: 10.5 }} onClick={() => setActionStates((prev) => ({ ...prev, [aKey]: { state: "dismissed" } }))}>
+                              Cancel
+                            </button>
+                          </div>
+                          {feedbackOpen[aKey] && (
+                            <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
+                              <input
+                                type="text"
+                                value={feedbackDraft[aKey] || ""}
+                                onChange={(e) => setFeedbackDraft((prev) => ({ ...prev, [aKey]: e.target.value }))}
+                                onKeyDown={(e) => {
+                                  const txt = (feedbackDraft[aKey] || "").trim();
+                                  if (e.key === "Enter" && txt && !busy) {
+                                    e.preventDefault();
+                                    setFeedbackOpen((prev) => ({ ...prev, [aKey]: false }));
+                                    setFeedbackDraft((prev) => ({ ...prev, [aKey]: "" }));
+                                    void sendQuestion(`Regarding proposed action "${p.title}" (${p.action_kind}):\nBuyer feedback / different instruction: "${txt}"\nPlease adjust and propose the new action(s) accordingly.`);
+                                  }
+                                }}
+                                placeholder="Tell AI what to change or do instead…"
+                                style={{ flex: 1, fontSize: 11.5, padding: "5px 8px", border: "1px solid var(--hairline-strong)", borderRadius: 4, background: "#ffffff" }}
+                              />
+                              <button
+                                type="button"
+                                className="btn-primary"
+                                disabled={busy || !(feedbackDraft[aKey] || "").trim()}
+                                style={{ padding: "5px 9px", fontSize: 10.5 }}
+                                onClick={() => {
+                                  const txt = (feedbackDraft[aKey] || "").trim();
+                                  if (!txt) return;
+                                  setFeedbackOpen((prev) => ({ ...prev, [aKey]: false }));
+                                  setFeedbackDraft((prev) => ({ ...prev, [aKey]: "" }));
+                                  void sendQuestion(`Regarding proposed action "${p.title}" (${p.action_kind}):\nBuyer feedback / different instruction: "${txt}"\nPlease adjust and propose the new action(s) accordingly.`);
+                                }}
+                              >
+                                Send to AI
+                              </button>
+                            </div>
+                          )}
                         </div>
                       ) : st === "running" ? (
                         <div style={{ marginTop: 6, fontSize: 11 }}><InlineSpinner size={11} /> Executing…</div>
@@ -1689,6 +1812,21 @@ export function AgentSidebar({
             </div>
           </div>
         </div>
+      )}
+
+      {bulkModal.open && (
+        <BulkDecisionModal
+          rfxId={rfxId}
+          initialKind={bulkModal.kind}
+          initialIssueType={bulkModal.issueType}
+          onClose={() => setBulkModal({ open: false, kind: "issues" })}
+          onSubmitted={(msg, isQueued) => {
+            onPushLog({ title: isQueued ? "Bulk decisions queued" : "Bulk decisions applied", detail: msg, status: isQueued ? "info" : "success" });
+            setMessages((prev) => [...prev, { id: `sys-${Date.now()}`, role: "assistant", created_at: new Date().toISOString(), content: msg }]);
+            void Promise.all([loadChecklist(), loadReviewSummary(), onMutated()]);
+          }}
+          onSendToAi={(prompt) => void sendQuestion(prompt)}
+        />
       )}
     </>
   );

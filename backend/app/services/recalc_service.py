@@ -128,6 +128,8 @@ def run_recalculation(rfx_id: UUID, *, trigger_reason: str = "phase3_initial") -
 
     with get_conn() as conn:
         with conn.cursor() as cur:
+            # Serialize recalculations per RFx so parallel extraction workers never race on is_current flags
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"rfx_recalc:{rfx_id}",))
             cur.execute("SELECT * FROM rfx WHERE id = %s AND deleted_at IS NULL", (rfx_id,))
             rfx = cur.fetchone()
             if not rfx:

@@ -194,6 +194,7 @@ export function CommsView({
       fd.append("subject", subject);
       fd.append("body_text", bodyText);
       fd.append("run_extraction", "true");
+      fd.append("async_job", "true");
       if (file) fd.append("file", file);
       const res = await fetch(`/api/rfx/${rfxId}/emails/reply-upload`, { method: "POST", body: fd });
       const data = await res.json();
@@ -204,11 +205,13 @@ export function CommsView({
       setUploadResult(
         data.is_duplicate
           ? `Duplicate detected (SHA-256 matched prior version) — saved as v${data.version_num} info link without double-counting.`
-          : data.revision_status === "pending_review"
-            ? `Latest doc saved as v${data.version_num}, compared against email body → CONFLICT / SUPPLEMENTAL found (${data.conflicts_detected}). Held in Pending Buyer Review; previous accepted quote unchanged.`
-            : data.decision_mode === "auto_activated_no_conflict" && data.revision_id
-              ? `Latest doc v${data.version_num} checked against email body → ZERO conflicts. Auto-activated immediately; previous version preserved as superseded.`
-              : `Ingested v${data.version_num} · OpenAI extraction & email-body check complete · ${data.conflicts_detected} change(s) · comparison recalculated.`
+          : data.queued
+            ? `Saved v${data.version_num} safely in PostgreSQL and queued extraction on background workers (Queue #${data.queue_position ?? 1}). Track progress in W:Q.`
+            : data.revision_status === "pending_review"
+              ? `Latest doc saved as v${data.version_num}, compared against email body → CONFLICT / SUPPLEMENTAL found (${data.conflicts_detected}). Held in Pending Buyer Review; previous accepted quote unchanged.`
+              : data.decision_mode === "auto_activated_no_conflict" && data.revision_id
+                ? `Latest doc v${data.version_num} checked against email body → ZERO conflicts. Auto-activated immediately; previous version preserved as superseded.`
+                : `Ingested v${data.version_num} · OpenAI extraction & email-body check complete · ${data.conflicts_detected} change(s) · comparison recalculated.`
       );
       setFile(null);
       setBodyText("");
@@ -225,16 +228,18 @@ export function CommsView({
     setReingestingId(versionId);
     setCommsNote(null);
     try {
-      const res = await fetch(`/api/rfx/${rfxId}/documents/${versionId}/reingest`, { method: "POST" });
+      const res = await fetch(`/api/rfx/${rfxId}/documents/${versionId}/reingest?async_job=true`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
         setCommsNote(`Re-ingest failed for ${filename}: ${data?.detail || res.status}`);
         return;
       }
       setCommsNote(
-        data.revision_status === "pending_review"
-          ? `Re-ingested ${filename} → email-body check flagged items for Buyer Review (${data.email_reconciliation?.reason || "check Revisions"}).`
-          : `Re-ingested ${filename} successfully (${data.extraction?.rows_extracted ?? 0} rows extracted, status: ${data.revision_status}).`
+        data.queued
+          ? `Queued re-ingest for ${filename} (Queue #${data.queue_position ?? 1}). Track live in the W:Q header panel.`
+          : data.revision_status === "pending_review"
+            ? `Re-ingested ${filename} → email-body check flagged items for Buyer Review (${data.email_reconciliation?.reason || "check Revisions"}).`
+            : `Re-ingested ${filename} successfully (${data.extraction?.rows_extracted ?? 0} rows extracted, status: ${data.revision_status}).`
       );
       await loadEmails();
       await onUploaded();

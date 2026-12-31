@@ -82,6 +82,12 @@ class Settings(BaseSettings):
         alias="QGEN_MCP_MAX_DOWNLOAD_BYTES",
     )
 
+    # Background worker & PostgreSQL queue system
+    worker_enabled: bool = Field(True, alias="WORKER_ENABLED")
+    worker_concurrency: int = Field(2, ge=1, le=8, alias="WORKER_CONCURRENCY")
+    worker_poll_interval_seconds: float = Field(2.0, gt=0.1, le=60.0, alias="WORKER_POLL_INTERVAL_SECONDS")
+    worker_stale_lease_seconds: int = Field(300, ge=30, le=3600, alias="WORKER_STALE_LEASE_SECONDS")
+
     # Optional server defaults
     cors_origins: str = Field("http://localhost:5173,http://127.0.0.1:5173", alias="CORS_ORIGINS")
 

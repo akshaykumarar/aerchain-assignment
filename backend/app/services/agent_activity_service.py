@@ -274,6 +274,33 @@ def list_rfx_activity(rfx_id: UUID, *, after: str | None = None, limit: int = 50
                     metadata={"status": r["status"], "purpose": r["purpose"]},
                 ))
 
+            # 9. Background worker queue jobs for this RFx
+            cur.execute(
+                """
+                SELECT id, job_type, status, worker_id, error_message, queued_at, started_at, completed_at
+                FROM background_jobs
+                WHERE rfx_id = %s AND deleted_at IS NULL
+                  AND (%s::timestamptz IS NULL OR COALESCE(completed_at, started_at, queued_at) > %s::timestamptz)
+                ORDER BY COALESCE(completed_at, started_at, queued_at) DESC LIMIT %s
+                """,
+                (rfx_id, after_dt, after_dt, min(cap, 15)),
+            )
+            for r in cur.fetchall():
+                st = str(r["status"])
+                sev = "success" if st == "succeeded" else "blocker" if st == "failed" else "warning" if st == "cancelled" else "info"
+                ts = r["completed_at"] or r["started_at"] or r["queued_at"]
+                wlabel = r["worker_id"] or "queue"
+                events.append(ActivityEvent(
+                    id=f"job:{r['id']}:{st}",
+                    kind="recalc",
+                    title=f"Worker Job ({st}) · {str(r['job_type']).replace('_', ' ')}",
+                    detail=str(r["error_message"] or f"Handled by {wlabel}")[:240],
+                    actor=wlabel,
+                    severity=sev,
+                    created_at=_iso(ts),
+                    metadata={"job_id": str(r["id"]), "status": st, "job_type": r["job_type"]},
+                ))
+
     events.sort(key=lambda e: e.created_at, reverse=True)
     return [e.model_dump() for e in events[:cap]]
 
@@ -322,14 +349,22 @@ def build_rfx_review_summary(rfx_id: UUID) -> dict[str, Any]:
     for g in issue_groups[:8]:
         vcodes = g.get("vendor_codes") or []
         label = str(g["issue_type"]).replace("_", " ").title()
+        cnt = int(g["cnt"])
         pointers.append({
             "id": f"grp:{g['issue_type']}:{g['severity']}",
             "severity": g["severity"],
-            "title": f"{int(g['cnt'])}× {label}",
+            "title": f"{cnt}× {label}",
             "vendors": vcodes,
             "inr_at_stake": _fmt_inr(g["total_inr"]),
             "ask_prompt": f"Summarize all open {label} issues (vendors: {', '.join(vcodes) or 'all'}) as crisp pointers and let me choose whether to confirm, draft clarifications, or dismiss them.",
             "link": {"stage": "resolve", "sub_tab": "issues", "label": "Open Issues →"},
+            "bulk_kind": "issues",
+            "issue_type": g["issue_type"],
+            "interactive_options": [
+                {"label": f"Bulk Decide ({cnt})", "action": "bulk_decide", "kind": "issues", "issue_type": g["issue_type"]},
+                {"label": "Ask AI / Feedback", "action": "ask_agent", "prompt": f"For the {cnt} open {label} issues ({', '.join(vcodes) or 'all'}), summarize key trade-offs and ask me how to decide each or in bulk."},
+                {"label": "Draft Clarifications", "action": "ask_agent", "prompt": f"Draft concise clarification questions for the open {label} issues across vendors {', '.join(vcodes) or 'all'}."},
+            ],
         })
 
     if rev_cnt > 0:
@@ -341,6 +376,11 @@ def build_rfx_review_summary(rfx_id: UUID) -> dict[str, Any]:
             "inr_at_stake": _fmt_inr(rev_row["total_inr"]),
             "ask_prompt": "Summarize every pending revision and email-body conflict so I can approve, partially accept, clarify, or ignore each.",
             "link": {"stage": "resolve", "sub_tab": "revisions", "label": "Open Revisions →"},
+            "bulk_kind": "pending_revisions",
+            "interactive_options": [
+                {"label": f"Bulk Decide ({rev_cnt})", "action": "bulk_decide", "kind": "pending_revisions"},
+                {"label": "Compare Diffs in Chat", "action": "ask_agent", "prompt": "Summarize every pending revision and email-body conflict so I can accept, partially accept, clarify, or ignore each."},
+            ],
         })
 
     if pv_cnt > 0:
@@ -352,6 +392,9 @@ def build_rfx_review_summary(rfx_id: UUID) -> dict[str, Any]:
             "inr_at_stake": None,
             "ask_prompt": "Summarize pending new-vendor submissions and help me approve, link, or reject them.",
             "link": {"stage": "suppliers", "sub_tab": "approvals", "label": "Open Approvals →"},
+            "interactive_options": [
+                {"label": "Review in Chat", "action": "ask_agent", "prompt": "Summarize pending new-vendor submissions and help me approve, link, or reject them."},
+            ],
         })
 
     return {
@@ -360,6 +403,11 @@ def build_rfx_review_summary(rfx_id: UUID) -> dict[str, Any]:
         "pending_vendor_approvals": pv_cnt,
         "group_count": len(issue_groups),
         "pointers": pointers,
+        "summary_actions": [
+            {"label": f"Bulk Decide Issues ({total_open_issues})", "action": "bulk_decide", "kind": "issues"},
+            {"label": "Price Confirmations (All Lines)", "action": "bulk_decide", "kind": "price_confirmations"},
+            {"label": "Unanswered Questions", "action": "bulk_decide", "kind": "unanswered_questions"},
+        ],
         "review_links": [
             {"stage": "resolve", "sub_tab": "issues", "label": f"Resolve Issues ({total_open_issues})"},
             {"stage": "resolve", "sub_tab": "revisions", "label": f"Pending Revisions ({rev_cnt})"},

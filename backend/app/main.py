@@ -13,6 +13,7 @@ from backend.app.api.comparison import router as comparison_router
 from backend.app.api.copilot_and_comms import router as copilot_comms_router
 from backend.app.api.intelligence import router as intelligence_router
 from backend.app.api.issues_and_award import router as issues_award_router
+from backend.app.api.jobs import router as jobs_router
 from backend.app.api.mcp_qgen import router as mcp_qgen_router
 from backend.app.api.org import router as org_router
 from backend.app.api.revisions import router as revisions_router
@@ -29,15 +30,25 @@ from backend.app.services.extraction_service import (
     extract_quote_document,
 )
 from backend.app.services.ingest_service import get_document_blob, ingest_document
+from backend.app.services.job_handlers import register_default_handlers
+from backend.app.services.job_queue import enqueue_job, get_worker_pool
 from backend.app.services.rfx_lifecycle_service import RfxNotFoundError, ensure_active_rfx
 from backend.app.tools.openai_client import resolve_models
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Ensure DB_SCHEMA exists and migrations are applied on startup."""
+    """Ensure DB_SCHEMA exists, apply migrations, and start the 2-worker queue pool."""
     apply_schema()
-    yield
+    register_default_handlers()
+    pool = get_worker_pool()
+    if get_settings().worker_enabled:
+        pool.start()
+    try:
+        yield
+    finally:
+        if get_settings().worker_enabled:
+            pool.stop()
 
 
 app = FastAPI(title="Kill the Quote Spreadsheet API", version="0.2.0", lifespan=lifespan)
@@ -63,6 +74,7 @@ app.include_router(sudo_router)
 app.include_router(analyst_router)
 app.include_router(copilot_comms_router)
 app.include_router(mcp_qgen_router)
+app.include_router(jobs_router)
 
 
 @app.get("/api/health")
@@ -111,14 +123,16 @@ def download_document_blob(document_version_id: UUID) -> Response:
 
 @app.post("/api/documents/upload")
 async def upload_and_extract(
+    response: Response,
     rfx_id: UUID = Form(...),
     vendor_id: UUID = Form(...),
     doc_kind: str = Form("quote"),
     logical_name: str | None = Form(None),
     run_extraction: bool = Form(True),
+    async_job: bool = Form(False),
     file: UploadFile = File(...),
 ) -> dict[str, object]:
-    """Ingest a vendor document into PostgreSQL BYTEA and optionally run real OpenAI extraction."""
+    """Ingest a vendor document into PostgreSQL BYTEA and run OpenAI extraction (sync or queued)."""
     try:
         ensure_active_rfx(rfx_id)
     except RfxNotFoundError as exc:
@@ -138,6 +152,35 @@ async def upload_and_extract(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if run_extraction and not ing.is_duplicate and async_job:
+        job, _replayed = enqueue_job(
+            "document_extract",
+            {
+                "document_id": str(ing.document_id),
+                "document_version_id": str(ing.document_version_id),
+                "vendor_id": str(vendor_id),
+                "doc_kind": doc_kind,
+                "file_format": ing.file_format,
+                "filename": fname,
+                "run_recalc": True,
+            },
+            rfx_id=rfx_id,
+            idempotency_key=f"doc_extract:{ing.document_version_id}",
+            requested_by="evaluator",
+        )
+        response.status_code = 202
+        return {
+            "document_id": str(ing.document_id),
+            "document_version_id": str(ing.document_version_id),
+            "version_num": ing.version_num,
+            "sha256": ing.sha256,
+            "is_duplicate": ing.is_duplicate,
+            "queued": True,
+            "job_id": job.id,
+            "job_status": job.status,
+            "queue_position": job.queue_position,
+            "extraction": None,
+        }
     extraction_result: dict[str, object] | None = None
     if run_extraction and not ing.is_duplicate:
         if doc_kind == "quote":

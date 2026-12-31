@@ -485,6 +485,39 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_events_rfx ON audit_events(rfx_id, created_at DESC);
 
+-- Durable PostgreSQL-backed Worker & Queue System (2 concurrent workers via FOR UPDATE SKIP LOCKED)
+CREATE TABLE IF NOT EXISTS background_jobs (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rfx_id              UUID REFERENCES rfx(id) ON DELETE RESTRICT,
+    job_type            TEXT NOT NULL,
+    status              TEXT NOT NULL DEFAULT 'queued'
+                        CHECK (status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')),
+    priority            INTEGER NOT NULL DEFAULT 100,
+    payload_jsonb       JSONB NOT NULL DEFAULT '{}'::jsonb,
+    result_jsonb        JSONB,
+    error_message       TEXT,
+    attempt_count       INTEGER NOT NULL DEFAULT 0,
+    max_attempts        INTEGER NOT NULL DEFAULT 2 CHECK (max_attempts >= 1),
+    worker_id           TEXT,
+    idempotency_key     TEXT UNIQUE,
+    requested_by        TEXT NOT NULL DEFAULT 'buyer',
+    queued_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    started_at          TIMESTAMPTZ,
+    heartbeat_at        TIMESTAMPTZ,
+    completed_at        TIMESTAMPTZ,
+    deleted_at          TIMESTAMPTZ,
+    deleted_batch_id    UUID
+);
+CREATE INDEX IF NOT EXISTS idx_bg_jobs_claim
+    ON background_jobs (priority ASC, queued_at ASC)
+    WHERE status = 'queued' AND deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_bg_jobs_rfx
+    ON background_jobs (rfx_id, queued_at DESC)
+    WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_bg_jobs_status
+    ON background_jobs (status, queued_at DESC)
+    WHERE deleted_at IS NULL;
+
 -- Immutable currency rate & default-amount change history
 CREATE TABLE IF NOT EXISTS currency_rate_history (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),

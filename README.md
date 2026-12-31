@@ -158,6 +158,8 @@ HOST=127.0.0.1 BACKEND_PORT=8001 FRONTEND_PORT=5174 ./start.sh
 | **Issues** | Open ambiguities, missing data, conditional terms, injection flags, and immutable Decision Log |
 | **Analyst** | Plain-English Q&A over read-only PostgreSQL views with verified figures, charts, and `XLSX`/`CSV`/`PDF` exports |
 | **Award Memo & Analyst (`6. Award`)** | Side-by-side **Weighted Vendor Scorecard** (`35/35/30` default, presets, editable weights, divergence banner, expandable formulas), exact split scenarios, conditional rebate checks, `PROVISIONAL` gate, immutable **Finalize Award** (`AWARDED` badge), and live **Talk with Analyst** panel (recent-first auto-scroll, circular scroll-to-bottom button, `get_vendor_scorecard` tool, clickable follow-ups, `XLSX`/`CSV`/`PDF` exports) |
+| **Workers & Task Queue (`W:x/2 · Q:y`)** | Durable PostgreSQL-backed queue (`background_jobs`, `FOR UPDATE SKIP LOCKED`) with **2 concurrent workers** (`worker-1`, `worker-2`), FIFO priority ordering, stale-lease recovery, cancel/retry controls, and optional standalone runner (`python -m backend.app.worker`). UI uploads, re-ingests, `/sudo` triggers, and bulk decisions (`>10` items) queue automatically (`HTTP 202`). |
+| **Action Feedback & Bulk Decisions** | Every Agent action card supports inline **Feedback / Other Task** redirection so the AI can adjust scope or run a different task. **Bulk Decide** handles 50+ open issues, price confirmations, unanswered questions, and pending revisions with per-row or bulk-apply decisions, immutable audit logging, and one consolidated recalculation. |
 
 ---
 

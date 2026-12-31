@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query, Response
 
+from backend.app.services.job_queue import enqueue_job
 from backend.app.services.qgenerator_mcp_service import (
     QGenGenerateRequest,
     QGenGenerateResult,
@@ -39,8 +40,20 @@ def qgen_tools() -> dict[str, Any]:
     }
 
 
-@router.post("/generate-package", response_model=QGenGenerateResult, summary="Generate multi-format RFx/vendor dataset package via QGenerator MCP")
-def qgen_generate(body: QGenGenerateRequest) -> QGenGenerateResult:
+@router.post("/generate-package", summary="Generate multi-format RFx/vendor dataset package via QGenerator MCP")
+def qgen_generate(
+    body: QGenGenerateRequest,
+    response: Response,
+    async_job: bool = Query(False),
+) -> QGenGenerateResult | dict[str, Any]:
+    if async_job:
+        job, _replayed = enqueue_job(
+            "qgen_generate_package",
+            {"request": body.model_dump(mode="json")},
+            requested_by="operator",
+        )
+        response.status_code = 202
+        return {"queued": True, "job_id": job.id, "job_status": job.status, "queue_position": job.queue_position}
     try:
         return QGeneratorMcpService().generate_vendor_package(body)
     except KeyError as exc:
